@@ -59,23 +59,109 @@ imports:
 	;
 
 uniforms:
-	  UNIFORMS '{' '}'  { }
+	  UNIFORMS '{' uniform_stmts '}'  { }
+	;
+
+uniform_stmts:
+	  %empty { }
+	| uniform_stmts uniform_stmt { }
+	;
+
+uniform_stmt:
+	  IDENT type ';' { }
 	;
 
 buffers:
-	  BUFFERS '{' '}'  { }
+	  BUFFERS '{' buffer_stmts '}'  { }
+	;
+
+buffer_stmts:
+	  %empty { }
+	| buffer_stmts buffer_stmt { }
+	;
+
+buffer_stmt:
+	  IDENT type ';' { }
 	;
 
 structs:
-	  STRUCTS '{' '}'  { }
+	  STRUCTS '{' struct_stmts '}'  { }
+	;
+
+struct_stmts:
+	  %empty { }
+	| struct_stmts struct_stmt { }
+	;
+
+struct_stmt:
+	  IDENT '{' field_stmts '}' { }
+	;
+
+field_stmts:
+	  %empty { }
+	| field_stmts field_stmt { }
+	;
+
+field_stmt:
+	  IDENT type ';' { }
 	;
 
 functions:
-	  FUNCTIONS '{' '}'  { }
+	  FUNCTIONS '{' stmts '}'  { }
+	;
+
+stmts:
+	  %empty { }
+	| stmts stmt { }
+	;
+
+stmt:
+	  var_stmt { }
+	| expr ';' { }
+	;
+
+var_stmt:
+	  IDENT type '=' expr ';' { }
+	;
+
+expr:
+	  INT { }
+	| '(' expr ')' { }
+	| tuple { }
+	| function_call { }
+	;
+
+tuple:
+	  '(' ')'
+	| '(' tuple_elems ')'
+	;
+
+tuple_elems:
+	  expr { }
+	| tuple_elems ',' expr { }
+	;
+
+function_call:
+	  IDENT '(' ')' { }
+	| IDENT '(' function_params ')' { }
+	;
+
+function_params:
+	  function_param { }
+	| function_params ',' function_param { }
+	;
+
+function_param:
+	  expr { }
+	| IDENT '=' expr { }
 	;
 
 main:
-	  MAIN '{' '}' { }
+	  MAIN '{' stmts '}' { }
+	;
+
+type:
+	  IDENT { }
 	;
 
 %%

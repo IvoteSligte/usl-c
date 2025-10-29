@@ -20,14 +20,14 @@ structs {
 
 	Stock {
 		index I = 100;
-		color F3 = [0, 1, 2];
+		color F3 = (0, 1, 2);
 	};
 	
 }
 
 functions {
 	makeStock(color F3) Stock {
-		ret Stock(index = 0, color)
+		return Stock(index = 0, color);
 	}
 }
 

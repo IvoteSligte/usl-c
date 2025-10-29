@@ -53,7 +53,11 @@ int main()
     YY_BUFFER_STATE buffer = yy_create_buffer(fptr, fileSize(fptr));
 
     yy_switch_to_buffer(buffer);
-    yyparse();
+    if (yyparse() == 0) {
+        printf("Parse succeeded.\n");
+    } else {
+        printf("Parse failed.\n");
+    }
     yy_delete_buffer(buffer);
 
     return 0;
