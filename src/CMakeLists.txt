@@ -12,8 +12,16 @@ set(SRC_DIR ${CMAKE_SOURCE_DIR})
 find_package(BISON REQUIRED)
 find_package(FLEX REQUIRED)
 
-bison_target(Parser ${SRC_DIR}/parser.y ${CMAKE_CURRENT_BINARY_DIR}/parser.c DEFINES_FILE ${CMAKE_CURRENT_BINARY_DIR}/parser.h)
-flex_target(Lexer ${SRC_DIR}/lexer.l ${CMAKE_CURRENT_BINARY_DIR}/lexer.c)
+bison_target(Parser
+  ${SRC_DIR}/parser.y
+  ${CMAKE_CURRENT_BINARY_DIR}/parser.c
+  DEFINES_FILE ${CMAKE_CURRENT_BINARY_DIR}/parser.h
+  COMPILE_FLAGS "-Wcounterexamples"
+)
+flex_target(Lexer
+  ${SRC_DIR}/lexer.l
+  ${CMAKE_CURRENT_BINARY_DIR}/lexer.c
+)
 
 add_flex_bison_dependency(Lexer Parser)
 

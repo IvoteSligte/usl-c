@@ -16,13 +16,12 @@ buffers {
 structs {
 	Soup {
 		stock Stock = Stock(index = 1, color = 10);
-	};
+	}
 
 	Stock {
 		index I = 100;
 		color F3 = (0, 1, 2);
-	};
-	
+	}
 }
 
 functions {
@@ -31,8 +30,6 @@ functions {
 	}
 }
 
-main() () {
+main {
 	stock = makeStock [0.0, 1.0, 0.8];
 }
-
-

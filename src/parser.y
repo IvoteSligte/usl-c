@@ -18,11 +18,14 @@
 %define parse.error verbose
 
 %token IMPORTS
+%token CONSTANTS
 %token UNIFORMS
 %token BUFFERS
 %token STRUCTS
 %token FUNCTIONS
 %token MAIN
+
+%token RETURN
 
 %token FLOAT
 %token INT
@@ -38,7 +41,7 @@
 %%
 
 input:
-	  imports uniforms buffers structs functions main
+	  imports constants uniforms buffers structs functions main
 				{ }
 	| ERROR     {
 					fprintf(
@@ -55,59 +58,92 @@ input:
 	;
 
 imports:
-	  IMPORTS '{' '}'  { }
+	  IMPORTS '{' import_decls '}'  { }
+	;
+
+import_decls:
+	  %empty { }
+	| import_decls IDENT ';' { }
+	;
+
+constants:
+	  CONSTANTS '{' constant_decls '}'  { }
+	;
+
+constant_decls:
+	  %empty { }
+	| constant_decls var_decl { }
 	;
 
 uniforms:
-	  UNIFORMS '{' uniform_stmts '}'  { }
+	  UNIFORMS '{' uniform_decls '}'  { }
 	;
 
-uniform_stmts:
+uniform_decls:
 	  %empty { }
-	| uniform_stmts uniform_stmt { }
+	| uniform_decls uniform_decl { }
 	;
 
-uniform_stmt:
+uniform_decl:
 	  IDENT type ';' { }
 	;
 
 buffers:
-	  BUFFERS '{' buffer_stmts '}'  { }
+	  BUFFERS '{' buffer_decls '}'  { }
 	;
 
-buffer_stmts:
+buffer_decls:
 	  %empty { }
-	| buffer_stmts buffer_stmt { }
+	| buffer_decls buffer_decl { }
 	;
 
-buffer_stmt:
+buffer_decl:
 	  IDENT type ';' { }
 	;
 
 structs:
-	  STRUCTS '{' struct_stmts '}'  { }
+	  STRUCTS '{' struct_decls '}'  { }
 	;
 
-struct_stmts:
+struct_decls:
 	  %empty { }
-	| struct_stmts struct_stmt { }
+	| struct_decls struct_decl { }
 	;
 
-struct_stmt:
-	  IDENT '{' field_stmts '}' { }
+struct_decl:
+	  IDENT '{' field_decls '}' { }
 	;
 
-field_stmts:
+field_decls:
 	  %empty { }
-	| field_stmts field_stmt { }
+	| field_decls field_decl { }
 	;
 
-field_stmt:
+field_decl:
 	  IDENT type ';' { }
 	;
 
 functions:
-	  FUNCTIONS '{' stmts '}'  { }
+	  FUNCTIONS '{' function_decls '}'  { }
+	;
+
+function_decls:
+	  %empty { }
+	| function_decls function_decl { }
+	;
+
+function_decl:
+	  IDENT function_args '{' stmts '}' { }
+	| IDENT function_args type '{' stmts '}' { }
+	;
+
+function_args:
+	  %empty { }
+	| function_args ',' function_arg { }
+	;
+
+function_arg:
+	  IDENT type { }
 	;
 
 stmts:
@@ -116,12 +152,18 @@ stmts:
 	;
 
 stmt:
-	  var_stmt { }
+	  var_decl { }
 	| expr ';' { }
+	| IDENT '=' expr ';' { }
+	| RETURN expr ';' { }
 	;
 
-var_stmt:
-	  IDENT type '=' expr ';' { }
+var_decl:
+	  typed_var '=' expr ';' { }
+	;
+
+typed_var:
+	  IDENT type { }
 	;
 
 expr:
@@ -132,12 +174,11 @@ expr:
 	;
 
 tuple:
-	  '(' ')'
-	| '(' tuple_elems ')'
+	'(' tuple_elems ')'
 	;
 
 tuple_elems:
-	  expr { }
+	  expr ',' expr { }
 	| tuple_elems ',' expr { }
 	;
 

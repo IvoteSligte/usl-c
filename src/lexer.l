@@ -26,6 +26,7 @@
           }
 
 "imports"    { return IMPORTS; }
+"constants"  { return CONSTANTS; }
 "uniforms"   { return UNIFORMS; }
 "buffers"    { return BUFFERS; }
 "structs"    { return STRUCTS; }
