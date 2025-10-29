@@ -33,3 +33,7 @@ add_executable(main
   ${BISON_Parser_OUTPUTS}
 )
 
+target_include_directories(main PRIVATE
+  ${SRC_DIR}
+  ${CMAKE_CURRENT_BINARY_DIR}
+)

@@ -2,10 +2,17 @@
 	#include <stdio.h>
 	#include <stdlib.h>
 	#include <stdint.h>
+    #include "lexer.h"
+	#include "parser.h"
 
-	void yyerror(const char*);
-	int yylex();
+	void yyerror(YYLTYPE *yylloc, yyscan_t scanner, const char *s);
 %}
+
+%define api.pure full
+%define parse.error verbose
+%lex-param   { yyscan_t scanner }
+%parse-param { yyscan_t scanner }
+%locations
 
 %union {
 	char* str;
@@ -13,9 +20,6 @@
 	float flt;
 	char errChar;
 }
-
-%locations
-%define parse.error verbose
 
 %token IMPORTS
 %token CONSTANTS
@@ -174,6 +178,7 @@ function_arg:
 stmts:
 	  %empty { }
 	| stmts stmt { }
+	| error ';' { yyerrok; }
 	;
 
 stmt:
@@ -248,6 +253,14 @@ type:
 
 %%
 
-void yyerror(const char *s) {
-    fprintf(stderr, "Error: %s\n", s);
+void yyerror(YYLTYPE *yylloc, yyscan_t scanner, const char *s) {
+    fprintf(
+		stderr,
+		"Error(%d:%d-%d:%d): %s\n",
+		yylloc->first_line,
+		yylloc->first_column,
+		yylloc->last_line,
+		yylloc->last_column,
+		s
+	);
 }

@@ -1,21 +1,39 @@
 
 imports {
+	common;
 }
 
 constants {
+	
 }
 
 uniforms {
+	x U = 1000;
+	y F = 1000.0;
 }
 
 buffers {
+	@readonly
+	integers uint[100];
 }
 
 structs {
+	Soup {
+		stock Stock = Stock(index = 1, color = 10);
+	}
+
+	Stock {
+		index I = 100;
+		color F3 = (0, 1, 2);
+	}
 }
 
 functions {
+	makeStock(color F3) Stock {
+		return Stock(index = 0, color);
+	}
 }
 
 main {
+	stock = makeStock [0.0, 1.0, 0.8];
 }

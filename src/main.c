@@ -1,3 +1,4 @@
+#include "lexer.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -5,12 +6,9 @@
 typedef struct yy_buffer_state* YY_BUFFER_STATE;
 
 // declared by bison
-int yyparse();
+int yyparse(yyscan_t scanner); // entry-point
 
-int YY_BUF_SIZE(FILE* file);
-YY_BUFFER_STATE yy_create_buffer(FILE* file, int size);
-void yy_switch_to_buffer(YY_BUFFER_STATE buffer);
-void yy_delete_buffer(YY_BUFFER_STATE buffer);
+void yyset_in(FILE* file, yyscan_t scanner);
 
 char* readFile(const char* name)
 {
@@ -44,21 +42,23 @@ long fileSize(FILE* fptr)
 
 int main()
 {
+    yyscan_t scanner;
+    if (yylex_init(&scanner) != 0) {
+        fprintf(stderr, "Failed to init lexer.\n");
+        return 1;
+    }
     FILE* fptr = fopen("test.us", "r");
 
     if (fptr == NULL) {
         fprintf(stderr, "Failed to open file.\n");
         return 1;
     }
-    YY_BUFFER_STATE buffer = yy_create_buffer(fptr, fileSize(fptr));
-
-    yy_switch_to_buffer(buffer);
-    if (yyparse() == 0) {
+    yyset_in(fptr, scanner);
+    if (yyparse(scanner) == 0) {
         printf("Parse succeeded.\n");
     } else {
         printf("Parse failed.\n");
     }
-    yy_delete_buffer(buffer);
-
+    yylex_destroy(scanner);
     return 0;
 }
