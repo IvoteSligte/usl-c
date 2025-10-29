@@ -33,6 +33,17 @@
 "functions"  { return FUNCTIONS; }
 "main"       { return MAIN; }
 
+'+'          { return PLUS; }
+'-'          { return MINUS; }
+'*'          { return STAR; }
+'/'          { return SLASH; }
+'=='         { return EQ; }
+'!='         { return NEQ; }
+'<='         { return LEQ; }
+'>='         { return GEQ; }
+'<'          { return LT; }
+'>'          { return GT; }
+
 [a-zA-Z][a-zA-Z0-9_] {
             // TODO: free .str
             yylval.str = strdup(yytext);

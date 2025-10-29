@@ -27,6 +27,31 @@
 
 %token RETURN
 
+%token PLUS
+%token MINUS
+%token STAR
+%token SLASH
+%token EQ
+%token NEQ
+%token LEQ
+%token GEQ
+%token LT
+%token GT
+
+%token UMINUS
+
+%nonassoc EQ
+%nonassoc NEQ
+%nonassoc LEQ
+%nonassoc GEQ
+%nonassoc LT
+%nonassoc GT
+%left PLUS
+%left MINUS
+%left STAR
+%left SLASH
+%right UMINUS
+
 %token FLOAT
 %token INT
 %token IDENT
@@ -171,6 +196,8 @@ expr:
 	| '(' expr ')' { }
 	| tuple { }
 	| function_call { }
+	| binary_expr { }
+	| MINUS expr %prec UMINUS
 	;
 
 tuple:
@@ -197,12 +224,26 @@ function_param:
 	| IDENT '=' expr { }
 	;
 
+binary_expr:
+	  expr PLUS expr { }
+	| expr MINUS expr { }
+	| expr STAR expr { }
+	| expr SLASH expr { }
+	| expr EQ expr { }
+	| expr NEQ expr { }
+	| expr LEQ expr { }
+	| expr GEQ expr { }
+	| expr LT expr { }
+	| expr GT expr { }
+	;
+
 main:
 	  MAIN '{' stmts '}' { }
 	;
 
 type:
 	  IDENT { }
+	| IDENT '[' INT ']' { }
 	;
 
 %%
