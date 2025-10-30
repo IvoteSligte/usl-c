@@ -26,7 +26,6 @@ buffers {
 	integers uint[100];
 }
 
-
 functions {
 	makeStock(color F3) Stock {
 		return Stock(index = 0, color);

@@ -8,5 +8,6 @@ pkgs.mkShell {
     cmake
     flex
     bison
+    c3c
   ];
 }

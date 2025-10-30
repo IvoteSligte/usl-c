@@ -51,7 +51,7 @@
             return INT;
           }
 
-[\(\)\[\]\{\}\;.,=] {
+[\(\)\[\]\{\}\;,=] {
             return yytext[0];
           }
 
@@ -75,6 +75,7 @@
 ">="         { return GEQ; }
 "<"          { return LT; }
 ">"          { return GT; }
+"."          { return DOT; }
 
 [a-zA-Z][a-zA-Z0-9_]* {
             // TODO: free .str

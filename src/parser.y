@@ -55,6 +55,7 @@
 %left STAR
 %left SLASH
 %right UMINUS
+%left DOT
 
 %token FLOAT
 %token INT
@@ -70,7 +71,7 @@
 %%
 
 input:
-	  imports constants uniforms buffers structs functions main
+	  imports constants structs uniforms buffers functions main
 				{ }
 	| ERROR     {
 					fprintf(
@@ -101,7 +102,7 @@ constants:
 
 constant_decls:
 	  %empty { }
-	| constant_decls var_decl { }
+	| constant_decls IDENT type ';' { }
 	;
 
 structs:
@@ -187,18 +188,10 @@ stmts:
 	;
 
 stmt:
-	  var_decl { }
+	  IDENT type '=' expr ';' { }
 	| expr ';' { }
 	| IDENT '=' expr ';' { }
 	| RETURN expr ';' { }
-	;
-
-var_decl:
-	  typed_var '=' expr ';' { }
-	;
-
-typed_var:
-	  IDENT type { }
 	;
 
 expr:
@@ -208,6 +201,7 @@ expr:
 	| '(' expr ')' { }
 	| function_call { }
 	| binary_expr { }
+	| expr DOT IDENT { }
 	| MINUS expr %prec UMINUS
 	;
 
@@ -245,7 +239,7 @@ main:
 
 type:
 	  IDENT { }
-	| IDENT '[' INT ']' { }
+	| type '[' INT ']' { }
 	;
 
 %%
