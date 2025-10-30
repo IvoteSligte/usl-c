@@ -3,10 +3,17 @@
 	#include <stdlib.h>
 	#include <stdint.h>
     #include "lexer.h"
-	#include "parser.h"
-
-	void yyerror(YYLTYPE *yylloc, yyscan_t scanner, const char *s);
+    #include "ast.h"
 %}
+
+%code requires {
+    #include "ast.h"
+}
+
+%code {
+	int yylex(YYSTYPE *yylval_param, YYLTYPE *yylloc_param, yyscan_t scanner);
+	void yyerror(YYLTYPE *yylloc, yyscan_t scanner, const char *s);
+}
 
 %define api.pure full
 %define parse.error verbose
@@ -18,7 +25,7 @@
 	char* str;
 	int32_t sint;
 	float flt;
-	char errChar;
+	Ident ident;
 }
 
 %token IMPORTS
@@ -66,7 +73,7 @@
 %type<sint> INT
 %type<flt> FLOAT
 %type<str> IDENT
-%type<errChar> ERROR
+%type<ident> ident
 
 %%
 
@@ -81,10 +88,16 @@ input:
 						@1.first_column,
 						@1.last_line,
 						@1.last_column,
-						$<errChar>1
+						yyget_extra(scanner).invalidChar
 					);
 					yyerrok;
 				}
+	;
+
+ident:
+	  IDENT {
+				//$$ = (Ident){ .span = (Span)@1, .name = $<str>1 };
+			}
 	;
 
 imports:
@@ -93,7 +106,7 @@ imports:
 
 import_decls:
 	  %empty { }
-	| import_decls IDENT ';' { }
+	| import_decls ident ';' { }
 	;
 
 constants:
@@ -102,7 +115,7 @@ constants:
 
 constant_decls:
 	  %empty { }
-	| constant_decls IDENT type ';' { }
+	| constant_decls ident type ';' { }
 	;
 
 structs:
@@ -115,7 +128,7 @@ struct_decls:
 	;
 
 struct_decl:
-	  IDENT '{' field_decls '}' { }
+	  ident '{' field_decls '}' { }
 	;
 
 field_decls:
@@ -124,7 +137,7 @@ field_decls:
 	;
 
 field_decl:
-	  IDENT type ';' { }
+	  ident type ';' { }
 	;
 
 uniforms:
@@ -137,7 +150,7 @@ uniform_decls:
 	;
 
 uniform_decl:
-	  IDENT type ';' { }
+	  ident type ';' { }
 	;
 
 buffers:
@@ -150,7 +163,7 @@ buffer_decls:
 	;
 
 buffer_decl:
-	  IDENT type ';' { }
+	  ident type ';' { }
 	;
 
 functions:
@@ -163,8 +176,8 @@ function_decls:
 	;
 
 function_decl:
-	  IDENT '(' opt_function_args ')' '{' stmts '}' { }
-	| IDENT '(' opt_function_args ')' type '{' stmts '}' { }
+	  ident '(' opt_function_args ')' '{' stmts '}' { }
+	| ident '(' opt_function_args ')' type '{' stmts '}' { }
 	;
 
 opt_function_args:
@@ -178,7 +191,7 @@ function_args:
 	;
 
 function_arg:
-	  IDENT type { }
+	  ident type { }
 	;
 
 stmts:
@@ -188,26 +201,26 @@ stmts:
 	;
 
 stmt:
-	  IDENT type '=' expr ';' { }
+	  ident type '=' expr ';' { }
 	| expr ';' { }
-	| IDENT '=' expr ';' { }
+	| ident '=' expr ';' { }
 	| RETURN expr ';' { }
 	;
 
 expr:
 	  INT { }
 	| FLOAT { }
-	| IDENT { }
+	| ident { }
 	| '(' expr ')' { }
 	| function_call { }
 	| binary_expr { }
-	| expr DOT IDENT { }
+	| expr DOT ident { }
 	| MINUS expr %prec UMINUS
 	;
 
 function_call:
-	  IDENT '(' ')' { }
-	| IDENT '(' function_params ')' { }
+	  ident '(' ')' { }
+	| ident '(' function_params ')' { }
 	;
 
 function_params:
@@ -217,7 +230,7 @@ function_params:
 
 function_param:
 	  expr { }
-	| IDENT '=' expr { }
+	| ident '=' expr { }
 	;
 
 binary_expr:
@@ -238,7 +251,7 @@ main:
 	;
 
 type:
-	  IDENT { }
+	  ident { }
 	| type '[' INT ']' { }
 	;
 

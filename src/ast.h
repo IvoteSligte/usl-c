@@ -1,9 +1,9 @@
 #pragma once
+
 #include "array.h"
 #include <stdint.h>
 
-typedef char* String;
-
+// mimics YYLTYPE
 typedef struct {
     uint32_t firstLine;
     uint32_t firstColumn;
@@ -13,7 +13,7 @@ typedef struct {
 
 typedef struct {
     Span span;
-    String name;
+    char* name;
 } Ident;
 
 typedef enum {
@@ -32,30 +32,21 @@ typedef struct {
     int32_t value;
 } IntExpr;
 
-IntExpr mkIntExpr(int32_t value)
-{
-    return (IntExpr) { .kind = exInt, .value = value };
-}
+IntExpr mkIntExpr(int32_t value);
 
 typedef struct {
     ExprKind kind; // exFloat
     float value;
 } FloatExpr;
 
-FloatExpr mkFloatExpr(float value)
-{
-    return (FloatExpr) { .kind = exFloat, .value = value };
-}
+FloatExpr mkFloatExpr(float value);
 
 typedef struct {
     ExprKind kind; // exIdent
     Ident ident;
 } IdentExpr;
 
-IdentExpr mkIdentExpr(Ident ident)
-{
-    return (IdentExpr) { .kind = exIdent, .ident = ident };
-}
+IdentExpr mkIdentExpr(Ident ident);
 
 typedef struct {
     ExprKind kind; // exFnCall
@@ -63,10 +54,7 @@ typedef struct {
     Array params;
 } FnCall;
 
-FnCall mkFnCall(Ident name, Array params)
-{
-    return (FnCall) { .kind = exFnCall, .name = name, .params = params };
-}
+FnCall mkFnCall(Ident name, Array params);
 
 typedef enum {
     opPlus,
@@ -88,20 +76,14 @@ typedef struct {
     Expr* right;
 } BinaryExpr;
 
-BinaryExpr mkBinaryExpr(BinaryOp op, Expr* left, Expr* right)
-{
-    return (BinaryExpr) { .kind = exBinary, .op = op, .left = left, .right = right };
-}
+BinaryExpr mkBinaryExpr(BinaryOp op, Expr* left, Expr* right);
 
 typedef struct {
     ExprKind kind; // exNegate
     Expr* expr;
 } Negate;
 
-Negate mkNegate(Expr* expr)
-{
-    return (Negate) { .kind = exNegate, .expr = expr };
-}
+Negate mkNegate(Expr* expr);
 
 typedef union Expr {
     IntExpr intExpr;
@@ -124,10 +106,7 @@ typedef struct {
     Ident ident;
 } IdentType;
 
-IdentType mkIdentType(Ident ident)
-{
-    return (IdentType) { .kind = tyIdent, .ident = ident };
-}
+IdentType mkIdentType(Ident ident);
 
 typedef struct {
     TypeKind kind; // tyIdent
@@ -135,10 +114,7 @@ typedef struct {
     int32_t size;
 } ArrayType;
 
-ArrayType mkArrayType(Type* element, int32_t size)
-{
-    return (ArrayType) { .kind = tyArray, .element = element, .size = size };
-}
+ArrayType mkArrayType(Type* element, int32_t size);
 
 typedef union Type {
     IdentType ident;
@@ -159,20 +135,14 @@ typedef struct {
     Expr value;
 } VarDecl;
 
-VarDecl mkVarDecl(Ident name, Type type, Expr value)
-{
-    return (VarDecl) { .kind = stVarDecl, .name = name, .type = type, .value = value };
-}
+VarDecl mkVarDecl(Ident name, Type type, Expr value);
 
 typedef struct {
     StmtKind kind; // stExpr
     Expr expr;
 } ExprStmt;
 
-ExprStmt mkExprStmt(Expr expr)
-{
-    return (ExprStmt) { .kind = stExpr, .expr = expr };
-}
+ExprStmt mkExprStmt(Expr expr);
 
 typedef struct {
     StmtKind kind; // stAssign
@@ -180,20 +150,14 @@ typedef struct {
     Expr value;
 } Assign;
 
-Assign mkAssign(Ident name, Expr value)
-{
-    return (Assign) { .kind = stAssign, .name = name, .value = value };
-}
+Assign mkAssign(Ident name, Expr value);
 
 typedef struct {
     StmtKind kind; // stReturn
     Expr expr;
 } Return;
 
-Return mkReturn(Expr expr)
-{
-    return (Return) { .kind = stReturn, .expr = expr };
-}
+Return mkReturn(Expr expr);
 
 typedef union {
     VarDecl varDecl;
@@ -229,7 +193,7 @@ typedef struct {
 
 typedef struct {
     Ident name;
-    String type;
+    char* type;
 } Field;
 
 typedef struct {
