@@ -29,6 +29,20 @@ Expr mkFnCall(Ident name, Array params)
     };
 }
 
+Param mkUnnamedParam(Expr expr)
+{
+    return (Param) {
+        .unnamed = (UnnamedParam) { .kind = pUnnamed, .expr = alloc(expr) },
+    };
+}
+
+Param mkNamedParam(Ident name, Expr expr)
+{
+    return (Param) {
+        .named = (NamedParam) { .kind = pNamed, .name = name, .expr = alloc(expr) },
+    };
+}
+
 Expr mkBinaryExpr(BinaryOp op, Expr left, Expr right)
 {
     return (Expr) {

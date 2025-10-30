@@ -10,6 +10,7 @@
     #include "ast.h"
 	#include "array.h"
 	#include "alloc.h"
+	#include <string.h>
 }
 
 %code {
@@ -29,10 +30,17 @@
 	float flt;
 	Ident ident;
 	Type type;
+	File file;
 	Array array;
 	Struct struc;
 	Expr expr;
+	Stmt stmt;
 	Arg arg;
+	Field field;
+	Uniform uniform;
+	Buffer buffer;
+	Param param;
+	Function func;
 }
 
 %token IMPORTS
@@ -84,6 +92,8 @@
 %type<ident> ident
 %type<type> type
 
+%type<file> file
+
 %type<array> imports import_decls
              constants constant_decls
              structs struct_decls field_decls
@@ -94,28 +104,29 @@
              opt_function_params function_params
 
 %type<struc> struct_decl
-
 %type<expr> expr binary_expr
-
+%type<stmt> stmt
+%type<param> function_param
+%type<func> function_decl main
 %type<arg> function_arg
+%type<field> field_decl
+%type<uniform> uniform_decl
+%type<buffer> buffer_decl
 
 %%
 
-input:
-	  imports constants structs uniforms buffers functions main
-				{ }
-	| ERROR     {
-					fprintf(
-						stderr,
-						"Lexical error at %d:%d-%d:%d on char '%c'.\n",
-						@1.first_line,
-						@1.first_column,
-						@1.last_line,
-						@1.last_column,
-						yyget_extra(scanner).invalidChar
-					);
-					yyerrok;
-				}
+file:
+	  imports constants structs uniforms buffers functions main {
+			$$ = (File) {
+				.imports = $1,
+				.constants = $2,
+				.structs = $3,
+				.uniforms = $4,
+				.buffers = $5,
+				.functions = $6,
+				.main = $7,
+			};
+		}
 	;
 
 ident:
@@ -157,7 +168,7 @@ structs:
 
 struct_decls:
 	  %empty { $$ = (Array) {}; }
-	| struct_decls struct_decl { }
+	| struct_decls struct_decl { $$ = arr_add($1, $2); }
 	;
 
 struct_decl:
@@ -166,46 +177,46 @@ struct_decl:
 
 field_decls:
 	  %empty { $$ = (Array) {}; }
-	| field_decls field_decl { }
+	| field_decls field_decl { $$ = arr_add($1, $2); }
 	;
 
 field_decl:
-	  ident type ';' { }
+	  ident type ';' { $$ = (Field) { .name = $1, .type = $2 }; }
 	;
 
 uniforms:
-	  UNIFORMS '{' uniform_decls '}'  { }
+	  UNIFORMS '{' uniform_decls '}'  { $$ = $3; }
 	;
 
 uniform_decls:
 	  %empty { $$ = (Array) {}; }
-	| uniform_decls uniform_decl { }
+	| uniform_decls uniform_decl { $$ = arr_add($1, $2); }
 	;
 
 uniform_decl:
-	  ident type ';' { }
+	  ident type ';' { $$ = (Uniform) { .name = $1, .type = $2 }; }
 	;
 
 buffers:
-	  BUFFERS '{' buffer_decls '}'  { }
+	  BUFFERS '{' buffer_decls '}'  { $$ = $3; }
 	;
 
 buffer_decls:
 	  %empty { $$ = (Array) {}; }
-	| buffer_decls buffer_decl { }
+	| buffer_decls buffer_decl { $$ = arr_add($1, $2); }
 	;
 
 buffer_decl:
-	  ident type ';' { }
+	  ident type ';' { $$ = (Buffer) { .name = $1, .type = $2 }; }
 	;
 
 functions:
-	  FUNCTIONS '{' function_decls '}'  { }
+	  FUNCTIONS '{' function_decls '}'  { $$ = $3; }
 	;
 
 function_decls:
 	  %empty { $$ = (Array) {}; }
-	| function_decls function_decl { }
+	| function_decls function_decl { $$ = arr_add($1, $2); }
 	;
 
 function_decl:
@@ -253,17 +264,17 @@ expr:
 
 opt_function_params:
 	  %empty { $$ = (Array) {}; }
-	| function_params { }
+	| function_params { $$ = $1; }
 	;
 
 function_params:
-	  function_param { }
-	| function_params ',' function_param { }
+	  function_param { $$ = arr_one($1); }
+	| function_params ',' function_param { $$ = arr_add($1, $3); }
 	;
 
 function_param:
-	  expr { }
-	| ident '=' expr { }
+	  expr { $$ = mkUnnamedParam($1); }
+	| ident '=' expr { $$ = mkNamedParam($1, $3); }
 	;
 
 binary_expr:
@@ -280,7 +291,17 @@ binary_expr:
 	;
 
 main:
-	  MAIN '{' stmts '}' { }
+	  MAIN '{' stmts '}' {
+			$$ = (Function) {
+				.name = (Ident) {
+					// TODO: get rid of funky cast
+					.span = *(Span*)&(@1),
+					.name = strdup("main"),
+				},
+				.args = (Array) {},
+				.stmts = $3,
+			};
+		}
 	;
 
 %%

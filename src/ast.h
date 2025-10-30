@@ -57,6 +57,33 @@ typedef struct {
 Expr mkFnCall(Ident name, Array params);
 
 typedef enum {
+    pUnnamed,
+    pNamed,
+} ParamKind;
+
+typedef union Param Param;
+
+typedef struct {
+    ParamKind kind; // pUnnamed
+    Expr* expr;
+} UnnamedParam;
+
+Param mkUnnamedParam(Expr expr);
+
+typedef struct {
+    ParamKind kind; // pNamed
+    Ident name;
+    Expr* expr;
+} NamedParam;
+
+Param mkNamedParam(Ident name, Expr expr);
+
+typedef union Param {
+    UnnamedParam unnamed;
+    NamedParam named;
+} Param;
+
+typedef enum {
     opPlus,
     opMinus,
     opStar,
@@ -195,7 +222,7 @@ typedef struct {
 
 typedef struct {
     Ident name;
-    char* type;
+    Type type;
 } Field;
 
 typedef struct {
