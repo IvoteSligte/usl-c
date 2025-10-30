@@ -3,6 +3,7 @@ imports {
 }
 
 constants {
+	con Con = Con(nothing = con);
 	
 }
 

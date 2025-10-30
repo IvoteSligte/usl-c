@@ -8,6 +8,8 @@
 
 %code requires {
     #include "ast.h"
+	#include "array.h"
+	#include "alloc.h"
 }
 
 %code {
@@ -26,6 +28,11 @@
 	int32_t sint;
 	float flt;
 	Ident ident;
+	Type type;
+	Array array;
+	Struct struc;
+	Expr expr;
+	Arg arg;
 }
 
 %token IMPORTS
@@ -73,7 +80,24 @@
 %type<sint> INT
 %type<flt> FLOAT
 %type<str> IDENT
+
 %type<ident> ident
+%type<type> type
+
+%type<array> imports import_decls
+             constants constant_decls
+             structs struct_decls field_decls
+             uniforms uniform_decls
+             buffers buffer_decls
+             functions function_decls opt_function_args function_args
+             stmts
+             opt_function_params function_params
+
+%type<struc> struct_decl
+
+%type<expr> expr binary_expr
+
+%type<arg> function_arg
 
 %%
 
@@ -102,39 +126,46 @@ ident:
 			}
 	;
 
+type:
+	  ident { $$ = mkIdentType($1); }
+	| type '[' INT ']' { $$ = mkArrayType($1, $3); }
+	;
+
 imports:
-	  IMPORTS '{' import_decls '}'  { }
+	  IMPORTS '{' import_decls '}'  { $$ = $3; }
 	;
 
 import_decls:
-	  %empty { }
-	| import_decls ident ';' { }
+	  %empty { $$ = (Array) {}; }
+	| import_decls ident ';' { $$ = arr_add($1, $2); }
 	;
 
 constants:
-	  CONSTANTS '{' constant_decls '}'  { }
+	  CONSTANTS '{' constant_decls '}'  { $$ = $3; }
 	;
 
 constant_decls:
-	  %empty { }
-	| constant_decls ident type ';' { }
+	  %empty { $$ = (Array) {}; }
+	| constant_decls ident type '=' expr ';' {
+			arr_add($1, ((Constant) { .name = $2, .type = $3, .value = $5 }));
+		}
 	;
 
 structs:
-	  STRUCTS '{' struct_decls '}'  { }
+	  STRUCTS '{' struct_decls '}'  { $$ = $3; }
 	;
 
 struct_decls:
-	  %empty { }
+	  %empty { $$ = (Array) {}; }
 	| struct_decls struct_decl { }
 	;
 
 struct_decl:
-	  ident '{' field_decls '}' { }
+	  ident '{' field_decls '}' { $$ = (Struct) { .name = $1, .fields = $3 }; }
 	;
 
 field_decls:
-	  %empty { }
+	  %empty { $$ = (Array) {}; }
 	| field_decls field_decl { }
 	;
 
@@ -147,7 +178,7 @@ uniforms:
 	;
 
 uniform_decls:
-	  %empty { }
+	  %empty { $$ = (Array) {}; }
 	| uniform_decls uniform_decl { }
 	;
 
@@ -160,7 +191,7 @@ buffers:
 	;
 
 buffer_decls:
-	  %empty { }
+	  %empty { $$ = (Array) {}; }
 	| buffer_decls buffer_decl { }
 	;
 
@@ -173,7 +204,7 @@ functions:
 	;
 
 function_decls:
-	  %empty { }
+	  %empty { $$ = (Array) {}; }
 	| function_decls function_decl { }
 	;
 
@@ -183,21 +214,21 @@ function_decl:
 	;
 
 opt_function_args:
-	  %empty { }
+	  %empty { $$ = (Array) {}; }
 	| function_args { }
 	;
 
 function_args:
-	  function_arg { }
-	| function_args ',' function_arg { }
+	  function_arg { $$ = arr_one($1); }
+	| function_args ',' function_arg { $$ = arr_add($1, $3); }
 	;
 
 function_arg:
-	  ident type { }
+	  ident type { $$ = (Arg) { .name = $1, .type = $2 }; }
 	;
 
 stmts:
-	  %empty { }
+	  %empty { $$ = (Array) {}; }
 	| stmts stmt { }
 	| error ';' { yyerrok; }
 	;
@@ -214,15 +245,15 @@ expr:
 	| FLOAT { }
 	| ident { }
 	| '(' expr ')' { }
-	| function_call { }
+	| ident '(' opt_function_params ')' { }
 	| binary_expr { }
 	| expr DOT ident { }
-	| MINUS expr %prec UMINUS
+	| MINUS expr %prec UMINUS { }
 	;
 
-function_call:
-	  ident '(' ')' { }
-	| ident '(' function_params ')' { }
+opt_function_params:
+	  %empty { $$ = (Array) {}; }
+	| function_params { }
 	;
 
 function_params:
@@ -250,11 +281,6 @@ binary_expr:
 
 main:
 	  MAIN '{' stmts '}' { }
-	;
-
-type:
-	  ident { }
-	| type '[' INT ']' { }
 	;
 
 %%

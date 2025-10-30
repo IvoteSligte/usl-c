@@ -76,14 +76,14 @@ typedef struct {
     Expr* right;
 } BinaryExpr;
 
-Expr mkBinaryExpr(BinaryOp op, Expr* left, Expr* right);
+Expr mkBinaryExpr(BinaryOp op, Expr left, Expr right);
 
 typedef struct {
     ExprKind kind; // exNegate
     Expr* expr;
 } Negate;
 
-Expr mkNegate(Expr* expr);
+Expr mkNegate(Expr expr);
 
 typedef union Expr {
     IntExpr intExpr;
@@ -114,7 +114,7 @@ typedef struct {
     int32_t size;
 } ArrayType;
 
-Type mkArrayType(Type* element, int32_t size);
+Type mkArrayType(Type element, int32_t size);
 
 typedef union Type {
     IdentType ident;

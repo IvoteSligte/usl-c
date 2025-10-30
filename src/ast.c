@@ -1,4 +1,5 @@
 #include "ast.h"
+#include "alloc.h"
 
 Expr mkIntExpr(int32_t value)
 {
@@ -28,17 +29,17 @@ Expr mkFnCall(Ident name, Array params)
     };
 }
 
-Expr mkBinaryExpr(BinaryOp op, Expr* left, Expr* right)
+Expr mkBinaryExpr(BinaryOp op, Expr left, Expr right)
 {
     return (Expr) {
-        .binaryExpr = (BinaryExpr) { .kind = exBinary, .op = op, .left = left, .right = right },
+        .binaryExpr = (BinaryExpr) { .kind = exBinary, .op = op, .left = alloc(left), .right = alloc(right) },
     };
 }
 
-Expr mkNegate(Expr* expr)
+Expr mkNegate(Expr expr)
 {
     return (Expr) {
-        .negate = (Negate) { .kind = exNegate, .expr = expr },
+        .negate = (Negate) { .kind = exNegate, .expr = alloc(expr) },
     };
 }
 
@@ -49,10 +50,10 @@ Type mkIdentType(Ident ident)
     };
 }
 
-Type mkArrayType(Type* element, int32_t size)
+Type mkArrayType(Type element, int32_t size)
 {
     return (Type) {
-        .array = (ArrayType) { .kind = tyArray, .element = element, .size = size },
+        .array = (ArrayType) { .kind = tyArray, .element = alloc(element), .size = size },
     };
 }
 
