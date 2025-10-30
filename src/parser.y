@@ -7,7 +7,7 @@
 %}
 
 %code requires {
-    #include "ast.h"
+    #include "make_ast.h"
 	#include "array.h"
 	#include "alloc.h"
 	#include <string.h>

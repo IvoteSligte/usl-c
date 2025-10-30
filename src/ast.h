@@ -34,29 +34,21 @@ typedef struct {
     int32_t value;
 } IntExpr;
 
-Expr mkIntExpr(int32_t value);
-
 typedef struct {
     ExprKind kind; // exFloat
     float value;
 } FloatExpr;
-
-Expr mkFloatExpr(float value);
 
 typedef struct {
     ExprKind kind; // exIdent
     Ident ident;
 } IdentExpr;
 
-Expr mkIdentExpr(Ident ident);
-
 typedef struct {
     ExprKind kind; // exFnCall
     Ident name;
     Array params;
 } FnCall;
-
-Expr mkFnCall(Ident name, Array params);
 
 typedef enum {
     pUnnamed,
@@ -70,15 +62,11 @@ typedef struct {
     Expr* expr;
 } UnnamedParam;
 
-Param mkUnnamedParam(Expr expr);
-
 typedef struct {
     ParamKind kind; // pNamed
     Ident name;
     Expr* expr;
 } NamedParam;
-
-Param mkNamedParam(Ident name, Expr expr);
 
 typedef union Param {
     UnnamedParam unnamed;
@@ -105,22 +93,16 @@ typedef struct {
     Expr* right;
 } BinaryExpr;
 
-Expr mkBinaryExpr(BinaryOp op, Expr left, Expr right);
-
 typedef struct {
     ExprKind kind; // exMember
     Expr* expr;
     Ident member;
 } MemberExpr;
 
-Expr mkMemberExpr(Expr expr, Ident member);
-
 typedef struct {
     ExprKind kind; // exNegate
     Expr* expr;
 } Negate;
-
-Expr mkNegate(Expr expr);
 
 typedef union Expr {
     IntExpr intExpr;
@@ -144,15 +126,11 @@ typedef struct {
     Ident ident;
 } IdentType;
 
-Type mkIdentType(Ident ident);
-
 typedef struct {
     TypeKind kind; // tyIdent
     Type* element;
     int32_t size;
 } ArrayType;
-
-Type mkArrayType(Type element, int32_t size);
 
 typedef union Type {
     IdentType ident;
@@ -175,14 +153,10 @@ typedef struct {
     Expr value;
 } VarDecl;
 
-Stmt mkVarDecl(Ident name, Type type, Expr value);
-
 typedef struct {
     StmtKind kind; // stExpr
     Expr expr;
 } ExprStmt;
-
-Stmt mkExprStmt(Expr expr);
 
 typedef struct {
     StmtKind kind; // stAssign
@@ -190,14 +164,10 @@ typedef struct {
     Expr value;
 } Assign;
 
-Stmt mkAssign(Ident name, Expr value);
-
 typedef struct {
     StmtKind kind; // stReturn
     Expr expr;
 } Return;
-
-Stmt mkReturn(Expr expr);
 
 typedef union Stmt {
     VarDecl varDecl;

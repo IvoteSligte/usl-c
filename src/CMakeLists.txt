@@ -30,7 +30,7 @@ add_flex_bison_dependency(Lexer Parser)
 
 add_executable(main
   main.c
-  ast.c
+  make_ast.c
   ${FLEX_Lexer_OUTPUTS}
   ${BISON_Parser_OUTPUTS}
 )
