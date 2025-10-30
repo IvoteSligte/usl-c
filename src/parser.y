@@ -96,7 +96,9 @@ input:
 
 ident:
 	  IDENT {
-				//$$ = (Ident){ .span = (Span)@1, .name = $<str>1 };
+				// cast to Span which has the same fields
+				// TODO: just use Span or YYLLOC directly
+				$$ = (Ident){ .span = *(Span*)&(@1), .name = $<str>1 };
 			}
 	;
 
