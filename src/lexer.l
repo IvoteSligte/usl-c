@@ -22,23 +22,36 @@
 %option bison-bridge
 %option bison-locations
 
+%option extra-type="ScannerExtra"
+
 %%
+[\t]      { yylloc_param->last_column = yylloc_param->first_column + 4; }
 
-[ \n\t]   ;
+[ \n]   ;
 
-[0-9]+\.[0-9]+ {
-            yylval_param->flt = atof(yytext);
+[0]+\.[0]+ {
+            yylval_param->flt = 0.0;
             return FLOAT;
           }
 
-[0-9]+    {
-            // TODO: check bounds
-            yylval_param->sint = atoi(yytext);
-            if (yylval_param->sint == 0) { printf("0-valued int.\n"); }
+[0-9]+\.[0-9]+ {
+            yylval_param->flt = atof(yytext);
+            if (yylval_param->flt == 0.0) { printf("ERROR(0.0-valued float).\n"); }
+            return FLOAT;
+          }
+
+[0]+      {
+            yylval_param->sint = 0;
             return INT;
           }
 
-[\(\)\[\]\{\}] {
+[0-9]+    {
+            yylval_param->sint = atoi(yytext);
+            if (yylval_param->sint == 0) { printf("ERROR(0-valued int).\n"); }
+            return INT;
+          }
+
+[\(\)\[\]\{\}\;.,=] {
             return yytext[0];
           }
 
@@ -61,16 +74,15 @@
 "<"          { return LT; }
 ">"          { return GT; }
 
-[a-zA-Z][a-zA-Z0-9_] {
+[a-zA-Z][a-zA-Z0-9_]* {
             // TODO: free .str
             yylval_param->str = strdup(yytext);
             return IDENT;
           }
 
 .         {
-            yylval_param->errChar = yytext[0];
+            yyextra.invalidChar = yytext[0];
             return ERROR;
           }
-
 %%
 

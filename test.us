@@ -1,4 +1,3 @@
-
 imports {
 	common;
 }
@@ -8,23 +7,22 @@ constants {
 }
 
 uniforms {
-	x U = 1000;
-	y F = 1000.0;
+	x U;
+	y F;
 }
 
 buffers {
-	@readonly
 	integers uint[100];
 }
 
 structs {
 	Soup {
-		stock Stock = Stock(index = 1, color = 10);
+		stock Stock;
 	}
 
 	Stock {
-		index I = 100;
-		color F3 = (0, 1, 2);
+		index I;
+		color F3;
 	}
 }
 

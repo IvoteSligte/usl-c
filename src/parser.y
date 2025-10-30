@@ -162,12 +162,17 @@ function_decls:
 	;
 
 function_decl:
-	  IDENT function_args '{' stmts '}' { }
-	| IDENT function_args type '{' stmts '}' { }
+	  IDENT '(' opt_function_args ')' '{' stmts '}' { }
+	| IDENT '(' opt_function_args ')' type '{' stmts '}' { }
+	;
+
+opt_function_args:
+	  %empty { }
+	| function_args { }
 	;
 
 function_args:
-	  %empty { }
+	  function_arg { }
 	| function_args ',' function_arg { }
 	;
 
@@ -254,6 +259,18 @@ type:
 %%
 
 void yyerror(YYLTYPE *yylloc, yyscan_t scanner, const char *s) {
+	ScannerExtra extra = yyget_extra(scanner);
+
+	if (extra.invalidChar != '\0') {
+	    fprintf(
+			stderr,
+			"Error(%d:%d): invalid character '%c'\n",
+			yylloc->first_line,
+			yylloc->first_column,
+			extra.invalidChar
+		);
+		return;
+	}
     fprintf(
 		stderr,
 		"Error(%d:%d-%d:%d): %s\n",

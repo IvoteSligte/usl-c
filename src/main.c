@@ -47,6 +47,10 @@ int main()
         fprintf(stderr, "Failed to init lexer.\n");
         return 1;
     }
+    ScannerExtra extra = {
+        .invalidChar = '\0',
+    };
+    yylex_init_extra(extra, &scanner);
     FILE* fptr = fopen("test.us", "r");
 
     if (fptr == NULL) {

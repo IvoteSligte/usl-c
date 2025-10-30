@@ -5,5 +5,11 @@
 typedef void* yyscan_t;
 #endif
 
+typedef struct {
+    char invalidChar;
+} ScannerExtra;
+
+ScannerExtra yyget_extra(yyscan_t scanner);
 int yylex_init(yyscan_t* scanner);
+int yylex_init_extra(ScannerExtra extra, yyscan_t* scanner);
 int yylex_destroy(yyscan_t scanner);

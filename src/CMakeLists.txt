@@ -16,11 +16,12 @@ bison_target(Parser
   ${SRC_DIR}/parser.y
   ${CMAKE_CURRENT_BINARY_DIR}/parser.c
   DEFINES_FILE ${CMAKE_CURRENT_BINARY_DIR}/parser.h
-  COMPILE_FLAGS "-Wcounterexamples"
+  COMPILE_FLAGS "-Wcounterexamples $<$<CONFIG:Debug>:--debug>"
 )
 flex_target(Lexer
   ${SRC_DIR}/lexer.l
   ${CMAKE_CURRENT_BINARY_DIR}/lexer.c
+  COMPILE_FLAGS $<$<CONFIG:Debug>:-d>
 )
 
 add_flex_bison_dependency(Lexer Parser)
