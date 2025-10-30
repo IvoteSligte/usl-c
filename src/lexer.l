@@ -78,7 +78,6 @@
 "."          { return DOT; }
 
 [a-zA-Z][a-zA-Z0-9_]* {
-            // TODO: free .str
             yylval_param->str = strdup(yytext);
             return IDENT;
           }
