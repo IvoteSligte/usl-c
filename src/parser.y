@@ -15,13 +15,14 @@
 
 %code {
 	int yylex(YYSTYPE *yylval_param, YYLTYPE *yylloc_param, yyscan_t scanner);
-	void yyerror(YYLTYPE *yylloc, yyscan_t scanner, const char *s);
+	void yyerror(YYLTYPE *yylloc, yyscan_t scanner, File*, const char *s);
 }
 
 %define api.pure full
 %define parse.error verbose
 %lex-param   { yyscan_t scanner }
 %parse-param { yyscan_t scanner }
+%parse-param { File* output }
 %locations
 
 %union {
@@ -93,8 +94,6 @@
 %type<ident> ident
 %type<type> type
 
-%type<file> file
-
 %type<array> imports import_decls
              constants constant_decls
              structs struct_decls field_decls
@@ -117,9 +116,9 @@
 
 %%
 
-file:
+input:
 	  imports constants structs uniforms buffers functions main {
-			$$ = (File) {
+			*output = (File) {
 				.imports = $1,
 				.constants = $2,
 				.structs = $3,
@@ -320,7 +319,7 @@ main:
 
 %%
 
-void yyerror(YYLTYPE *yylloc, yyscan_t scanner, const char *s) {
+void yyerror(YYLTYPE *yylloc, yyscan_t scanner, File*, const char *s) {
 	ScannerExtra extra = yyget_extra(scanner);
 
 	if (extra.invalidChar != '\0') {

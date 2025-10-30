@@ -21,3 +21,17 @@ typedef struct {
     data[array.size] = value;                                                    \
     (Array) { .size = array.size + 1, .data = data };                            \
 })
+
+// Adds a value to the array but does not return the new array.
+#define arr_push(array, value)         \
+    {                                  \
+        array = arr_add(array, value); \
+    }
+
+#define arr_get(type, array, index) ({        \
+    Array _array = (array);                   \
+    size_t _index = (index); /* check type */ \
+    if (_index < 0 || _array.size <= _index)  \
+        abort();                              \
+    ((type*)(_array.data))[_index];           \
+})
