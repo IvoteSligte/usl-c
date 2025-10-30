@@ -6,15 +6,6 @@ constants {
 	
 }
 
-uniforms {
-	x U;
-	y F;
-}
-
-buffers {
-	integers uint[100];
-}
-
 structs {
 	Soup {
 		stock Stock;
@@ -25,6 +16,16 @@ structs {
 		color F3;
 	}
 }
+
+uniforms {
+	x U;
+	y F;
+}
+
+buffers {
+	integers uint[100];
+}
+
 
 functions {
 	makeStock(color F3) Stock {

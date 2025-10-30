@@ -104,6 +104,28 @@ constant_decls:
 	| constant_decls var_decl { }
 	;
 
+structs:
+	  STRUCTS '{' struct_decls '}'  { }
+	;
+
+struct_decls:
+	  %empty { }
+	| struct_decls struct_decl { }
+	;
+
+struct_decl:
+	  IDENT '{' field_decls '}' { }
+	;
+
+field_decls:
+	  %empty { }
+	| field_decls field_decl { }
+	;
+
+field_decl:
+	  IDENT type ';' { }
+	;
+
 uniforms:
 	  UNIFORMS '{' uniform_decls '}'  { }
 	;
@@ -127,28 +149,6 @@ buffer_decls:
 	;
 
 buffer_decl:
-	  IDENT type ';' { }
-	;
-
-structs:
-	  STRUCTS '{' struct_decls '}'  { }
-	;
-
-struct_decls:
-	  %empty { }
-	| struct_decls struct_decl { }
-	;
-
-struct_decl:
-	  IDENT '{' field_decls '}' { }
-	;
-
-field_decls:
-	  %empty { }
-	| field_decls field_decl { }
-	;
-
-field_decl:
 	  IDENT type ';' { }
 	;
 
@@ -206,19 +206,9 @@ expr:
 	| FLOAT { }
 	| IDENT { }
 	| '(' expr ')' { }
-	| tuple { }
 	| function_call { }
 	| binary_expr { }
 	| MINUS expr %prec UMINUS
-	;
-
-tuple:
-	'(' tuple_elems ')'
-	;
-
-tuple_elems:
-	  expr ',' expr { }
-	| tuple_elems ',' expr { }
 	;
 
 function_call:
