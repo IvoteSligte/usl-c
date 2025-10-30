@@ -50,6 +50,13 @@ Expr mkBinaryExpr(BinaryOp op, Expr left, Expr right)
     };
 }
 
+Expr mkMemberExpr(Expr expr, Ident member)
+{
+    return (Expr) {
+        .memberExpr = (MemberExpr) { .kind = exMember, .expr = alloc(expr), .member = member },
+    };
+}
+
 Expr mkNegate(Expr expr)
 {
     return (Expr) {

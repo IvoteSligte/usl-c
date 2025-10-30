@@ -1,6 +1,7 @@
 #pragma once
 
 #include "array.h"
+#include <stdbool.h>
 #include <stdint.h>
 
 // mimics YYLTYPE
@@ -22,6 +23,7 @@ typedef enum {
     exIdent,
     exFnCall,
     exBinary,
+    exMember,
     exNegate,
 } ExprKind;
 
@@ -84,10 +86,10 @@ typedef union Param {
 } Param;
 
 typedef enum {
-    opPlus,
-    opMinus,
-    opStar,
-    opSlash,
+    opAdd,
+    opSub,
+    opMul,
+    opDiv,
     opEq,
     opNeq,
     opLeq,
@@ -106,6 +108,14 @@ typedef struct {
 Expr mkBinaryExpr(BinaryOp op, Expr left, Expr right);
 
 typedef struct {
+    ExprKind kind; // exMember
+    Expr* expr;
+    Ident member;
+} MemberExpr;
+
+Expr mkMemberExpr(Expr expr, Ident member);
+
+typedef struct {
     ExprKind kind; // exNegate
     Expr* expr;
 } Negate;
@@ -118,6 +128,7 @@ typedef union Expr {
     IdentExpr identExpr;
     FnCall fnCall;
     BinaryExpr binaryExpr;
+    MemberExpr memberExpr;
     Negate negate;
 } Expr;
 
@@ -217,25 +228,30 @@ typedef struct {
 
 typedef struct {
     Ident name;
-    Array fields;
-} Struct;
-
-typedef struct {
-    Ident name;
     Type type;
 } Field;
 
 typedef struct {
     Ident name;
-    Array args;
-    Type returnType;
-    Array stmts;
-} Function;
+    Array fields;
+} Struct;
+
+typedef struct {
+    bool exists;
+    Type type;
+} ReturnType;
 
 typedef struct {
     Ident name;
     Type type;
 } Arg;
+
+typedef struct {
+    Ident name;
+    Array args;
+    ReturnType returnType;
+    Array stmts;
+} Function;
 
 typedef struct {
     Array imports;

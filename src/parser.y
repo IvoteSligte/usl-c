@@ -36,6 +36,7 @@
 	Expr expr;
 	Stmt stmt;
 	Arg arg;
+	ReturnType ret;
 	Field field;
 	Uniform uniform;
 	Buffer buffer;
@@ -109,6 +110,7 @@
 %type<param> function_param
 %type<func> function_decl main
 %type<arg> function_arg
+%type<ret> return_type
 %type<field> field_decl
 %type<uniform> uniform_decl
 %type<buffer> buffer_decl
@@ -220,13 +222,24 @@ function_decls:
 	;
 
 function_decl:
-	  ident '(' opt_function_args ')' '{' stmts '}' { }
-	| ident '(' opt_function_args ')' type '{' stmts '}' { }
+	  ident '(' opt_function_args ')' return_type '{' stmts '}' {
+			$$ = (Function) {
+				.name = $1,
+				.args = $3,
+				.returnType = $5,
+				.stmts = $7,
+			};
+		}
+	;
+
+return_type:
+	  %empty { $$ = (ReturnType) {}; }
+	| type { $$ = (ReturnType) { .exists = true, .type = $1 }; }
 	;
 
 opt_function_args:
 	  %empty { $$ = (Array) {}; }
-	| function_args { }
+	| function_args { $$ = $1; }
 	;
 
 function_args:
@@ -240,26 +253,26 @@ function_arg:
 
 stmts:
 	  %empty { $$ = (Array) {}; }
-	| stmts stmt { }
+	| stmts stmt { $$ = arr_add($1, $2); }
 	| error ';' { yyerrok; }
 	;
 
 stmt:
-	  ident type '=' expr ';' { }
-	| expr ';' { }
-	| ident '=' expr ';' { }
-	| RETURN expr ';' { }
+	  ident type '=' expr ';' { $$ = mkVarDecl($1, $2, $4); }
+	| expr ';' { $$ = mkExprStmt($1); }
+	| ident '=' expr ';' { $$ = mkAssign($1, $3); }
+	| RETURN expr ';' { $$ = mkReturn($2); }
 	;
 
 expr:
-	  INT { }
-	| FLOAT { }
-	| ident { }
-	| '(' expr ')' { }
-	| ident '(' opt_function_params ')' { }
-	| binary_expr { }
-	| expr DOT ident { }
-	| MINUS expr %prec UMINUS { }
+	  INT { $$ = mkIntExpr($1); }
+	| FLOAT { $$ = mkFloatExpr($1); }
+	| ident { $$ = mkIdentExpr($1); }
+	| '(' expr ')' { $$ = $2; }
+	| ident '(' opt_function_params ')' { $$ = mkFnCall($1, $3); }
+	| binary_expr { $$ = $1; }
+	| expr DOT ident { $$ = mkMemberExpr($1, $3); }
+	| MINUS expr %prec UMINUS { $$ = mkNegate($2); }
 	;
 
 opt_function_params:
@@ -278,16 +291,16 @@ function_param:
 	;
 
 binary_expr:
-	  expr PLUS expr { }
-	| expr MINUS expr { }
-	| expr STAR expr { }
-	| expr SLASH expr { }
-	| expr EQ expr { }
-	| expr NEQ expr { }
-	| expr LEQ expr { }
-	| expr GEQ expr { }
-	| expr LT expr { }
-	| expr GT expr { }
+	  expr PLUS expr  { $$ = mkBinaryExpr(opAdd, $1, $3); }
+	| expr MINUS expr { $$ = mkBinaryExpr(opSub, $1, $3); }
+	| expr STAR expr  { $$ = mkBinaryExpr(opMul, $1, $3); }
+	| expr SLASH expr { $$ = mkBinaryExpr(opDiv, $1, $3); }
+	| expr EQ expr    { $$ = mkBinaryExpr(opEq, $1, $3); }
+	| expr NEQ expr   { $$ = mkBinaryExpr(opNeq, $1, $3); }
+	| expr LEQ expr   { $$ = mkBinaryExpr(opLeq, $1, $3); }
+	| expr GEQ expr   { $$ = mkBinaryExpr(opGeq, $1, $3); }
+	| expr LT expr    { $$ = mkBinaryExpr(opLt, $1, $3); }
+	| expr GT expr    { $$ = mkBinaryExpr(opGt, $1, $3); }
 	;
 
 main:
@@ -299,6 +312,7 @@ main:
 					.name = strdup("main"),
 				},
 				.args = (Array) {},
+				.returnType = (ReturnType) {},
 				.stmts = $3,
 			};
 		}
