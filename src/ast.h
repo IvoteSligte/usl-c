@@ -32,21 +32,21 @@ typedef struct {
     int32_t value;
 } IntExpr;
 
-IntExpr mkIntExpr(int32_t value);
+Expr mkIntExpr(int32_t value);
 
 typedef struct {
     ExprKind kind; // exFloat
     float value;
 } FloatExpr;
 
-FloatExpr mkFloatExpr(float value);
+Expr mkFloatExpr(float value);
 
 typedef struct {
     ExprKind kind; // exIdent
     Ident ident;
 } IdentExpr;
 
-IdentExpr mkIdentExpr(Ident ident);
+Expr mkIdentExpr(Ident ident);
 
 typedef struct {
     ExprKind kind; // exFnCall
@@ -54,7 +54,7 @@ typedef struct {
     Array params;
 } FnCall;
 
-FnCall mkFnCall(Ident name, Array params);
+Expr mkFnCall(Ident name, Array params);
 
 typedef enum {
     opPlus,
@@ -76,20 +76,20 @@ typedef struct {
     Expr* right;
 } BinaryExpr;
 
-BinaryExpr mkBinaryExpr(BinaryOp op, Expr* left, Expr* right);
+Expr mkBinaryExpr(BinaryOp op, Expr* left, Expr* right);
 
 typedef struct {
     ExprKind kind; // exNegate
     Expr* expr;
 } Negate;
 
-Negate mkNegate(Expr* expr);
+Expr mkNegate(Expr* expr);
 
 typedef union Expr {
     IntExpr intExpr;
     FloatExpr floatExpr;
     IdentExpr identExpr;
-    FnCall functionCall;
+    FnCall fnCall;
     BinaryExpr binaryExpr;
     Negate negate;
 } Expr;
@@ -106,7 +106,7 @@ typedef struct {
     Ident ident;
 } IdentType;
 
-IdentType mkIdentType(Ident ident);
+Type mkIdentType(Ident ident);
 
 typedef struct {
     TypeKind kind; // tyIdent
@@ -114,7 +114,7 @@ typedef struct {
     int32_t size;
 } ArrayType;
 
-ArrayType mkArrayType(Type* element, int32_t size);
+Type mkArrayType(Type* element, int32_t size);
 
 typedef union Type {
     IdentType ident;
@@ -128,6 +128,8 @@ typedef enum {
     stReturn,
 } StmtKind;
 
+typedef union Stmt Stmt;
+
 typedef struct {
     StmtKind kind; // stVarDecl
     Ident name;
@@ -135,14 +137,14 @@ typedef struct {
     Expr value;
 } VarDecl;
 
-VarDecl mkVarDecl(Ident name, Type type, Expr value);
+Stmt mkVarDecl(Ident name, Type type, Expr value);
 
 typedef struct {
     StmtKind kind; // stExpr
     Expr expr;
 } ExprStmt;
 
-ExprStmt mkExprStmt(Expr expr);
+Stmt mkExprStmt(Expr expr);
 
 typedef struct {
     StmtKind kind; // stAssign
@@ -150,16 +152,16 @@ typedef struct {
     Expr value;
 } Assign;
 
-Assign mkAssign(Ident name, Expr value);
+Stmt mkAssign(Ident name, Expr value);
 
 typedef struct {
     StmtKind kind; // stReturn
     Expr expr;
 } Return;
 
-Return mkReturn(Expr expr);
+Stmt mkReturn(Expr expr);
 
-typedef union {
+typedef union Stmt {
     VarDecl varDecl;
     ExprStmt expr;
     Assign assign;
