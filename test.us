@@ -33,5 +33,5 @@ functions {
 }
 
 main {
-	stock = makeStock [0.0, 1.0, 0.8];
+	stock = makeStock(F3(0.0, 1.0, 0.8));
 }

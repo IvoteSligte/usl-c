@@ -203,6 +203,8 @@ typed_var:
 
 expr:
 	  INT { }
+	| FLOAT { }
+	| IDENT { }
 	| '(' expr ')' { }
 	| tuple { }
 	| function_call { }

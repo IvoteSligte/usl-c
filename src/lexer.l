@@ -63,6 +63,8 @@
 "functions"  { return FUNCTIONS; }
 "main"       { return MAIN; }
 
+"return"     { return RETURN; }
+
 "+"          { return PLUS; }
 "-"          { return MINUS; }
 "*"          { return STAR; }
