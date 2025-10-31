@@ -1,6 +1,7 @@
 #include "array.h"
 #include "ast.h"
-#include "ch_decl.h"
+#include "check.h"
+#include "error.h"
 #include "lexer.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -69,9 +70,9 @@ int main()
     }
     yylex_destroy(scanner);
 
-    Array errors = checkDeclarations(fileAST);
+    Array errors = check(fileAST);
     for (size_t i = 0; i < errors.size; i++) {
-        DeclError err = arr_get(DeclError, errors, i);
+        Error err = arr_get(Error, errors, i);
         fprintf(
             stderr, "%d:%d-%d:%d | %s\n",
             err.span.firstLine,

@@ -1,7 +1,8 @@
-#include "ch_decl.h"
+#include "error.h"
 #include <stdarg.h>
 #include <stddef.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 char* strPrint(const char* __restrict format, va_list argp)
 {
@@ -18,23 +19,20 @@ char* strPrint(const char* __restrict format, va_list argp)
     return buffer;
 }
 
-DeclError mkError(Span span, const char* __restrict format, ...)
+Error mkError(Span span, const char* __restrict format, ...)
 {
     va_list argp;
     va_start(argp, format);
     char* msg = strPrint(format, argp);
     va_end(argp);
-    return (DeclError) { .span = span, .msg = msg };
+    return (Error) { .span = span, .severity = ERROR, .msg = msg };
 }
 
-// Returns an array of Errors.
-Array checkDeclarations(File file)
+Error mkWarn(Span span, const char* __restrict format, ...)
 {
-    Array errors = (Array) {};
-
-    if (file.imports.size > 0) {
-        Import import = arr_get(Import, file.imports, 0);
-        arr_push(errors, mkError(import.name.span, "Import defined: '%s'", import.name.name));
-    }
-    return errors;
+    va_list argp;
+    va_start(argp, format);
+    char* msg = strPrint(format, argp);
+    va_end(argp);
+    return (Error) { .span = span, .severity = WARN, .msg = msg };
 }
