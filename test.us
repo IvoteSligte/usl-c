@@ -17,7 +17,10 @@ structs {
 		color F3;
 	}
 
-	F { }
+	F {
+		evil I;
+		evil U;
+	}
 }
 
 uniforms {

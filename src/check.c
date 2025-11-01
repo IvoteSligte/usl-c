@@ -14,20 +14,36 @@ typedef enum {
 HASHMAP_DECLARE_STRING(DefMap, def_map, DefKind);
 HASHMAP_DEFINE_STRING(DefMap, def_map, DefKind);
 
-Error duplicateDefinition(Ident name)
-{
-    return mkError(name.span, "Duplicate definition: '%s' was already declared.", name.name);
-}
-
 // Checks for an existing definition of name NAME.name and reports an error if found.
 // Returns false on error.
 bool checkDuplicateDefinition(Array* errors, DefMap* defMap, Ident name)
 {
     bool duplicate = def_map_has(defMap, name.name);
     if (duplicate) {
-        arr_push(errors, duplicateDefinition(name));
+        Error error = mkError(
+            name.span,
+            "Duplicate definition: '%s' was already declared.",
+            name.name);
+        arr_push(errors, error);
     }
     return !duplicate;
+}
+
+void checkDuplicateFields(Array* errors, const Array fields)
+{
+    for (size_t i = 0; i < fields.size; i++) {
+        Field field = arr_get(Field, fields, i);
+        Ident name = field.name;
+        for (size_t j = 0; j < i; j++) {
+            if (strcmp(arr_get(Field, fields, j).name.name, name.name) == 0) {
+                Error error = mkError(
+                    name.span,
+                    "Duplicate field: '%s' was already declared.",
+                    name.name);
+                arr_push(errors, error);
+            }
+        }
+    }
 }
 
 // Returns an array of Errors.
@@ -70,7 +86,7 @@ Array check(File file)
     if (file.imports.size > 0) {
         Import import = arr_get(Import, file.imports, 0);
         Array* errs = &errors;
-        arr_push(errs, mkWarn(import.name.span, "Imports are not yet supported. Ignoring '%s'.", import.name.name));
+        arr_push(errs, mkWarn(import.name.span, "Imports are not yet supported."));
     }
     for (size_t i = 0; i < file.constants.size; i++) {
         Constant con = arr_get(Constant, file.constants, i);
@@ -83,6 +99,7 @@ Array check(File file)
         if (checkDuplicateDefinition(&errors, &defMap, struc.name)) {
             def_map_insert(&defMap, struc.name.name, dStruct);
         }
+        checkDuplicateFields(&errors, struc.fields);
     }
     for (size_t i = 0; i < file.uniforms.size; i++) {
         Uniform uniform = arr_get(Uniform, file.uniforms, i);
