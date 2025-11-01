@@ -16,6 +16,8 @@ structs {
 		index I;
 		color F3;
 	}
+
+	F { }
 }
 
 uniforms {

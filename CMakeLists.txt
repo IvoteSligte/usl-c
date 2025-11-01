@@ -5,21 +5,21 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON CACHE BOOL "Enable compile_commands.json ge
 
 project(main LANGUAGES C)
 
-# --- dependencies ---
+# TODO: ensure GNU C 99+ is used (maybe 11+?)
 
-set(SRC_DIR ${CMAKE_SOURCE_DIR})
+# --- dependencies ---
 
 find_package(BISON REQUIRED)
 find_package(FLEX REQUIRED)
 
 bison_target(Parser
-  ${SRC_DIR}/parser.y
+  src/parser.y
   ${CMAKE_CURRENT_BINARY_DIR}/parser.c
   DEFINES_FILE ${CMAKE_CURRENT_BINARY_DIR}/parser.h
   COMPILE_FLAGS "-Wcounterexamples $<$<CONFIG:Debug>:--debug>"
 )
 flex_target(Lexer
-  ${SRC_DIR}/lexer.l
+  src/lexer.l
   ${CMAKE_CURRENT_BINARY_DIR}/lexer.c
   COMPILE_FLAGS $<$<CONFIG:Debug>:-d>
 )
@@ -29,15 +29,16 @@ add_flex_bison_dependency(Lexer Parser)
 # --- executable ---
 
 add_executable(main
-  main.c
-  make_ast.c
-  check.c
-  error.c
+  src/main.c
+  src/make_ast.c
+  src/check.c
+  src/error.c
   ${FLEX_Lexer_OUTPUTS}
   ${BISON_Parser_OUTPUTS}
 )
 
 target_include_directories(main PRIVATE
-  ${SRC_DIR}
+  ${CMAKE_SOURCE_DIR}/src
+  ${CMAKE_SOURCE_DIR}/libs/hashmap
   ${CMAKE_CURRENT_BINARY_DIR}
 )
