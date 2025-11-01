@@ -5,11 +5,29 @@
 typedef enum {
     dImport,
     dConstant,
-    dStruct,
+    dType, // struct or primitive type
     dUniform,
     dBuffer,
     dFunction,
 } DefKind;
+
+const char* defKindString(DefKind kind)
+{
+    switch (kind) {
+    case dImport:
+        return "import";
+    case dConstant:
+        return "constant";
+    case dType:
+        return "type";
+    case dUniform:
+        return "uniform";
+    case dBuffer:
+        return "buffer";
+    case dFunction:
+        return "function";
+    }
+}
 
 HASHMAP_DECLARE_STRING(DefMap, def_map, DefKind);
 HASHMAP_DEFINE_STRING(DefMap, def_map, DefKind);
@@ -29,6 +47,38 @@ bool checkDuplicateDefinition(Array* errors, DefMap* defMap, Ident name)
     return !duplicate;
 }
 
+Ident typeName(Type type)
+{
+    switch (*((TypeKind*)&type)) {
+    case tyIdent:
+        return type.ident.ident;
+    case tyArray:
+        return typeName(*type.array.element);
+    }
+}
+
+void checkUndefinedType(Array* errors, const DefMap* defMap, Type type)
+{
+    Ident name = typeName(type);
+    DefKind kind;
+    if (def_map_get(defMap, name.name, &kind)) {
+        if (kind != dType) {
+            Error error = mkError(
+                name.span,
+                "Not a type: '%s' is a '%s'.",
+                name.name,
+                defKindString(kind));
+            arr_push(errors, error);
+        }
+    } else {
+        Error error = mkError(
+            name.span,
+            "Unknown type: '%s' is not declared.",
+            name.name);
+        arr_push(errors, error);
+    }
+}
+
 void checkDuplicateFields(Array* errors, const Array fields)
 {
     for (size_t i = 0; i < fields.size; i++) {
@@ -46,6 +96,14 @@ void checkDuplicateFields(Array* errors, const Array fields)
     }
 }
 
+void checkUndefinedFieldTypes(Array* errors, const DefMap* defMap, const Array fields)
+{
+    for (size_t i = 0; i < fields.size; i++) {
+        Field field = arr_get(Field, fields, i);
+        checkUndefinedType(errors, defMap, field.type);
+    }
+}
+
 // Returns an array of Errors.
 Array check(File file)
 {
@@ -55,33 +113,33 @@ Array check(File file)
     def_map_insert(&defMap, "main", dFunction);
 
     // floats
-    def_map_insert(&defMap, "F", dFunction); // float
-    def_map_insert(&defMap, "F2", dFunction); // vec2
-    def_map_insert(&defMap, "F3", dFunction); // vec3
-    def_map_insert(&defMap, "F4", dFunction); // vec4
+    def_map_insert(&defMap, "F", dType); // float
+    def_map_insert(&defMap, "F2", dType); // vec2
+    def_map_insert(&defMap, "F3", dType); // vec3
+    def_map_insert(&defMap, "F4", dType); // vec4
 
     // signed integers
-    def_map_insert(&defMap, "I", dFunction); // int
-    def_map_insert(&defMap, "I2", dFunction); // vec2
-    def_map_insert(&defMap, "I3", dFunction); // vec3
-    def_map_insert(&defMap, "I4", dFunction); // vec4
+    def_map_insert(&defMap, "I", dType); // int
+    def_map_insert(&defMap, "I2", dType); // vec2
+    def_map_insert(&defMap, "I3", dType); // vec3
+    def_map_insert(&defMap, "I4", dType); // vec4
 
     // unsigned integers
-    def_map_insert(&defMap, "U", dFunction); // uint
-    def_map_insert(&defMap, "U2", dFunction); // uvec2
-    def_map_insert(&defMap, "U3", dFunction); // uvec3
-    def_map_insert(&defMap, "U4", dFunction); // uvec4
+    def_map_insert(&defMap, "U", dType); // uint
+    def_map_insert(&defMap, "U2", dType); // uvec2
+    def_map_insert(&defMap, "U3", dType); // uvec3
+    def_map_insert(&defMap, "U4", dType); // uvec4
 
     // normalized floats
-    def_map_insert(&defMap, "N", dFunction); // normalized float
-    def_map_insert(&defMap, "N2", dFunction); // normalized vec2
-    def_map_insert(&defMap, "N3", dFunction); // normalized vec3
-    def_map_insert(&defMap, "N4", dFunction); // normalized vec4
+    def_map_insert(&defMap, "N", dType); // normalized float
+    def_map_insert(&defMap, "N2", dType); // normalized vec2
+    def_map_insert(&defMap, "N3", dType); // normalized vec3
+    def_map_insert(&defMap, "N4", dType); // normalized vec4
 
     // matrices
-    def_map_insert(&defMap, "M2", dFunction); // mat2x2
-    def_map_insert(&defMap, "M3", dFunction); // mat3x3
-    def_map_insert(&defMap, "M4", dFunction); // mat4x4
+    def_map_insert(&defMap, "M2", dType); // mat2x2
+    def_map_insert(&defMap, "M3", dType); // mat3x3
+    def_map_insert(&defMap, "M4", dType); // mat4x4
 
     if (file.imports.size > 0) {
         Import import = arr_get(Import, file.imports, 0);
@@ -97,9 +155,10 @@ Array check(File file)
     for (size_t i = 0; i < file.structs.size; i++) {
         Struct struc = arr_get(Struct, file.structs, i);
         if (checkDuplicateDefinition(&errors, &defMap, struc.name)) {
-            def_map_insert(&defMap, struc.name.name, dStruct);
+            def_map_insert(&defMap, struc.name.name, dType);
         }
         checkDuplicateFields(&errors, struc.fields);
+        checkUndefinedFieldTypes(&errors, &defMap, struc.fields);
     }
     for (size_t i = 0; i < file.uniforms.size; i++) {
         Uniform uniform = arr_get(Uniform, file.uniforms, i);
