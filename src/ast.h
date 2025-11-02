@@ -20,32 +20,16 @@ typedef struct {
 typedef enum {
     exInt,
     exFloat,
-    exIdent,
+    exVar,
     exFnCall,
     exBinary,
     exMember,
     exNegate,
 } ExprKind;
 
-typedef union Expr Expr;
+typedef struct Expr Expr;
 
 typedef struct {
-    ExprKind kind; // exInt
-    int32_t value;
-} IntExpr;
-
-typedef struct {
-    ExprKind kind; // exFloat
-    float value;
-} FloatExpr;
-
-typedef struct {
-    ExprKind kind; // exIdent
-    Ident ident;
-} IdentExpr;
-
-typedef struct {
-    ExprKind kind; // exFnCall
     Ident name;
     Array params;
 } FnCall;
@@ -55,22 +39,23 @@ typedef enum {
     pNamed,
 } ParamKind;
 
-typedef union Param Param;
+typedef struct Param Param;
 
 typedef struct {
-    ParamKind kind; // pUnnamed
     Expr* expr;
 } UnnamedParam;
 
 typedef struct {
-    ParamKind kind; // pNamed
     Ident name;
     Expr* expr;
 } NamedParam;
 
-typedef union Param {
-    UnnamedParam unnamed;
-    NamedParam named;
+typedef struct Param {
+    union {
+        UnnamedParam unnamed;
+        NamedParam named;
+    };
+    ParamKind kind;
 } Param;
 
 typedef enum {
@@ -87,54 +72,53 @@ typedef enum {
 } BinaryOp;
 
 typedef struct {
-    ExprKind kind; // exBinary
     BinaryOp op;
     Expr* left;
     Expr* right;
 } BinaryExpr;
 
 typedef struct {
-    ExprKind kind; // exMember
     Expr* expr;
     Ident member;
 } MemberExpr;
 
 typedef struct {
-    ExprKind kind; // exNegate
     Expr* expr;
 } Negate;
 
-typedef union Expr {
-    IntExpr intExpr;
-    FloatExpr floatExpr;
-    IdentExpr identExpr;
-    FnCall fnCall;
-    BinaryExpr binaryExpr;
-    MemberExpr memberExpr;
-    Negate negate;
+typedef struct Expr {
+    union {
+        int32_t intLit;
+        float floatLit;
+        Ident varName;
+        FnCall fnCall;
+        BinaryExpr binary;
+        MemberExpr member;
+        Negate negate;
+    };
+    ExprKind kind;
 } Expr;
 
 typedef enum {
-    tyIdent,
+    // A single-identifier type name
+    tyName,
+    // An array type
     tyArray,
 } TypeKind;
 
-typedef union Type Type;
+typedef struct Type Type;
 
 typedef struct {
-    TypeKind kind; // tyIdent
-    Ident ident;
-} IdentType;
-
-typedef struct {
-    TypeKind kind; // tyIdent
     Type* element;
     int32_t size;
 } ArrayType;
 
-typedef union Type {
-    IdentType ident;
-    ArrayType array;
+typedef struct Type {
+    union {
+        Ident name;
+        ArrayType array;
+    };
+    TypeKind kind;
 } Type;
 
 typedef enum {
@@ -144,36 +128,35 @@ typedef enum {
     stReturn,
 } StmtKind;
 
-typedef union Stmt Stmt;
+typedef struct Stmt Stmt;
 
 typedef struct {
-    StmtKind kind; // stVarDecl
     Ident name;
     Type type;
     Expr value;
 } VarDecl;
 
 typedef struct {
-    StmtKind kind; // stExpr
     Expr expr;
 } ExprStmt;
 
 typedef struct {
-    StmtKind kind; // stAssign
     Ident name;
     Expr value;
 } Assign;
 
 typedef struct {
-    StmtKind kind; // stReturn
     Expr expr;
 } Return;
 
-typedef union Stmt {
-    VarDecl varDecl;
-    ExprStmt expr;
-    Assign assign;
-    Return returnStmt;
+typedef struct Stmt {
+    union {
+        VarDecl varDecl;
+        ExprStmt expr;
+        Assign assign;
+        Return returnStmt;
+    };
+    StmtKind kind;
 } Stmt;
 
 typedef struct {

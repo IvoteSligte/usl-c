@@ -49,9 +49,9 @@ bool checkDuplicateDefinition(Array* errors, DefMap* defMap, Ident name)
 
 Ident typeName(Type type)
 {
-    switch (*((TypeKind*)&type)) {
-    case tyIdent:
-        return type.ident.ident;
+    switch (type.kind) {
+    case tyName:
+        return type.name;
     case tyArray:
         return typeName(*type.array.element);
     }

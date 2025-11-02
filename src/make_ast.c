@@ -1,107 +1,122 @@
-#include "ast.h"
 #include "alloc.h"
+#include "ast.h"
 
 Expr mkIntExpr(int32_t value)
 {
     return (Expr) {
-        .intExpr = (IntExpr) { .kind = exInt, .value = value },
+        .kind = exInt,
+        .intLit = value,
     };
 }
 
 Expr mkFloatExpr(float value)
 {
     return (Expr) {
-        .floatExpr = (FloatExpr) { .kind = exFloat, .value = value },
+        .kind = exFloat,
+        .floatLit = value,
     };
 }
 
-Expr mkIdentExpr(Ident ident)
+Expr mkVarExpr(Ident name)
 {
     return (Expr) {
-        .identExpr = (IdentExpr) { .kind = exIdent, .ident = ident },
+        .kind = exVar,
+        .varName = name,
     };
 }
 
 Expr mkFnCall(Ident name, Array params)
 {
     return (Expr) {
-        .fnCall = (FnCall) { .kind = exFnCall, .name = name, .params = params },
+        .kind = exFnCall,
+        .fnCall = (FnCall) { .name = name, .params = params },
     };
 }
 
 Param mkUnnamedParam(Expr expr)
 {
     return (Param) {
-        .unnamed = (UnnamedParam) { .kind = pUnnamed, .expr = alloc(expr) },
+        .kind = pUnnamed,
+        .unnamed = (UnnamedParam) { .expr = alloc(expr) },
     };
 }
 
 Param mkNamedParam(Ident name, Expr expr)
 {
     return (Param) {
-        .named = (NamedParam) { .kind = pNamed, .name = name, .expr = alloc(expr) },
+        .kind = pNamed,
+        .named = (NamedParam) { .name = name, .expr = alloc(expr) },
     };
 }
 
 Expr mkBinaryExpr(BinaryOp op, Expr left, Expr right)
 {
     return (Expr) {
-        .binaryExpr = (BinaryExpr) { .kind = exBinary, .op = op, .left = alloc(left), .right = alloc(right) },
+        .kind = exBinary,
+        .binary = (BinaryExpr) { .op = op, .left = alloc(left), .right = alloc(right) },
     };
 }
 
 Expr mkMemberExpr(Expr expr, Ident member)
 {
     return (Expr) {
-        .memberExpr = (MemberExpr) { .kind = exMember, .expr = alloc(expr), .member = member },
+        .kind = exMember,
+        .member = (MemberExpr) { .expr = alloc(expr), .member = member },
     };
 }
 
 Expr mkNegate(Expr expr)
 {
     return (Expr) {
-        .negate = (Negate) { .kind = exNegate, .expr = alloc(expr) },
+        .kind = exNegate,
+        .negate = (Negate) { .expr = alloc(expr) },
     };
 }
 
-Type mkIdentType(Ident ident)
+Type mkNamedType(Ident name)
 {
     return (Type) {
-        .ident = (IdentType) { .kind = tyIdent, .ident = ident },
+        .kind = tyName,
+        .name = name,
     };
 }
 
 Type mkArrayType(Type element, int32_t size)
 {
     return (Type) {
-        .array = (ArrayType) { .kind = tyArray, .element = alloc(element), .size = size },
+        .kind = tyArray,
+        .array = (ArrayType) { .element = alloc(element), .size = size },
     };
 }
 
 Stmt mkVarDecl(Ident name, Type type, Expr value)
 {
     return (Stmt) {
-        .varDecl = (VarDecl) { .kind = stVarDecl, .name = name, .type = type, .value = value },
+        .kind = stVarDecl,
+        .varDecl = (VarDecl) { .name = name, .type = type, .value = value },
     };
 }
 
 Stmt mkExprStmt(Expr expr)
 {
     return (Stmt) {
-        .expr = (ExprStmt) { .kind = stExpr, .expr = expr },
+        .kind = stExpr,
+        .expr = (ExprStmt) { .expr = expr },
     };
 }
 
 Stmt mkAssign(Ident name, Expr value)
 {
     return (Stmt) {
-        .assign = (Assign) { .kind = stAssign, .name = name, .value = value },
+        .kind = stAssign,
+        .assign = (Assign) { .name = name, .value = value },
     };
 }
 
 Stmt mkReturn(Expr expr)
 {
     return (Stmt) {
-        .returnStmt = (Return) { .kind = stReturn, .expr = expr },
+        .kind = stReturn,
+        .returnStmt = (Return) { .expr = expr },
     };
 }

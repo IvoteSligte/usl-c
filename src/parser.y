@@ -139,7 +139,7 @@ ident:
 	;
 
 type:
-	  ident { $$ = mkIdentType($1); }
+	  ident { $$ = mkNamedType($1); }
 	| type '[' INT ']' { $$ = mkArrayType($1, $3); }
 	;
 
@@ -266,7 +266,7 @@ stmt:
 expr:
 	  INT { $$ = mkIntExpr($1); }
 	| FLOAT { $$ = mkFloatExpr($1); }
-	| ident { $$ = mkIdentExpr($1); }
+	| ident { $$ = mkVarExpr($1); }
 	| '(' expr ')' { $$ = $2; }
 	| ident '(' opt_function_params ')' { $$ = mkFnCall($1, $3); }
 	| binary_expr { $$ = $1; }

@@ -6,7 +6,7 @@ Expr mkIntExpr(int32_t value);
 
 Expr mkFloatExpr(float value);
 
-Expr mkIdentExpr(Ident ident);
+Expr mkVarExpr(Ident name);
 
 Expr mkFnCall(Ident name, Array params);
 
@@ -20,7 +20,7 @@ Expr mkMemberExpr(Expr expr, Ident member);
 
 Expr mkNegate(Expr expr);
 
-Type mkIdentType(Ident ident);
+Type mkNamedType(Ident name);
 
 Type mkArrayType(Type element, int32_t size);
 
