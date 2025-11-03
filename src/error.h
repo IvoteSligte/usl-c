@@ -11,6 +11,9 @@ typedef struct {
     char* msg;
 } Error;
 
+// Returns a string created through formatting, as if using printf.
+char* strFormat(const char* __restrict format, ...);
+
 // Makes an Error with severity ERROR
 Error mkError(Span span, const char* __restrict format, ...);
 

@@ -14,6 +14,7 @@ typedef struct {
 
 typedef struct {
     Span span;
+    // Owned string.
     char* name;
 } Ident;
 
@@ -34,28 +35,14 @@ typedef struct {
     Array params;
 } FnCall;
 
-typedef enum {
-    pUnnamed,
-    pNamed,
-} ParamKind;
-
-typedef struct Param Param;
-
-typedef struct {
-    Expr* expr;
-} UnnamedParam;
-
-typedef struct {
-    Ident name;
-    Expr* expr;
-} NamedParam;
-
+// Parameter with an optional name.
 typedef struct Param {
     union {
-        UnnamedParam unnamed;
-        NamedParam named;
+        struct { };
+        Ident name;
     };
-    ParamKind kind;
+    Expr* expr;
+    bool named;
 } Param;
 
 typedef enum {
@@ -99,27 +86,16 @@ typedef struct Expr {
     ExprKind kind;
 } Expr;
 
-typedef enum {
-    // A single-identifier type name
-    tyName,
-    // An array type
-    tyArray,
-} TypeKind;
-
-typedef struct Type Type;
-
-typedef struct {
-    Type* element;
-    int32_t size;
-} ArrayType;
-
 typedef struct Type {
-    union {
-        Ident name;
-        ArrayType array;
-    };
-    TypeKind kind;
+    Ident name;
+    // Array of int32_t
+    // dimensions.size == 0 for a scalar
+    Array dimensions;
 } Type;
+
+inline bool typeExists(Type type) {
+    return type.name.name != NULL;
+}
 
 typedef enum {
     stVarDecl,
@@ -137,10 +113,6 @@ typedef struct {
 } VarDecl;
 
 typedef struct {
-    Expr expr;
-} ExprStmt;
-
-typedef struct {
     Ident name;
     Expr value;
 } Assign;
@@ -152,7 +124,7 @@ typedef struct {
 typedef struct Stmt {
     union {
         VarDecl varDecl;
-        ExprStmt expr;
+        Expr expr;
         Assign assign;
         Return returnStmt;
     };
@@ -190,11 +162,6 @@ typedef struct {
 } Struct;
 
 typedef struct {
-    bool exists;
-    Type type;
-} ReturnType;
-
-typedef struct {
     Ident name;
     Type type;
 } Arg;
@@ -202,7 +169,9 @@ typedef struct {
 typedef struct {
     Ident name;
     Array args;
-    ReturnType returnType;
+    // strdup(returnType.name.name, "") == 0 implies that there is no return type.
+    // mkNoType() creates such a type.
+    Type returnType;
     Array stmts;
 } Function;
 

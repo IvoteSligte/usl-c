@@ -37,7 +37,6 @@
 	Expr expr;
 	Stmt stmt;
 	Arg arg;
-	ReturnType ret;
 	Field field;
 	Uniform uniform;
 	Buffer buffer;
@@ -109,7 +108,7 @@
 %type<param> function_param
 %type<func> function_decl main
 %type<arg> function_arg
-%type<ret> return_type
+%type<type> return_type
 %type<field> field_decl
 %type<uniform> uniform_decl
 %type<buffer> buffer_decl
@@ -139,8 +138,11 @@ ident:
 	;
 
 type:
-	  ident { $$ = mkNamedType($1); }
-	| type '[' INT ']' { $$ = mkArrayType($1, $3); }
+	  ident { $$ = mkType($1); }
+	| type '[' INT ']' {
+			int32_t dim = $3; // checks type
+			$$ = mkArrayType($1.name, arr_add($1.dimensions, dim));
+		}
 	;
 
 imports:
@@ -232,8 +234,8 @@ function_decl:
 	;
 
 return_type:
-	  %empty { $$ = (ReturnType) {}; }
-	| type { $$ = (ReturnType) { .exists = true, .type = $1 }; }
+	  %empty { $$ = mkNoType(); }
+	| type { $$ = $1; }
 	;
 
 opt_function_args:
@@ -285,7 +287,7 @@ function_params:
 	;
 
 function_param:
-	  expr { $$ = mkUnnamedParam($1); }
+	  expr { $$ = mkParam($1); }
 	| ident '=' expr { $$ = mkNamedParam($1, $3); }
 	;
 
@@ -310,8 +312,8 @@ main:
 					.span = *(Span*)&(@1),
 					.name = strdup("main"),
 				},
-				.args = (Array) {},
-				.returnType = (ReturnType) {},
+				.args = (Array) { .size = 0 },
+				.returnType = mkNoType(),
 				.stmts = $3,
 			};
 		}

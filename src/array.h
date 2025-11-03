@@ -1,9 +1,13 @@
 #pragma once
 
 #include "alloc.h"
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+
+// TODO: use defines per type instead of void* ?
 
 typedef struct {
     size_t size;

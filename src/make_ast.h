@@ -10,7 +10,7 @@ Expr mkVarExpr(Ident name);
 
 Expr mkFnCall(Ident name, Array params);
 
-Param mkUnnamedParam(Expr expr);
+Param mkParam(Expr expr);
 
 Param mkNamedParam(Ident name, Expr expr);
 
@@ -20,9 +20,11 @@ Expr mkMemberExpr(Expr expr, Ident member);
 
 Expr mkNegate(Expr expr);
 
-Type mkNamedType(Ident name);
+Type mkNoType();
 
-Type mkArrayType(Type element, int32_t size);
+Type mkType(Ident name);
+
+Type mkArrayType(Ident name, Array dimensions);
 
 Stmt mkVarDecl(Ident name, Type type, Expr value);
 

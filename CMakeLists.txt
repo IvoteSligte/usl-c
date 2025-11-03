@@ -28,6 +28,16 @@ add_flex_bison_dependency(Lexer Parser)
 
 # --- executable ---
 
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+  message(STATUS "Debug mode enabled.")
+
+  set(WARN_FLAGS "-Wall -Wextra -Wmissing-prototypes -Wstrict-prototypes")
+  set(SANITIZE_FLAGS "-fsanitize=address,undefined")
+
+  set(CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG} ${SANITIZE_FLAGS}")
+  set(CMAKE_LINKER_FLAGS_DEBUG "${CMAKE_LINKER_FLAGS_DEBUG} ${SANITIZE_FLAGS}")
+endif()
+
 add_executable(main
   src/main.c
   src/make_ast.c

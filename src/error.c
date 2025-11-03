@@ -19,6 +19,16 @@ char* strPrint(const char* __restrict format, va_list argp)
     return buffer;
 }
 
+// User-facing interface for strPrint as this does not need a va_list.
+char* strFormat(const char* __restrict format, ...)
+{
+    va_list argp;
+    va_start(argp, format);
+    char* buffer = strPrint(format, argp);
+    va_end(argp);
+    return buffer;
+}
+
 Error mkError(Span span, const char* __restrict format, ...)
 {
     va_list argp;

@@ -30,7 +30,7 @@ uniforms {
 }
 
 buffers {
-	integers uint[100];
+	integers U[100];
 }
 
 functions {
