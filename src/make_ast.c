@@ -105,11 +105,11 @@ Type mkArrayType(Span span, Ident name, Array dimensions) {
     };
 }
 
-Stmt mkVarDecl(Span span, Ident name, Type type, Expr value) {
+Stmt mkVarDecl(Span span, Ident name, Type type, Expr expr) {
     return (Stmt) {
         .span = span,
         .kind = stVarDecl,
-        .varDecl = (VarDecl) { .name = name, .type = type, .value = value },
+        .varDecl = (VarDecl) { .name = name, .type = type, .expr = expr },
     };
 }
 
@@ -121,11 +121,11 @@ Stmt mkExprStmt(Span span, Expr expr) {
     };
 }
 
-Stmt mkAssign(Span span, Ident name, Expr value) {
+Stmt mkAssign(Span span, Ident name, Expr expr) {
     return (Stmt) {
         .span = span,
         .kind = stAssign,
-        .assign = (Assign) { .name = name, .value = value },
+        .assign = (Assign) { .name = name, .expr = expr },
     };
 }
 
@@ -144,12 +144,12 @@ Import mkImport(Span span, Ident name) {
     };
 }
 
-Constant mkConstant(Span span, Ident name, Type type, Expr value) {
+Constant mkConstant(Span span, Ident name, Type type, Expr expr) {
     return (Constant) {
         .span = span,
         .name = name,
         .type = type,
-        .value = value,
+        .expr = expr,
     };
 }
 
@@ -245,4 +245,3 @@ File mkFile(
         .main = main,
     };
 }
-

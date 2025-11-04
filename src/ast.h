@@ -117,10 +117,6 @@ typedef struct Type {
     Array dimensions;
 } Type;
 
-inline bool typeExists(Type type) {
-    return type.name.name != NULL;
-}
-
 typedef enum {
     stVarDecl,
     stExpr,
@@ -134,13 +130,13 @@ typedef struct {
     Span span;
     Ident name;
     Type type;
-    Expr value;
+    Expr expr;
 } VarDecl;
 
 typedef struct {
     Span span;
     Ident name;
-    Expr value;
+    Expr expr;
 } Assign;
 
 typedef struct {
@@ -168,7 +164,7 @@ typedef struct {
     Span span;
     Ident name;
     Type type;
-    Expr value;
+    Expr expr;
 } Constant;
 
 typedef struct {

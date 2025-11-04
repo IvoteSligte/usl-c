@@ -28,17 +28,17 @@ Type mkType(Span span, Ident name);
 
 Type mkArrayType(Span span, Ident name, Array dimensions);
 
-Stmt mkVarDecl(Span span, Ident name, Type type, Expr value);
+Stmt mkVarDecl(Span span, Ident name, Type type, Expr expr);
 
 Stmt mkExprStmt(Span span, Expr expr);
 
-Stmt mkAssign(Span span, Ident name, Expr value);
+Stmt mkAssign(Span span, Ident name, Expr expr);
 
 Stmt mkReturn(Span span, Expr expr);
 
 Import mkImport(Span span, Ident name);
 
-Constant mkConstant(Span span, Ident name, Type type, Expr value);
+Constant mkConstant(Span span, Ident name, Type type, Expr expr);
 
 Uniform mkUniform(Span span, Ident name, Type type);
 

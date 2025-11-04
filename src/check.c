@@ -169,12 +169,12 @@ void checkUndefinedType(Array* errors, const DefMap* defMap, Type type) {
     }
 }
 
-void checkDuplicateFields(Array* errors, const Array fields) {
-    for (size_t i = 0; i < fields.size; i++) {
-        Field field = arr_get(Field, fields, i);
+void checkStruct(Array* errors, const DefMap* defMap, const Struct struc) {
+    for (size_t i = 0; i < struc.fields.size; i++) {
+        Field field = arr_get(Field, struc.fields, i);
         Ident name = field.name;
         for (size_t j = 0; j < i; j++) {
-            if (strcmp(arr_get(Field, fields, j).name.name, name.name) == 0) {
+            if (strcmp(arr_get(Field, struc.fields, j).name.name, name.name) == 0) {
                 Error error = mkError(
                     name.span,
                     "Duplicate field: '%s' was already declared.",
@@ -182,36 +182,7 @@ void checkDuplicateFields(Array* errors, const Array fields) {
                 arr_push(errors, error);
             }
         }
-    }
-}
-
-void checkDuplicateArgs(Array* errors, const Array args) {
-    for (size_t i = 0; i < args.size; i++) {
-        Arg arg = arr_get(Arg, args, i);
-        Ident name = arg.name;
-        for (size_t j = 0; j < i; j++) {
-            if (strcmp(arr_get(Arg, args, j).name.name, name.name) == 0) {
-                Error error = mkError(
-                    name.span,
-                    "Duplicate argument: '%s' was already declared.",
-                    name.name);
-                arr_push(errors, error);
-            }
-        }
-    }
-}
-
-void checkUndefinedFieldTypes(Array* errors, const DefMap* defMap, const Array fields) {
-    for (size_t i = 0; i < fields.size; i++) {
-        Field field = arr_get(Field, fields, i);
         checkUndefinedType(errors, defMap, field.type);
-    }
-}
-
-void checkUndefinedArgTypes(Array* errors, const DefMap* defMap, const Array args) {
-    for (size_t i = 0; i < args.size; i++) {
-        Arg arg = arr_get(Arg, args, i);
-        checkUndefinedType(errors, defMap, arg.type);
     }
 }
 
@@ -291,6 +262,20 @@ char* typeString(SLType type) {
     return s;
 }
 
+bool checkTypeEquals(Array* errors, const char* errPrefix, Span span, SLType expected, SLType found) {
+    if (typeEquals(expected, found)) {
+        Error error = mkError(
+            span,
+            "%s type mismatch: expected '%s', found '%s'.",
+            errPrefix,
+            typeString(expected),
+            typeString(found));
+        arr_push(errors, error);
+        return false;
+    }
+    return true;
+}
+
 char* binaryOpString(BinaryOp value) {
     switch (value) {
     case opAdd:
@@ -321,7 +306,7 @@ SLType checkExpr(Array* errors, const DefMap* defMap, const LocalMap* localMap, 
 void reportInvalidOperation(Array* errors, Span span, BinaryOp op, SLType left, SLType right) {
     Error error = mkError(
         span,
-        "Invalid operation: %s %s %s is not a legal operation.",
+        "Invalid operation: '%s' %s '%s' is not a legal operation.",
         typeString(left),
         binaryOpString(op),
         typeString(right));
@@ -408,15 +393,16 @@ SLType checkVar(Array* errors, const DefMap* defMap, const LocalMap* localMap, c
         case dPrim: {
             Error error = mkError(
                 varName.span,
-                "Not a variable: %s is a %s, not a variable.",
+                "Not a variable: '%s' is a %s, not a variable.",
                 varName.name,
                 defKindString(def.kind));
             arr_push(errors, error);
             return ERR_SLTYPE;
         }
         }
+        __builtin_unreachable();
     }
-    arr_push(errors, mkError(varName.span, "Undefined variable: %s is not defined.", varName.name));
+    arr_push(errors, mkError(varName.span, "Undefined variable: '%s' is not defined.", varName.name));
     return ERR_SLTYPE;
 }
 
@@ -447,7 +433,7 @@ SLType checkFnCall(Array* errors, const DefMap* defMap, const LocalMap* localMap
             if (fnCall.params.size != 1 || !canTypeCoerceTo(paramType, type)) {
                 Error error = mkError(
                     fnCall.span,
-                    "Invalid primitive constructor: cannot construct a %s from these parameters.",
+                    "Invalid primitive constructor: cannot construct an '%s' from these parameters.",
                     def.prim);
                 arr_push(errors, error);
             }
@@ -481,14 +467,14 @@ SLType checkFnCall(Array* errors, const DefMap* defMap, const LocalMap* localMap
                 if (argIndex == NOT_FOUND) {
                     Error error = mkError(
                         param.span,
-                        "Unknown named parameter: %s does not exist.", param.name.name);
+                        "Unknown named parameter: '%s' does not exist.", param.name.name);
                     arr_push(errors, error);
                     continue;
                 }
                 if (usedFields[argIndex]) {
                     Error error = mkError(
                         param.span,
-                        "Duplicate named parameter: %s already used.", param.name.name);
+                        "Duplicate named parameter: '%s' already used.", param.name.name);
                     arr_push(errors, error);
                     // fallthrough, still type check
                 }
@@ -496,12 +482,7 @@ SLType checkFnCall(Array* errors, const DefMap* defMap, const LocalMap* localMap
 
                 Arg arg = arr_get(Arg, def.function.args, argIndex);
                 SLType argType = typeToSLType(arg.type);
-                if (!typeEquals(type, argType)) {
-                    Error error = mkError(
-                        param.expr->span,
-                        "Field type mismatch: expected %s, found %s.", typeString(argType), typeString(type));
-                    arr_push(errors, error);
-                }
+                checkTypeEquals(errors, "Field", param.expr->span, type, argType);
             }
             return returnType;
         }
@@ -525,12 +506,7 @@ SLType checkFnCall(Array* errors, const DefMap* defMap, const LocalMap* localMap
                 }
                 Arg arg = arr_get(Arg, def.function.args, i);
                 SLType argType = typeToSLType(arg.type);
-                if (!typeEquals(type, argType)) {
-                    Error error = mkError(
-                        param.expr->span,
-                        "Parameter type mismatch: expected %s, found %s.", typeString(argType), typeString(type));
-                    arr_push(errors, error);
-                }
+                checkTypeEquals(errors, "Parameter", param.expr->span, argType, type);
             }
             return returnType;
         }
@@ -538,17 +514,17 @@ SLType checkFnCall(Array* errors, const DefMap* defMap, const LocalMap* localMap
         case dBuffer:
         case dImport:
         case dConstant:
-            arr_push(errors, mkError(name.span, "Not a variable: %s is a %s, not a variable.", name.name, defKindString(def.kind)));
+            arr_push(errors, mkError(name.span, "Not a variable: '%s' is a '%s', not a variable.", name.name, defKindString(def.kind)));
             return ERR_SLTYPE;
         }
         __builtin_unreachable();
     }
     SLType type;
     if (local_map_get(localMap, name.name, &type)) {
-        arr_push(errors, mkError(name.span, "Not a function: %s is a local variable, not a function.", name.name, defKindString(def.kind)));
+        arr_push(errors, mkError(name.span, "Not a function: '%s' is a local variable, not a function.", name.name, defKindString(def.kind)));
         return ERR_SLTYPE;
     }
-    arr_push(errors, mkError(name.span, "Undefined function: %s is not defined.", name.name));
+    arr_push(errors, mkError(name.span, "Undefined function: '%s' is not defined.", name.name));
     return ERR_SLTYPE;
 }
 
@@ -563,7 +539,7 @@ SLType checkMember(Array* errors, const DefMap* defMap, const LocalMap* localMap
 
         Error error = mkError(
             member.span,
-            "Array member access: array type %s does not have member %s.",
+            "Array member access: array type '%s' does not have member '%s'.",
             typeString(type),
             member.member.name);
         arr_push(errors, error);
@@ -576,7 +552,7 @@ SLType checkMember(Array* errors, const DefMap* defMap, const LocalMap* localMap
 
     if (def.kind != dStruct) {
         Span span = member.expr->span;
-        arr_push(errors, mkError(span, "Not a struct: %s is a %s not a struct.", type.name, defKindString(def.kind)));
+        arr_push(errors, mkError(span, "Not a struct: '%s' is a %s not a struct.", type.name, defKindString(def.kind)));
         return ERR_SLTYPE;
     }
     for (size_t i = 0; i < def.struc.fields.size; i++) {
@@ -587,7 +563,7 @@ SLType checkMember(Array* errors, const DefMap* defMap, const LocalMap* localMap
     }
     // field not found
     Span span = member.expr->span;
-    arr_push(errors, mkError(span, "Undefined field: %s is not a field of struct %s.", member.member.name, type.name));
+    arr_push(errors, mkError(span, "Undefined field: '%s' is not a field of struct '%s'.", member.member.name, type.name));
     return ERR_SLTYPE;
 }
 
@@ -598,7 +574,7 @@ SLType checkNegate(Array* errors, const DefMap* defMap, const LocalMap* localMap
     }
     if (!isTypeSigned(type.name)) {
         Span span = negate.expr->span;
-        arr_push(errors, mkError(span, "Invalid negation: -%s is invalid.", typeString(type)));
+        arr_push(errors, mkError(span, "Invalid negation: -'%s' is invalid.", typeString(type)));
     }
     return type;
 }
@@ -622,45 +598,82 @@ SLType checkExpr(Array* errors, const DefMap* defMap, const LocalMap* localMap, 
     }
 }
 
-void checkReturn(Array* errors, const DefMap* defMap, LocalMap* localMap, const SLType returnType, const Return returnStmt) {
+void checkVarDecl(Array* errors, const DefMap* defMap, LocalMap* localMap, const VarDecl varDecl) {
+    checkUndefinedType(errors, defMap, varDecl.type);
+
+    if (local_map_has(localMap, varDecl.name.name)) {
+        Error error = mkError(
+            varDecl.span,
+            "Local redefinition: variable '%s' is already defined.",
+            varDecl.name.name);
+        arr_push(errors, error);
+        return;
+    }
+    // TODO: what if the type is not defined? still insert?
+    //     (also applicable for function params n struct fields)
+    local_map_insert(localMap, varDecl.name.name, typeToSLType(varDecl.type));
+}
+
+void checkAssign(Array* errors, const DefMap* defMap, LocalMap* localMap, const Assign assign) {
+    SLType type = checkExpr(errors, defMap, localMap, assign.expr);
+    if (isErrType(type)) {
+        return;
+    }
+    SLType exprType;
+    if (!local_map_get(localMap, assign.name.name, &exprType)) {
+        Error error = mkError(
+            assign.span, // FIXME: invalid span
+            "Undefined variable: variable '%s' is not defined.",
+            assign.name.name);
+        arr_push(errors, error);
+        return;
+    }
+    checkTypeEquals(errors, "Assignment", assign.span, type, exprType);
+}
+
+void checkReturn(Array* errors, const DefMap* defMap, const LocalMap* localMap, const SLType returnType, const Return returnStmt) {
     SLType type = checkExpr(errors, defMap, localMap, returnStmt.expr);
     if (isErrType(type)) {
         return;
     }
-    if (!typeEquals(type, returnType)) {
-        Error error = mkError(
-            returnStmt.expr.span,
-            "Mismatched type: expected %s, found %s.",
-            typeString(returnType),
-            typeString(type));
-        arr_push(errors, error);
-    }
+    checkTypeEquals(errors, "Return", returnStmt.expr.span, returnType, type);
 }
 
 void checkStmt(Array* errors, const DefMap* defMap, LocalMap* localMap, const SLType returnType, const Stmt stmt) {
     switch (stmt.kind) {
-    case stVarDecl:
-        // TODO:
-        break;
     case stExpr:
         checkExpr(errors, defMap, localMap, stmt.expr);
-        break;
+        return;
+    case stVarDecl:
+        return checkVarDecl(errors, defMap, localMap, stmt.varDecl);
     case stAssign:
-        // TODO:
-        break;
+        return checkAssign(errors, defMap, localMap, stmt.assign);
     case stReturn: {
         return checkReturn(errors, defMap, localMap, returnType, stmt.returnStmt);
     }
     }
 }
 
-void checkFunctionBody(Array* errors, const DefMap* defMap, const Function function) {
+void checkFunction(Array* errors, const DefMap* defMap, const Function function) {
     LocalMap localMap = { 0 };
 
     for (size_t i = 0; i < function.args.size; i++) {
         Arg arg = arr_get(Arg, function.args, i);
+        checkUndefinedType(errors, defMap, arg.type);
+
+        if (local_map_has(&localMap, arg.name.name)) {
+            Error error = mkError(
+                arg.span,
+                "Duplicate argument: '%s' was already declared.",
+                arg.name.name);
+            arr_push(errors, error);
+            continue;
+        }
         local_map_insert(&localMap, arg.name.name, typeToSLType(arg.type));
     }
+    checkUndefinedType(errors, defMap, function.returnType);
+    // NOTE: return if there are arg / returnType errors?
+
     for (size_t i = 0; i < function.stmts.size; i++) {
         Stmt stmt = arr_get(Stmt, function.stmts, i);
         checkStmt(errors, defMap, &localMap, typeToSLType(function.returnType), stmt);
@@ -681,6 +694,7 @@ Array check(File file) {
     Array errors = (Array) {};
     DefMap defMap = { 0 };
 
+    def_map_insert(&defMap, "", mkPrimDef("")); // absence of type
     def_map_insert(&defMap, "main", mkFunctionDef(file.main));
 
     // TODO: F2, F3, F4, I2, I3, I4, U2, U3, U4, B2, B3, B4, N2, N3, N4, M2, M3, M4, M2x3, M3x2, M4x2, M4x3, M2x4, M3x4
@@ -715,8 +729,7 @@ Array check(File file) {
         if (checkDuplicateDefinition(&errors, &defMap, struc.name)) {
             def_map_insert(&defMap, struc.name.name, mkStructDef(struc));
         }
-        checkDuplicateFields(&errors, struc.fields);
-        checkUndefinedFieldTypes(&errors, &defMap, struc.fields);
+        checkStruct(&errors, &defMap, struc);
     }
     for (size_t i = 0; i < uniforms.size; i++) {
         Uniform uniform = arr_get(Uniform, uniforms, i);
@@ -737,15 +750,9 @@ Array check(File file) {
         if (checkDuplicateDefinition(&errors, &defMap, function.name)) {
             def_map_insert(&defMap, function.name.name, mkFunctionDef(function));
         }
-        checkDuplicateArgs(&errors, function.args);
-        checkUndefinedArgTypes(&errors, &defMap, function.args);
-
-        if (typeExists(function.returnType)) {
-            checkUndefinedType(&errors, &defMap, function.returnType);
-        }
-        checkFunctionBody(&errors, &defMap, function);
+        checkFunction(&errors, &defMap, function);
     }
-    checkFunctionBody(&errors, &defMap, file.main);
+    checkFunction(&errors, &defMap, file.main);
 
 end:
     def_map_free(&defMap);
