@@ -316,19 +316,6 @@ char* binaryOpString(BinaryOp value) {
     }
 }
 
-Span getExprSpan(const Expr expr) {
-    switch (expr.kind) {
-    case exInt:
-    case exFloat:
-    case exVar:
-    case exFnCall:
-    case exBinary:
-    case exMember:
-    case exNegate:
-        return NO_SPAN; // TODO:
-    }
-}
-
 SLType checkExpr(Array* errors, const DefMap* defMap, const LocalMap* localMap, const Expr expr);
 
 void reportInvalidOperation(Array* errors, Span span, BinaryOp op, SLType left, SLType right) {
@@ -342,7 +329,7 @@ void reportInvalidOperation(Array* errors, Span span, BinaryOp op, SLType left, 
 }
 
 SLType checkBinaryExpr(Array* errors, const DefMap* defMap, const LocalMap* localMap, const BinaryExpr binExpr) {
-    Span span = joinSpans(getExprSpan(*binExpr.left), getExprSpan(*binExpr.right));
+    Span span = joinSpans(binExpr.left->span, binExpr.right->span);
     SLType left = checkExpr(errors, defMap, localMap, *binExpr.left);
     SLType right = checkExpr(errors, defMap, localMap, *binExpr.right);
     bool error = isErrType(left) || isErrType(right);
@@ -449,9 +436,8 @@ SLType checkExpr(Array* errors, const DefMap* defMap, const LocalMap* localMap, 
                 // TODO: check against prim signature (allow splatting? e.g. F3(xy = F2(1.0, 0.0), z = 7.0), also F3(rgb = 1.0))
 
                 if (expr.fnCall.params.size == 0) {
-                    // TODO: specialized getFnCallSpan
                     Error error = mkError(
-                        getExprSpan(expr),
+                        expr.span,
                         "Empty primitive constructor: at least one argument must be provided.");
                     arr_push(errors, error);
                     return type;
@@ -464,9 +450,8 @@ SLType checkExpr(Array* errors, const DefMap* defMap, const LocalMap* localMap, 
                     return type;
                 }
                 if (expr.fnCall.params.size != 1 || !canTypeCoerceTo(paramType, type)) {
-                    // TODO: specialized getFnCallSpan
                     Error error = mkError(
-                        getExprSpan(expr),
+                        expr.fnCall.span,
                         "Invalid primitive constructor: cannot construct a %s from these parameters.",
                         def.prim);
                     arr_push(errors, error);
@@ -476,8 +461,7 @@ SLType checkExpr(Array* errors, const DefMap* defMap, const LocalMap* localMap, 
             case dStruct: {
                 SLType returnType = typeToSLType(def.function.returnType);
                 size_t argCount = def.struc.fields.size;
-                // TODO: specialized getFnCallSpan
-                if (!checkParameterCount(errors, getExprSpan(expr), argCount, expr.fnCall.params.size)) {
+                if (!checkParameterCount(errors, expr.fnCall.span, argCount, expr.fnCall.params.size)) {
                     return returnType;
                 }
                 bool usedFields[argCount];
@@ -492,7 +476,7 @@ SLType checkExpr(Array* errors, const DefMap* defMap, const LocalMap* localMap, 
                     }
                     if (!param.named) {
                         Error error = mkError(
-                            getExprSpan(*param.expr),
+                            param.expr->span,
                             "Unnamed struct parameter: positional struct parameters are currently unsupported.");
                         arr_push(errors, error);
                         break;
@@ -500,9 +484,8 @@ SLType checkExpr(Array* errors, const DefMap* defMap, const LocalMap* localMap, 
                     size_t argIndex = findField(def.struc.fields, param.name.name);
 
                     if (usedFields[argIndex]) {
-                        // TODO: full parameter span instead of just parameter name
                         Error error = mkError(
-                            param.name.span,
+                            param.span,
                             "Duplicate named parameter: %s already used.", param.name.name);
                         arr_push(errors, error);
                     }
@@ -512,7 +495,7 @@ SLType checkExpr(Array* errors, const DefMap* defMap, const LocalMap* localMap, 
                     SLType argType = typeToSLType(arg.type);
                     if (!typeEquals(type, argType)) {
                         Error error = mkError(
-                            getExprSpan(*param.expr),
+                            param.expr->span,
                             "Field type mismatch: expected %s, found %s.", typeString(argType), typeString(type));
                         arr_push(errors, error);
                     }
@@ -521,8 +504,7 @@ SLType checkExpr(Array* errors, const DefMap* defMap, const LocalMap* localMap, 
             }
             case dFunction: {
                 SLType returnType = typeToSLType(def.function.returnType);
-                // TODO: specialized getFnCallSpan
-                if (!checkParameterCount(errors, getExprSpan(expr), def.function.args.size, expr.fnCall.params.size)) {
+                if (!checkParameterCount(errors, expr.fnCall.span, def.function.args.size, expr.fnCall.params.size)) {
                     return returnType;
                 }
                 for (size_t i = 0; i < def.function.args.size; i++) {
@@ -532,9 +514,8 @@ SLType checkExpr(Array* errors, const DefMap* defMap, const LocalMap* localMap, 
                         continue;
                     }
                     if (param.named) {
-                        // TODO: full parameter span instead of parameter name span
                         Error error = mkError(
-                            param.name.span,
+                            param.span,
                             "Named function parameter: named function parameters are currently unsupported.");
                         arr_push(errors, error);
                         break;
@@ -543,7 +524,7 @@ SLType checkExpr(Array* errors, const DefMap* defMap, const LocalMap* localMap, 
                     SLType argType = typeToSLType(arg.type);
                     if (!typeEquals(type, argType)) {
                         Error error = mkError(
-                            getExprSpan(*param.expr),
+                            param.expr->span,
                             "Parameter type mismatch: expected %s, found %s.", typeString(argType), typeString(type));
                         arr_push(errors, error);
                     }
@@ -576,11 +557,10 @@ SLType checkExpr(Array* errors, const DefMap* defMap, const LocalMap* localMap, 
             return ERR_SLTYPE;
         }
         if (isTypeArray(type)) {
-            // TODO: specialized getMemberExprSpan
             // TODO: array of primitive types allows .xyzw .rgb .uv (splat) access
 
             Error error = mkError(
-                getExprSpan(expr),
+                expr.span,
                 "Array member access: array type %s does not have member %s.",
                 typeString(type),
                 member.name);
@@ -593,7 +573,7 @@ SLType checkExpr(Array* errors, const DefMap* defMap, const LocalMap* localMap, 
         assert(def_map_get(defMap, type.name, &def));
 
         if (def.kind != dStruct) {
-            Span span = getExprSpan(*expr.member.expr);
+            Span span = expr.member.expr->span;
             arr_push(errors, mkError(span, "Not a struct: %s is a %s not a struct.", type.name, defKindString(def.kind)));
             return ERR_SLTYPE;
         }
@@ -604,7 +584,7 @@ SLType checkExpr(Array* errors, const DefMap* defMap, const LocalMap* localMap, 
             }
         }
         // field not found
-        Span span = getExprSpan(*expr.member.expr);
+        Span span = expr.member.expr->span;
         arr_push(errors, mkError(span, "Undefined field: %s is not a field of struct %s.", member.name, type.name));
         return ERR_SLTYPE;
     }
@@ -614,7 +594,7 @@ SLType checkExpr(Array* errors, const DefMap* defMap, const LocalMap* localMap, 
             return ERR_SLTYPE;
         }
         if (!isTypeSigned(type.name)) {
-            Span span = getExprSpan(*expr.negate.expr);
+            Span span = expr.negate.expr->span;
             arr_push(errors, mkError(span, "Invalid negation: -%s is invalid.", typeString(type)));
         }
         return type;
@@ -639,9 +619,8 @@ void checkStmt(Array* errors, const DefMap* defMap, LocalMap* localMap, const SL
             return;
         }
         if (!typeEquals(type, returnType)) {
-            Span span = getExprSpan(stmt.returnStmt.expr);
             Error error = mkError(
-                span,
+                stmt.returnStmt.expr.span,
                 "Mismatched type: expected %s, found %s.",
                 typeString(returnType),
                 typeString(type));
