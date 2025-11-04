@@ -5,7 +5,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON CACHE BOOL "Enable compile_commands.json ge
 
 project(main LANGUAGES C)
 
-# TODO: ensure GNU C 99+ is used (maybe 11+?)
+# TODO: ensure GNU C 99+ is used (maybe 11+?) and GCC
 
 # --- dependencies ---
 

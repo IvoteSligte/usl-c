@@ -389,216 +389,251 @@ size_t findField(Array fields, const char* name) {
     return NOT_FOUND;
 }
 
+SLType checkVar(Array* errors, const DefMap* defMap, const LocalMap* localMap, const Ident varName) {
+    SLType type;
+    if (local_map_get(localMap, varName.name, &type)) {
+        return type;
+    }
+    Def def;
+    if (def_map_get(defMap, varName.name, &def)) {
+        switch (def.kind) {
+        case dUniform:
+            return typeToSLType(def.uniform.type);
+        case dBuffer:
+            return typeToSLType(def.buffer.type);
+        case dImport:
+        case dConstant:
+        case dStruct:
+        case dFunction:
+        case dPrim: {
+            Error error = mkError(
+                varName.span,
+                "Not a variable: %s is a %s, not a variable.",
+                varName.name,
+                defKindString(def.kind));
+            arr_push(errors, error);
+            return ERR_SLTYPE;
+        }
+        }
+    }
+    arr_push(errors, mkError(varName.span, "Undefined variable: %s is not defined.", varName.name));
+    return ERR_SLTYPE;
+}
+
+SLType checkFnCall(Array* errors, const DefMap* defMap, const LocalMap* localMap, const FnCall fnCall) {
+    Ident name = fnCall.name;
+    Def def;
+    if (def_map_get(defMap, name.name, &def)) {
+        switch (def.kind) {
+        case dPrim: {
+            SLType type = mkSLType(def.prim);
+
+            // TODO: check against prim signature (allow splatting? e.g. F3(xy = F2(1.0, 0.0), z = 7.0), also F3(rgb = 1.0))
+
+            if (fnCall.params.size == 0) {
+                Error error = mkError(
+                    fnCall.span,
+                    "Empty primitive constructor: at least one argument must be provided.");
+                arr_push(errors, error);
+                return type;
+            }
+            // NOTE: currently only scalars are supported
+            Param param = arr_get(Param, fnCall.params, 0);
+            SLType paramType = checkExpr(errors, defMap, localMap, *param.expr);
+
+            if (isErrType(paramType)) {
+                return type;
+            }
+            if (fnCall.params.size != 1 || !canTypeCoerceTo(paramType, type)) {
+                Error error = mkError(
+                    fnCall.span,
+                    "Invalid primitive constructor: cannot construct a %s from these parameters.",
+                    def.prim);
+                arr_push(errors, error);
+            }
+            return type;
+        }
+        case dStruct: {
+            SLType returnType = typeToSLType(def.function.returnType);
+            size_t argCount = def.struc.fields.size;
+            if (!checkParameterCount(errors, fnCall.span, argCount, fnCall.params.size)) {
+                return returnType;
+            }
+            bool usedFields[argCount];
+            for (size_t i = 0; i < argCount; i++) {
+                usedFields[i] = false;
+            }
+            for (size_t i = 0; i < argCount; i++) {
+                Param param = arr_get(Param, fnCall.params, i);
+                SLType type = checkExpr(errors, defMap, localMap, *param.expr);
+                if (isErrType(type)) {
+                    continue;
+                }
+                if (!param.named) {
+                    Error error = mkError(
+                        param.expr->span,
+                        "Unnamed struct parameter: positional struct parameters are currently unsupported.");
+                    arr_push(errors, error);
+                    break;
+                }
+                size_t argIndex = findField(def.struc.fields, param.name.name);
+
+                if (argIndex == NOT_FOUND) {
+                    Error error = mkError(
+                        param.span,
+                        "Unknown named parameter: %s does not exist.", param.name.name);
+                    arr_push(errors, error);
+                    continue;
+                }
+                if (usedFields[argIndex]) {
+                    Error error = mkError(
+                        param.span,
+                        "Duplicate named parameter: %s already used.", param.name.name);
+                    arr_push(errors, error);
+                    // fallthrough, still type check
+                }
+                usedFields[argIndex] = true;
+
+                Arg arg = arr_get(Arg, def.function.args, argIndex);
+                SLType argType = typeToSLType(arg.type);
+                if (!typeEquals(type, argType)) {
+                    Error error = mkError(
+                        param.expr->span,
+                        "Field type mismatch: expected %s, found %s.", typeString(argType), typeString(type));
+                    arr_push(errors, error);
+                }
+            }
+            return returnType;
+        }
+        case dFunction: {
+            SLType returnType = typeToSLType(def.function.returnType);
+            if (!checkParameterCount(errors, fnCall.span, def.function.args.size, fnCall.params.size)) {
+                return returnType;
+            }
+            for (size_t i = 0; i < def.function.args.size; i++) {
+                Param param = arr_get(Param, fnCall.params, i);
+                SLType type = checkExpr(errors, defMap, localMap, *param.expr);
+                if (isErrType(type)) {
+                    continue;
+                }
+                if (param.named) {
+                    Error error = mkError(
+                        param.span,
+                        "Named function parameter: named function parameters are currently unsupported.");
+                    arr_push(errors, error);
+                    break;
+                }
+                Arg arg = arr_get(Arg, def.function.args, i);
+                SLType argType = typeToSLType(arg.type);
+                if (!typeEquals(type, argType)) {
+                    Error error = mkError(
+                        param.expr->span,
+                        "Parameter type mismatch: expected %s, found %s.", typeString(argType), typeString(type));
+                    arr_push(errors, error);
+                }
+            }
+            return returnType;
+        }
+        case dUniform:
+        case dBuffer:
+        case dImport:
+        case dConstant:
+            arr_push(errors, mkError(name.span, "Not a variable: %s is a %s, not a variable.", name.name, defKindString(def.kind)));
+            return ERR_SLTYPE;
+        }
+        __builtin_unreachable();
+    }
+    SLType type;
+    if (local_map_get(localMap, name.name, &type)) {
+        arr_push(errors, mkError(name.span, "Not a function: %s is a local variable, not a function.", name.name, defKindString(def.kind)));
+        return ERR_SLTYPE;
+    }
+    arr_push(errors, mkError(name.span, "Undefined function: %s is not defined.", name.name));
+    return ERR_SLTYPE;
+}
+
+SLType checkMember(Array* errors, const DefMap* defMap, const LocalMap* localMap, const MemberExpr member) {
+    SLType type = checkExpr(errors, defMap, localMap, *member.expr);
+
+    if (isErrType(type)) {
+        return ERR_SLTYPE;
+    }
+    if (isTypeArray(type)) {
+        // TODO: array of primitive types allows .xyzw .rgb .uv (splat) access
+
+        Error error = mkError(
+            member.span,
+            "Array member access: array type %s does not have member %s.",
+            typeString(type),
+            member.member.name);
+        arr_push(errors, error);
+        return mkSLType(type.name); // return element type
+    }
+    // NOTE: since type is not an array, we can use type.name directly
+    Def def;
+    // would have already gotten a type error in the checkExpr otherwise
+    assert(def_map_get(defMap, type.name, &def));
+
+    if (def.kind != dStruct) {
+        Span span = member.expr->span;
+        arr_push(errors, mkError(span, "Not a struct: %s is a %s not a struct.", type.name, defKindString(def.kind)));
+        return ERR_SLTYPE;
+    }
+    for (size_t i = 0; i < def.struc.fields.size; i++) {
+        Field field = arr_get(Field, def.struc.fields, i);
+        if (strcmp(field.name.name, member.member.name) == 0) {
+            return typeToSLType(field.type);
+        }
+    }
+    // field not found
+    Span span = member.expr->span;
+    arr_push(errors, mkError(span, "Undefined field: %s is not a field of struct %s.", member.member.name, type.name));
+    return ERR_SLTYPE;
+}
+
+SLType checkNegate(Array* errors, const DefMap* defMap, const LocalMap* localMap, const Negate negate) {
+    SLType type = checkExpr(errors, defMap, localMap, *negate.expr);
+    if (isErrType(type)) {
+        return ERR_SLTYPE;
+    }
+    if (!isTypeSigned(type.name)) {
+        Span span = negate.expr->span;
+        arr_push(errors, mkError(span, "Invalid negation: -%s is invalid.", typeString(type)));
+    }
+    return type;
+}
+
 SLType checkExpr(Array* errors, const DefMap* defMap, const LocalMap* localMap, const Expr expr) {
     switch (expr.kind) {
     case exInt:
         return mkSLType("I");
     case exFloat:
         return mkSLType("F");
-    case exVar: {
-        SLType type;
-        if (local_map_get(localMap, expr.varName.name, &type)) {
-            return type;
-        }
-        Def def;
-        if (def_map_get(defMap, expr.varName.name, &def)) {
-            switch (def.kind) {
-            case dUniform:
-                return typeToSLType(def.uniform.type);
-            case dBuffer:
-                return typeToSLType(def.buffer.type);
-            case dImport:
-            case dConstant:
-            case dStruct:
-            case dFunction:
-            case dPrim: {
-                Error error = mkError(
-                    expr.varName.span,
-                    "Not a variable: %s is a %s, not a variable.",
-                    expr.varName.name,
-                    defKindString(def.kind));
-                arr_push(errors, error);
-                return ERR_SLTYPE;
-            }
-            }
-        }
-        arr_push(errors, mkError(expr.varName.span, "Undefined variable: %s is not defined.", expr.varName.name));
-        return ERR_SLTYPE;
-    }
-    case exFnCall: {
-        Ident name = expr.fnCall.name;
-        Def def;
-        if (def_map_get(defMap, name.name, &def)) {
-            switch (def.kind) {
-            case dPrim: {
-                SLType type = mkSLType(def.prim);
-
-                // TODO: check against prim signature (allow splatting? e.g. F3(xy = F2(1.0, 0.0), z = 7.0), also F3(rgb = 1.0))
-
-                if (expr.fnCall.params.size == 0) {
-                    Error error = mkError(
-                        expr.span,
-                        "Empty primitive constructor: at least one argument must be provided.");
-                    arr_push(errors, error);
-                    return type;
-                }
-                // NOTE: currently only scalars are supported
-                Param param = arr_get(Param, expr.fnCall.params, 0);
-                SLType paramType = checkExpr(errors, defMap, localMap, *param.expr);
-
-                if (isErrType(paramType)) {
-                    return type;
-                }
-                if (expr.fnCall.params.size != 1 || !canTypeCoerceTo(paramType, type)) {
-                    Error error = mkError(
-                        expr.fnCall.span,
-                        "Invalid primitive constructor: cannot construct a %s from these parameters.",
-                        def.prim);
-                    arr_push(errors, error);
-                }
-                return type;
-            }
-            case dStruct: {
-                SLType returnType = typeToSLType(def.function.returnType);
-                size_t argCount = def.struc.fields.size;
-                if (!checkParameterCount(errors, expr.fnCall.span, argCount, expr.fnCall.params.size)) {
-                    return returnType;
-                }
-                bool usedFields[argCount];
-                for (size_t i = 0; i < argCount; i++) {
-                    usedFields[i] = false;
-                }
-                for (size_t i = 0; i < argCount; i++) {
-                    Param param = arr_get(Param, expr.fnCall.params, i);
-                    SLType type = checkExpr(errors, defMap, localMap, *param.expr);
-                    if (isErrType(type)) {
-                        continue;
-                    }
-                    if (!param.named) {
-                        Error error = mkError(
-                            param.expr->span,
-                            "Unnamed struct parameter: positional struct parameters are currently unsupported.");
-                        arr_push(errors, error);
-                        break;
-                    }
-                    size_t argIndex = findField(def.struc.fields, param.name.name);
-
-                    if (usedFields[argIndex]) {
-                        Error error = mkError(
-                            param.span,
-                            "Duplicate named parameter: %s already used.", param.name.name);
-                        arr_push(errors, error);
-                    }
-                    usedFields[argIndex] = true;
-
-                    Arg arg = arr_get(Arg, def.function.args, argIndex);
-                    SLType argType = typeToSLType(arg.type);
-                    if (!typeEquals(type, argType)) {
-                        Error error = mkError(
-                            param.expr->span,
-                            "Field type mismatch: expected %s, found %s.", typeString(argType), typeString(type));
-                        arr_push(errors, error);
-                    }
-                }
-                return returnType;
-            }
-            case dFunction: {
-                SLType returnType = typeToSLType(def.function.returnType);
-                if (!checkParameterCount(errors, expr.fnCall.span, def.function.args.size, expr.fnCall.params.size)) {
-                    return returnType;
-                }
-                for (size_t i = 0; i < def.function.args.size; i++) {
-                    Param param = arr_get(Param, expr.fnCall.params, i);
-                    SLType type = checkExpr(errors, defMap, localMap, *param.expr);
-                    if (isErrType(type)) {
-                        continue;
-                    }
-                    if (param.named) {
-                        Error error = mkError(
-                            param.span,
-                            "Named function parameter: named function parameters are currently unsupported.");
-                        arr_push(errors, error);
-                        break;
-                    }
-                    Arg arg = arr_get(Arg, def.function.args, i);
-                    SLType argType = typeToSLType(arg.type);
-                    if (!typeEquals(type, argType)) {
-                        Error error = mkError(
-                            param.expr->span,
-                            "Parameter type mismatch: expected %s, found %s.", typeString(argType), typeString(type));
-                        arr_push(errors, error);
-                    }
-                }
-                return returnType;
-            }
-            case dUniform:
-            case dBuffer:
-            case dImport:
-            case dConstant:
-                arr_push(errors, mkError(name.span, "Not a variable: %s is a %s, not a variable.", name.name, defKindString(def.kind)));
-                return ERR_SLTYPE;
-            }
-        }
-        SLType type;
-        if (local_map_get(localMap, name.name, &type)) {
-            arr_push(errors, mkError(name.span, "Not a function: %s is a local variable, not a function.", name.name, defKindString(def.kind)));
-            return ERR_SLTYPE;
-        }
-        arr_push(errors, mkError(name.span, "Undefined function: %s is not defined.", name.name));
-        return ERR_SLTYPE;
-    }
+    case exVar:
+        return checkVar(errors, defMap, localMap, expr.varName);
+    case exFnCall:
+        return checkFnCall(errors, defMap, localMap, expr.fnCall);
     case exBinary:
         return checkBinaryExpr(errors, defMap, localMap, expr.binary);
-    case exMember: {
-        SLType type = checkExpr(errors, defMap, localMap, *expr.member.expr);
-        Ident member = expr.member.member;
-
-        if (isErrType(type)) {
-            return ERR_SLTYPE;
-        }
-        if (isTypeArray(type)) {
-            // TODO: array of primitive types allows .xyzw .rgb .uv (splat) access
-
-            Error error = mkError(
-                expr.span,
-                "Array member access: array type %s does not have member %s.",
-                typeString(type),
-                member.name);
-            arr_push(errors, error);
-            return mkSLType(type.name); // return element type
-        }
-        // NOTE: since type is not an array, we can use type.name directly
-        Def def;
-        // would have already gotten a type error in the checkExpr otherwise
-        assert(def_map_get(defMap, type.name, &def));
-
-        if (def.kind != dStruct) {
-            Span span = expr.member.expr->span;
-            arr_push(errors, mkError(span, "Not a struct: %s is a %s not a struct.", type.name, defKindString(def.kind)));
-            return ERR_SLTYPE;
-        }
-        for (size_t i = 0; i < def.struc.fields.size; i++) {
-            Field field = arr_get(Field, def.struc.fields, i);
-            if (strcmp(field.name.name, member.name) == 0) {
-                return typeToSLType(field.type);
-            }
-        }
-        // field not found
-        Span span = expr.member.expr->span;
-        arr_push(errors, mkError(span, "Undefined field: %s is not a field of struct %s.", member.name, type.name));
-        return ERR_SLTYPE;
+    case exMember:
+        return checkMember(errors, defMap, localMap, expr.member);
+    case exNegate:
+        return checkNegate(errors, defMap, localMap, expr.negate);
     }
-    case exNegate: {
-        SLType type = checkExpr(errors, defMap, localMap, *expr.negate.expr);
-        if (isErrType(type)) {
-            return ERR_SLTYPE;
-        }
-        if (!isTypeSigned(type.name)) {
-            Span span = expr.negate.expr->span;
-            arr_push(errors, mkError(span, "Invalid negation: -%s is invalid.", typeString(type)));
-        }
-        return type;
+}
+
+void checkReturn(Array* errors, const DefMap* defMap, LocalMap* localMap, const SLType returnType, const Return returnStmt) {
+    SLType type = checkExpr(errors, defMap, localMap, returnStmt.expr);
+    if (isErrType(type)) {
+        return;
     }
+    if (!typeEquals(type, returnType)) {
+        Error error = mkError(
+            returnStmt.expr.span,
+            "Mismatched type: expected %s, found %s.",
+            typeString(returnType),
+            typeString(type));
+        arr_push(errors, error);
     }
 }
 
@@ -614,19 +649,7 @@ void checkStmt(Array* errors, const DefMap* defMap, LocalMap* localMap, const SL
         // TODO:
         break;
     case stReturn: {
-        SLType type = checkExpr(errors, defMap, localMap, stmt.returnStmt.expr);
-        if (isErrType(type)) {
-            return;
-        }
-        if (!typeEquals(type, returnType)) {
-            Error error = mkError(
-                stmt.returnStmt.expr.span,
-                "Mismatched type: expected %s, found %s.",
-                typeString(returnType),
-                typeString(type));
-            arr_push(errors, error);
-        }
-        break;
+        return checkReturn(errors, defMap, localMap, returnType, stmt.returnStmt);
     }
     }
 }
