@@ -1,65 +1,81 @@
 #include "alloc.h"
 #include "ast.h"
 
-Expr mkIntExpr(int32_t value) {
+Ident mkIdent(Span span, char* name) {
+    return (Ident) {
+        .span = span,
+        .name = name,
+    };
+}
+
+Expr mkIntExpr(Span span, int32_t value) {
     return (Expr) {
+        .span = span,
         .kind = exInt,
         .intLit = value,
     };
 }
 
-Expr mkFloatExpr(float value) {
+Expr mkFloatExpr(Span span, float value) {
     return (Expr) {
+        .span = span,
         .kind = exFloat,
         .floatLit = value,
     };
 }
 
-Expr mkVarExpr(Ident name) {
+Expr mkVarExpr(Span span, Ident name) {
     return (Expr) {
+        .span = span,
         .kind = exVar,
         .varName = name,
     };
 }
 
-Expr mkFnCall(Ident name, Array params) {
+Expr mkFnCall(Span span, Ident name, Array params) {
     return (Expr) {
+        .span = span,
         .kind = exFnCall,
         .fnCall = (FnCall) { .name = name, .params = params },
     };
 }
 
-Param mkParam(Expr expr) {
+Param mkParam(Span span, Expr expr) {
     return (Param) {
+        .span = span,
         .named = false,
         .expr = alloc(expr),
     };
 }
 
-Param mkNamedParam(Ident name, Expr expr) {
+Param mkNamedParam(Span span, Ident name, Expr expr) {
     return (Param) {
+        .span = span,
         .named = true,
         .name = name,
         .expr = alloc(expr),
     };
 }
 
-Expr mkBinaryExpr(BinaryOp op, Expr left, Expr right) {
+Expr mkBinaryExpr(Span span, BinaryOp op, Expr left, Expr right) {
     return (Expr) {
+        .span = span,
         .kind = exBinary,
         .binary = (BinaryExpr) { .op = op, .left = alloc(left), .right = alloc(right) },
     };
 }
 
-Expr mkMemberExpr(Expr expr, Ident member) {
+Expr mkMemberExpr(Span span, Expr expr, Ident member) {
     return (Expr) {
+        .span = span,
         .kind = exMember,
         .member = (MemberExpr) { .expr = alloc(expr), .member = member },
     };
 }
 
-Expr mkNegate(Expr expr) {
+Expr mkNegate(Span span, Expr expr) {
     return (Expr) {
+        .span = span,
         .kind = exNegate,
         .negate = (Negate) { .expr = alloc(expr) },
     };
@@ -67,49 +83,122 @@ Expr mkNegate(Expr expr) {
 
 Type mkNoType() {
     return (Type) {
+        .span = NO_SPAN,
         .name = (Ident) { .name = strdup("") },
         .dimensions = (Array) { .size = 0 },
     };
 }
 
-Type mkType(Ident name) {
+Type mkType(Span span, Ident name) {
     return (Type) {
+        .span = span,
         .name = name,
         .dimensions = (Array) { .size = 0 },
     };
 }
 
-Type mkArrayType(Ident name, Array dimensions) {
+Type mkArrayType(Span span, Ident name, Array dimensions) {
     return (Type) {
+        .span = span,
         .name = name,
         .dimensions = dimensions,
     };
 }
 
-Stmt mkVarDecl(Ident name, Type type, Expr value) {
+Stmt mkVarDecl(Span span, Ident name, Type type, Expr value) {
     return (Stmt) {
+        .span = span,
         .kind = stVarDecl,
         .varDecl = (VarDecl) { .name = name, .type = type, .value = value },
     };
 }
 
-Stmt mkExprStmt(Expr expr) {
+Stmt mkExprStmt(Span span, Expr expr) {
     return (Stmt) {
+        .span = span,
         .kind = stExpr,
         .expr = expr,
     };
 }
 
-Stmt mkAssign(Ident name, Expr value) {
+Stmt mkAssign(Span span, Ident name, Expr value) {
     return (Stmt) {
+        .span = span,
         .kind = stAssign,
         .assign = (Assign) { .name = name, .value = value },
     };
 }
 
-Stmt mkReturn(Expr expr) {
+Stmt mkReturn(Span span, Expr expr) {
     return (Stmt) {
+        .span = span,
         .kind = stReturn,
         .returnStmt = (Return) { .expr = expr },
+    };
+}
+
+Import mkImport(Span span, Ident name) {
+    return (Import) {
+        .span = span,
+        .name = name,
+    };
+}
+
+Constant mkConstant(Span span, Ident name, Type type, Expr value) {
+    return (Constant) {
+        .span = span,
+        .name = name,
+        .type = type,
+        .value = value,
+    };
+}
+
+Uniform mkUniform(Span span, Ident name, Type type) {
+    return (Uniform) {
+        .span = span,
+        .name = name,
+        .type = type,
+    };
+}
+
+Buffer mkBuffer(Span span, Ident name, Type type) {
+    return (Buffer) {
+        .span = span,
+        .name = name,
+        .type = type,
+    };
+}
+
+Field mkField(Span span, Ident name, Type type) {
+    return (Field) {
+        .span = span,
+        .name = name,
+        .type = type,
+    };
+}
+
+Struct mkStruct(Span span, Ident name, Array fields) {
+    return (Struct) {
+        .span = span,
+        .name = name,
+        .fields = fields,
+    };
+}
+
+Arg mkArg(Span span, Ident name, Type type) {
+    return (Arg) {
+        .span = span,
+        .name = name,
+        .type = type,
+    };
+}
+
+Function mkFunction(Span span, Ident name, Array args, Type returnType, Array stmts) {
+    return (Function) {
+        .span = span,
+        .name = name,
+        .args = args,
+        .returnType = returnType,
+        .stmts = stmts,
     };
 }

@@ -4,6 +4,18 @@
 	#include <stdint.h>
     #include "lexer.h"
     #include "ast.h"
+
+	# define YYLLOC_DEFAULT(Cur, Rhs, N) {                    \
+	  if (N)                                                  \
+	    {                                                     \
+	      (Cur).begin = YYRHSLOC(Rhs, 1).begin;               \
+	      (Cur).end = YYRHSLOC(Rhs, N).end;                   \
+	    }                                                     \
+	  else                                                    \
+	    {                                                     \
+	      (Cur).begin = (Cur).end = YYRHSLOC(Rhs, 0).end;     \
+	    }                                                     \
+	}
 %}
 
 %code requires {
@@ -24,6 +36,8 @@
 %parse-param { yyscan_t scanner }
 %parse-param { File* output }
 %locations
+%define api.location.type { Span }
+// FIXME: integrate Span with span combination macro (or alternative), %initial-action?
 
 %union {
 	char* str;
@@ -33,11 +47,13 @@
 	Type type;
 	File file;
 	Array array;
-	Struct struc;
 	Expr expr;
 	Stmt stmt;
 	Arg arg;
 	Field field;
+	Import import;
+	Constant constant;
+	Struct struc;
 	Uniform uniform;
 	Buffer buffer;
 	Param param;
@@ -102,16 +118,18 @@
              stmts
              opt_function_params function_params
 
-%type<struc> struct_decl
 %type<expr> expr binary_expr
 %type<stmt> stmt
 %type<param> function_param
-%type<func> function_decl main
 %type<arg> function_arg
 %type<type> return_type
 %type<field> field_decl
+%type<import> import_decl
+%type<constant> constant_decl
+%type<struc> struct_decl
 %type<uniform> uniform_decl
 %type<buffer> buffer_decl
+%type<func> function_decl main
 
 %%
 
@@ -130,18 +148,14 @@ input:
 	;
 
 ident:
-	  IDENT {
-				// cast to Span which has the same fields
-				// TODO: just use Span or YYLLOC directly
-				$$ = (Ident){ .span = *(Span*)&(@1), .name = $<str>1 };
-			}
+	  IDENT { $$ = mkIdent(@1, $<str>1); }
 	;
 
 type:
-	  ident { $$ = mkType($1); }
+	  ident { $$ = mkType(@$, $1); }
 	| type '[' INT ']' {
 			int32_t dim = $3; // checks type
-			$$ = mkArrayType($1.name, arr_add($1.dimensions, dim));
+			$$ = mkArrayType(@$, $1.name, arr_add($1.dimensions, dim));
 		}
 	;
 
@@ -150,8 +164,14 @@ imports:
 	;
 
 import_decls:
-	  %empty { $$ = (Array) {}; }
-	| import_decls ident ';' { $$ = arr_add($1, $2); }
+	  %empty { $$ = (Array) { .size = 0, .data = NULL }; }
+	| import_decls import_decl {
+		$$ = arr_add($1, $2);
+		}
+	;
+
+import_decl:
+	  ident ';' { $$ = mkImport(@$, $1); }
 	;
 
 constants:
@@ -160,9 +180,13 @@ constants:
 
 constant_decls:
 	  %empty { $$ = (Array) {}; }
-	| constant_decls ident type '=' expr ';' {
-			arr_add($1, ((Constant) { .name = $2, .type = $3, .value = $5 }));
+	| constant_decls constant_decl {
+			arr_add($1, $2);
 		}
+	;
+
+constant_decl:
+	  ident type '=' expr ';' { $$ = mkConstant(@$, $1, $2, $4); }
 	;
 
 structs:
@@ -175,7 +199,7 @@ struct_decls:
 	;
 
 struct_decl:
-	  ident '{' field_decls '}' { $$ = (Struct) { .name = $1, .fields = $3 }; }
+	  ident '{' field_decls '}' { $$ = mkStruct(@$, $1, $3); }
 	;
 
 field_decls:
@@ -184,7 +208,7 @@ field_decls:
 	;
 
 field_decl:
-	  ident type ';' { $$ = (Field) { .name = $1, .type = $2 }; }
+	  ident type ';' { $$ = mkField(@$, $1, $2); }
 	;
 
 uniforms:
@@ -197,7 +221,7 @@ uniform_decls:
 	;
 
 uniform_decl:
-	  ident type ';' { $$ = (Uniform) { .name = $1, .type = $2 }; }
+	  ident type ';' { $$ = mkUniform(@$, $1, $2); }
 	;
 
 buffers:
@@ -210,7 +234,7 @@ buffer_decls:
 	;
 
 buffer_decl:
-	  ident type ';' { $$ = (Buffer) { .name = $1, .type = $2 }; }
+	  ident type ';' { $$ = mkBuffer(@$, $1, $2); }
 	;
 
 functions:
@@ -224,12 +248,7 @@ function_decls:
 
 function_decl:
 	  ident '(' opt_function_args ')' return_type '{' stmts '}' {
-			$$ = (Function) {
-				.name = $1,
-				.args = $3,
-				.returnType = $5,
-				.stmts = $7,
-			};
+			$$ = mkFunction(@$, $1, $3, $5, $7);
 		}
 	;
 
@@ -249,7 +268,7 @@ function_args:
 	;
 
 function_arg:
-	  ident type { $$ = (Arg) { .name = $1, .type = $2 }; }
+	  ident type { $$ = mkArg(@$, $1, $2); }
 	;
 
 stmts:
@@ -259,21 +278,21 @@ stmts:
 	;
 
 stmt:
-	  ident type '=' expr ';' { $$ = mkVarDecl($1, $2, $4); }
-	| expr ';' { $$ = mkExprStmt($1); }
-	| ident '=' expr ';' { $$ = mkAssign($1, $3); }
-	| RETURN expr ';' { $$ = mkReturn($2); }
+	  ident type '=' expr ';' { $$ = mkVarDecl(@$, $1, $2, $4); }
+	| expr ';' { $$ = mkExprStmt(@$, $1); }
+	| ident '=' expr ';' { $$ = mkAssign(@$, $1, $3); }
+	| RETURN expr ';' { $$ = mkReturn(@$, $2); }
 	;
 
 expr:
-	  INT { $$ = mkIntExpr($1); }
-	| FLOAT { $$ = mkFloatExpr($1); }
-	| ident { $$ = mkVarExpr($1); }
+	  INT { $$ = mkIntExpr(@$, $1); }
+	| FLOAT { $$ = mkFloatExpr(@$, $1); }
+	| ident { $$ = mkVarExpr(@$, $1); }
 	| '(' expr ')' { $$ = $2; }
-	| ident '(' opt_function_params ')' { $$ = mkFnCall($1, $3); }
+	| ident '(' opt_function_params ')' { $$ = mkFnCall(@$, $1, $3); }
 	| binary_expr { $$ = $1; }
-	| expr DOT ident { $$ = mkMemberExpr($1, $3); }
-	| MINUS expr %prec UMINUS { $$ = mkNegate($2); }
+	| expr DOT ident { $$ = mkMemberExpr(@$, $1, $3); }
+	| MINUS expr %prec UMINUS { $$ = mkNegate(@$, $2); }
 	;
 
 opt_function_params:
@@ -287,49 +306,45 @@ function_params:
 	;
 
 function_param:
-	  expr { $$ = mkParam($1); }
-	| ident '=' expr { $$ = mkNamedParam($1, $3); }
+	  expr { $$ = mkParam(@$, $1); }
+	| ident '=' expr { $$ = mkNamedParam(@$, $1, $3); }
 	;
 
 binary_expr:
-	  expr PLUS expr  { $$ = mkBinaryExpr(opAdd, $1, $3); }
-	| expr MINUS expr { $$ = mkBinaryExpr(opSub, $1, $3); }
-	| expr STAR expr  { $$ = mkBinaryExpr(opMul, $1, $3); }
-	| expr SLASH expr { $$ = mkBinaryExpr(opDiv, $1, $3); }
-	| expr EQ expr    { $$ = mkBinaryExpr(opEq, $1, $3); }
-	| expr NEQ expr   { $$ = mkBinaryExpr(opNeq, $1, $3); }
-	| expr LEQ expr   { $$ = mkBinaryExpr(opLeq, $1, $3); }
-	| expr GEQ expr   { $$ = mkBinaryExpr(opGeq, $1, $3); }
-	| expr LT expr    { $$ = mkBinaryExpr(opLt, $1, $3); }
-	| expr GT expr    { $$ = mkBinaryExpr(opGt, $1, $3); }
+	  expr PLUS expr  { $$ = mkBinaryExpr(@$, opAdd, $1, $3); }
+	| expr MINUS expr { $$ = mkBinaryExpr(@$, opSub, $1, $3); }
+	| expr STAR expr  { $$ = mkBinaryExpr(@$, opMul, $1, $3); }
+	| expr SLASH expr { $$ = mkBinaryExpr(@$, opDiv, $1, $3); }
+	| expr EQ expr    { $$ = mkBinaryExpr(@$, opEq, $1, $3); }
+	| expr NEQ expr   { $$ = mkBinaryExpr(@$, opNeq, $1, $3); }
+	| expr LEQ expr   { $$ = mkBinaryExpr(@$, opLeq, $1, $3); }
+	| expr GEQ expr   { $$ = mkBinaryExpr(@$, opGeq, $1, $3); }
+	| expr LT expr    { $$ = mkBinaryExpr(@$, opLt, $1, $3); }
+	| expr GT expr    { $$ = mkBinaryExpr(@$, opGt, $1, $3); }
 	;
 
 main:
 	  MAIN '{' stmts '}' {
-			$$ = (Function) {
-				.name = (Ident) {
-					// TODO: get rid of funky cast
-					.span = *(Span*)&(@1),
-					.name = strdup("main"),
-				},
-				.args = (Array) { .size = 0 },
-				.returnType = mkNoType(),
-				.stmts = $3,
-			};
+			$$ = mkFunction(@$,
+				mkIdent(@1, strdup("main")),
+				(Array) { .size = 0 }, // args
+				mkNoType(), // return type
+				$3 // statements
+			);
 		}
 	;
 
 %%
 
-void yyerror(YYLTYPE *yylloc, yyscan_t scanner, File*, const char *s) {
+void yyerror(Span* yylloc, yyscan_t scanner, File*, const char *s) {
 	ScannerExtra extra = yyget_extra(scanner);
 
 	if (extra.invalidChar != '\0') {
 	    fprintf(
 			stderr,
 			"Error(%d:%d): invalid character '%c'\n",
-			yylloc->first_line,
-			yylloc->first_column,
+			yylloc->begin.line,
+			yylloc->begin.column,
 			extra.invalidChar
 		);
 		return;
@@ -337,10 +352,10 @@ void yyerror(YYLTYPE *yylloc, yyscan_t scanner, File*, const char *s) {
     fprintf(
 		stderr,
 		"Error(%d:%d-%d:%d): %s\n",
-		yylloc->first_line,
-		yylloc->first_column,
-		yylloc->last_line,
-		yylloc->last_column,
+		yylloc->begin.line,
+		yylloc->begin.column,
+		yylloc->end.line,
+		yylloc->end.column,
 		s
 	);
 }

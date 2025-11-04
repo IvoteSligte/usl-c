@@ -1,4 +1,5 @@
 %{
+    #include "ast.h" // TODO: separate Span since that's all this needs
     #include "lexer.h"
     #include "parser.h"
     #include <stdio.h>
@@ -6,13 +7,12 @@
     #include <stdlib.h>
 
     #define YY_USER_ACTION                                                 \
-        yylloc->first_line = yylloc->last_line;                            \
-        yylloc->first_column = yylloc->last_column;                        \
-        if (yylloc->last_line == yylineno)                                 \
-            yylloc->last_column += yyleng;                                 \
+        yylloc->begin = yylloc->end;                                       \
+        if (yylloc->end.line == yylineno)                                 \
+            yylloc->end.column += yyleng;                                 \
         else {                                                             \
-            yylloc->last_line = yylineno;                                  \
-            yylloc->last_column = yytext + yyleng - strrchr(yytext, '\n'); \
+            yylloc->end.line = yylineno;                                  \
+            yylloc->end.column = yytext + yyleng - strrchr(yytext, '\n'); \
         }
 %}
 
@@ -25,9 +25,7 @@
 %option extra-type="ScannerExtra"
 
 %%
-[\t]      { yylloc_param->last_column = yylloc_param->first_column + 4; }
-
-[ \n]   ;
+[ \n\t]   ;
 
 [0]+\.[0]+ {
             yylval_param->flt = 0.0;

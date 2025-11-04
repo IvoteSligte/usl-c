@@ -14,8 +14,7 @@ int yyparse(yyscan_t scanner, File* output); // entry-point
 
 void yyset_in(FILE* file, yyscan_t scanner);
 
-char* readFile(const char* name)
-{
+char* readFile(const char* name) {
     const int CHUNK = 128;
 
     FILE* fptr = fopen("test.us", "r");
@@ -35,8 +34,7 @@ char* readFile(const char* name)
     return realloc(buf, strlen(buf));
 }
 
-long fileSize(FILE* fptr)
-{
+long fileSize(FILE* fptr) {
     long pos = ftell(fptr);
     fseek(fptr, 0L, SEEK_END);
     long size = ftell(fptr);
@@ -44,8 +42,7 @@ long fileSize(FILE* fptr)
     return size;
 }
 
-int main()
-{
+int main() {
     yyscan_t scanner;
     if (yylex_init(&scanner) != 0) {
         fprintf(stderr, "Failed to init lexer.\n");
@@ -75,10 +72,10 @@ int main()
         Error err = arr_get(Error, errors, i);
         fprintf(
             stderr, "%d:%d-%d:%d | %s\n",
-            err.span.firstLine,
-            err.span.firstColumn,
-            err.span.lastLine,
-            err.span.lastColumn,
+            err.span.begin.line,
+            err.span.begin.column,
+            err.span.end.line,
+            err.span.end.column,
             err.msg);
     }
     if (errors.size > 0)

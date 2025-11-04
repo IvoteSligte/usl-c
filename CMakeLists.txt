@@ -34,8 +34,8 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug")
   set(WARN_FLAGS "-Wall -Wextra -Wmissing-prototypes -Wstrict-prototypes")
   set(SANITIZE_FLAGS "-fsanitize=address,undefined")
 
-  set(CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG} ${SANITIZE_FLAGS}")
-  set(CMAKE_LINKER_FLAGS_DEBUG "${CMAKE_LINKER_FLAGS_DEBUG} ${SANITIZE_FLAGS}")
+  set(CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG} ${SANITIZE_FLAGS} -Og")
+  set(CMAKE_LINKER_FLAGS_DEBUG "${CMAKE_LINKER_FLAGS_DEBUG} ${SANITIZE_FLAGS} -Og")
 endif()
 
 add_executable(main

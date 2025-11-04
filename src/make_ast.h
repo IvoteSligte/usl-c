@@ -2,34 +2,52 @@
 
 #include "ast.h"
 
-Expr mkIntExpr(int32_t value);
+Ident mkIdent(Span span, char* name);
 
-Expr mkFloatExpr(float value);
+Expr mkIntExpr(Span span, int32_t value);
 
-Expr mkVarExpr(Ident name);
+Expr mkFloatExpr(Span span, float value);
 
-Expr mkFnCall(Ident name, Array params);
+Expr mkVarExpr(Span span, Ident name);
 
-Param mkParam(Expr expr);
+Expr mkFnCall(Span span, Ident name, Array params);
 
-Param mkNamedParam(Ident name, Expr expr);
+Param mkParam(Span span, Expr expr);
 
-Expr mkBinaryExpr(BinaryOp op, Expr left, Expr right);
+Param mkNamedParam(Span span, Ident name, Expr expr);
 
-Expr mkMemberExpr(Expr expr, Ident member);
+Expr mkBinaryExpr(Span span, BinaryOp op, Expr left, Expr right);
 
-Expr mkNegate(Expr expr);
+Expr mkMemberExpr(Span span, Expr expr, Ident member);
+
+Expr mkNegate(Span span, Expr expr);
 
 Type mkNoType();
 
-Type mkType(Ident name);
+Type mkType(Span span, Ident name);
 
-Type mkArrayType(Ident name, Array dimensions);
+Type mkArrayType(Span span, Ident name, Array dimensions);
 
-Stmt mkVarDecl(Ident name, Type type, Expr value);
+Stmt mkVarDecl(Span span, Ident name, Type type, Expr value);
 
-Stmt mkExprStmt(Expr expr);
+Stmt mkExprStmt(Span span, Expr expr);
 
-Stmt mkAssign(Ident name, Expr value);
+Stmt mkAssign(Span span, Ident name, Expr value);
 
-Stmt mkReturn(Expr expr);
+Stmt mkReturn(Span span, Expr expr);
+
+Import mkImport(Span span, Ident name);
+
+Constant mkConstant(Span span, Ident name, Type type, Expr value);
+
+Uniform mkUniform(Span span, Ident name, Type type);
+
+Buffer mkBuffer(Span span, Ident name, Type type);
+
+Field mkField(Span span, Ident name, Type type);
+
+Struct mkStruct(Span span, Ident name, Array fields);
+
+Arg mkArg(Span span, Ident name, Type type);
+
+Function mkFunction(Span span, Ident name, Array args, Type returnType, Array stmts);

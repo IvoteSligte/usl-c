@@ -134,13 +134,6 @@ bool isTypeArray(SLType type) {
 HASHMAP_DECLARE_STRING(LocalMap, local_map, SLType);
 HASHMAP_DEFINE_STRING(LocalMap, local_map, SLType);
 
-const Span NO_SPAN = {
-    .firstLine = 0,
-    .firstColumn = 0,
-    .lastLine = 0,
-    .lastColumn = 0,
-};
-
 // Checks for an existing definition of name NAME.name and reports an error if found.
 // Returns false on error.
 bool checkDuplicateDefinition(Array* errors, DefMap* defMap, Ident name) {
@@ -220,15 +213,6 @@ void checkUndefinedArgTypes(Array* errors, const DefMap* defMap, const Array arg
         Arg arg = arr_get(Arg, args, i);
         checkUndefinedType(errors, defMap, arg.type);
     }
-}
-
-Span joinSpans(Span left, Span right) {
-    return (Span) {
-        .firstLine = left.firstLine,
-        .firstColumn = left.firstColumn,
-        .lastLine = right.lastLine,
-        .lastColumn = right.lastColumn,
-    };
 }
 
 bool canTypeCoerceToFloat(const char* type) {
