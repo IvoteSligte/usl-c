@@ -689,42 +689,49 @@ Array check(File file) {
     def_map_insert(&defMap, "B", mkPrimDef("B")); // bool
     def_map_insert(&defMap, "N", mkPrimDef("N")); // normalized float
 
-    if (file.imports.size > 0) {
-        Import import = arr_get(Import, file.imports, 0);
+    Array imports = file.imports.array;
+    Array constants = file.constants.array;
+    Array structs = file.structs.array;
+    Array uniforms = file.uniforms.array;
+    Array buffers = file.buffers.array;
+    Array functions = file.functions.array;
+
+    if (imports.size > 0) {
+        Import import = arr_get(Import, imports, 0);
         Array* errs = &errors;
         arr_push(errs, mkWarn(import.name.span, "Imports are not yet supported."));
     }
-    for (size_t i = 0; i < file.constants.size; i++) {
-        Constant con = arr_get(Constant, file.constants, i);
+    for (size_t i = 0; i < constants.size; i++) {
+        Constant con = arr_get(Constant, constants, i);
         if (checkDuplicateDefinition(&errors, &defMap, con.name)) {
             def_map_insert(&defMap, con.name.name, mkConstantDef(con));
         }
         checkUndefinedType(&errors, &defMap, con.type);
     }
-    for (size_t i = 0; i < file.structs.size; i++) {
-        Struct struc = arr_get(Struct, file.structs, i);
+    for (size_t i = 0; i < structs.size; i++) {
+        Struct struc = arr_get(Struct, structs, i);
         if (checkDuplicateDefinition(&errors, &defMap, struc.name)) {
             def_map_insert(&defMap, struc.name.name, mkStructDef(struc));
         }
         checkDuplicateFields(&errors, struc.fields);
         checkUndefinedFieldTypes(&errors, &defMap, struc.fields);
     }
-    for (size_t i = 0; i < file.uniforms.size; i++) {
-        Uniform uniform = arr_get(Uniform, file.uniforms, i);
+    for (size_t i = 0; i < uniforms.size; i++) {
+        Uniform uniform = arr_get(Uniform, uniforms, i);
         if (checkDuplicateDefinition(&errors, &defMap, uniform.name)) {
             def_map_insert(&defMap, uniform.name.name, mkUniformDef(uniform));
         }
         checkUndefinedType(&errors, &defMap, uniform.type);
     }
-    for (size_t i = 0; i < file.buffers.size; i++) {
-        Buffer buffer = arr_get(Buffer, file.buffers, i);
+    for (size_t i = 0; i < buffers.size; i++) {
+        Buffer buffer = arr_get(Buffer, buffers, i);
         if (checkDuplicateDefinition(&errors, &defMap, buffer.name)) {
             def_map_insert(&defMap, buffer.name.name, mkBufferDef(buffer));
         }
         checkUndefinedType(&errors, &defMap, buffer.type);
     }
-    for (size_t i = 0; i < file.functions.size; i++) {
-        Function function = arr_get(Function, file.functions, i);
+    for (size_t i = 0; i < functions.size; i++) {
+        Function function = arr_get(Function, functions, i);
         if (checkDuplicateDefinition(&errors, &defMap, function.name)) {
             def_map_insert(&defMap, function.name.name, mkFunctionDef(function));
         }

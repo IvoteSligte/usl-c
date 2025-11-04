@@ -211,14 +211,42 @@ typedef struct {
     Array stmts;
 } Function;
 
-// TODO: spans for each of imports, constants, uniforms
-// probably in a struct Imports, Constants, ...
 typedef struct {
-    Array imports;
-    Array constants;
-    Array structs;
-    Array uniforms;
-    Array buffers;
-    Array functions;
+    Span span;
+    Array array;
+} Imports;
+
+typedef struct {
+    Span span;
+    Array array;
+} Constants;
+
+typedef struct {
+    Span span;
+    Array array;
+} Structs;
+
+typedef struct {
+    Span span;
+    Array array;
+} Uniforms;
+
+typedef struct {
+    Span span;
+    Array array;
+} Buffers;
+
+typedef struct {
+    Span span;
+    Array array;
+} Functions;
+
+typedef struct {
+    Imports imports;
+    Constants constants;
+    Structs structs;
+    Uniforms uniforms;
+    Buffers buffers;
+    Functions functions;
     Function main;
 } File;

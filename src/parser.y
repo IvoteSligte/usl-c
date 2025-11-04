@@ -58,6 +58,12 @@
 	Buffer buffer;
 	Param param;
 	Function func;
+    Imports imports;
+    Constants constants;
+    Structs structs;
+    Uniforms uniforms;
+    Buffers buffers;
+    Functions functions;
 }
 
 %token IMPORTS
@@ -109,12 +115,12 @@
 %type<ident> ident
 %type<type> type
 
-%type<array> imports import_decls
-             constants constant_decls
-             structs struct_decls field_decls
-             uniforms uniform_decls
-             buffers buffer_decls
-             functions function_decls opt_function_args function_args
+%type<array> import_decls
+             constant_decls
+             struct_decls field_decls
+             uniform_decls
+             buffer_decls
+             function_decls opt_function_args function_args
              stmts
              opt_function_params function_params
 
@@ -130,6 +136,13 @@
 %type<uniform> uniform_decl
 %type<buffer> buffer_decl
 %type<func> function_decl main
+%type<imports> imports
+%type<constants> constants
+%type<structs> structs
+%type<uniforms> uniforms
+%type<buffers> buffers
+%type<functions> functions
+
 
 %%
 
@@ -160,7 +173,7 @@ type:
 	;
 
 imports:
-	  IMPORTS '{' import_decls '}'  { $$ = $3; }
+	  IMPORTS '{' import_decls '}'  { $$ = mkImports(@$, $3); }
 	;
 
 import_decls:
@@ -175,7 +188,7 @@ import_decl:
 	;
 
 constants:
-	  CONSTANTS '{' constant_decls '}'  { $$ = $3; }
+	  CONSTANTS '{' constant_decls '}'  { $$ = mkConstants(@$, $3); }
 	;
 
 constant_decls:
@@ -190,7 +203,7 @@ constant_decl:
 	;
 
 structs:
-	  STRUCTS '{' struct_decls '}'  { $$ = $3; }
+	  STRUCTS '{' struct_decls '}'  { $$ = mkStructs(@$, $3); }
 	;
 
 struct_decls:
@@ -212,7 +225,7 @@ field_decl:
 	;
 
 uniforms:
-	  UNIFORMS '{' uniform_decls '}'  { $$ = $3; }
+	  UNIFORMS '{' uniform_decls '}'  { $$ = mkUniforms(@$, $3); }
 	;
 
 uniform_decls:
@@ -225,7 +238,7 @@ uniform_decl:
 	;
 
 buffers:
-	  BUFFERS '{' buffer_decls '}'  { $$ = $3; }
+	  BUFFERS '{' buffer_decls '}'  { $$ = mkBuffers(@$, $3); }
 	;
 
 buffer_decls:
@@ -238,7 +251,7 @@ buffer_decl:
 	;
 
 functions:
-	  FUNCTIONS '{' function_decls '}'  { $$ = $3; }
+	  FUNCTIONS '{' function_decls '}'  { $$ = mkFunctions(@$, $3); }
 	;
 
 function_decls:
@@ -325,7 +338,8 @@ binary_expr:
 
 main:
 	  MAIN '{' stmts '}' {
-			$$ = mkFunction(@$,
+			$$ = mkFunction(
+				@$,
 				mkIdent(@1, strdup("main")),
 				(Array) { .size = 0 }, // args
 				mkNoType(), // return type

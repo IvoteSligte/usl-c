@@ -202,3 +202,47 @@ Function mkFunction(Span span, Ident name, Array args, Type returnType, Array st
         .stmts = stmts,
     };
 }
+
+Imports mkImports(Span span, Array imports) {
+    return (Imports) { .span = span, .array = imports };
+}
+
+Constants mkConstants(Span span, Array constants) {
+    return (Constants) { .span = span, .array = constants };
+}
+
+Structs mkStructs(Span span, Array structs) {
+    return (Structs) { .span = span, .array = structs };
+}
+
+Uniforms mkUniforms(Span span, Array uniforms) {
+    return (Uniforms) { .span = span, .array = uniforms };
+}
+
+Buffers mkBuffers(Span span, Array buffers) {
+    return (Buffers) { .span = span, .array = buffers };
+}
+
+Functions mkFunctions(Span span, Array functions) {
+    return (Functions) { .span = span, .array = functions };
+}
+
+File mkFile(
+    Imports imports,
+    Constants constants,
+    Structs structs,
+    Uniforms uniforms,
+    Buffers buffers,
+    Functions functions,
+    Function main) {
+    return (File) {
+        .imports = imports,
+        .constants = constants,
+        .structs = structs,
+        .uniforms = uniforms,
+        .buffers = buffers,
+        .functions = functions,
+        .main = main,
+    };
+}
+
