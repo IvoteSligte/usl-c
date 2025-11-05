@@ -2,6 +2,7 @@
 #include "error.h"
 #include "format.h"
 #include "hashmap.h"
+#include "type.h"
 
 typedef enum {
     dImport,
@@ -187,49 +188,6 @@ void checkStruct(Array* errors, const DefMap* defMap, const Struct struc) {
     }
 }
 
-bool canTypeCoerceToFloat(const char* type) {
-    return strcmp(type, "B") == 0
-        || strcmp(type, "I") == 0
-        || strcmp(type, "U") == 0
-        || strcmp(type, "N") == 0
-        || strcmp(type, "F") == 0;
-}
-
-bool isTypeNumeric(const char* type) {
-    return strcmp(type, "B") == 0
-        || strcmp(type, "I") == 0
-        || strcmp(type, "U") == 0
-        || strcmp(type, "N") == 0
-        || strcmp(type, "F") == 0;
-}
-
-bool isTypeSigned(const char* type) {
-    return strcmp(type, "I") == 0
-        || strcmp(type, "N") == 0
-        || strcmp(type, "F") == 0;
-}
-
-bool canScalarTypeCoerceTo(const char* sub, const char* super) {
-    // NOTE: maybe just check if type is non-primitive since those can't coerce to anything ?
-    //     and then check other rules
-
-    if (strcmp(sub, super) == 0) {
-        return true;
-    }
-    if (strcmp(super, "F") == 0) {
-        return canTypeCoerceToFloat(sub);
-    }
-    if (strcmp(sub, "B") == 0) {
-        return isTypeNumeric(super);
-    }
-    return true;
-}
-
-// Returns true if one of the given types can be coerced to the other, or the types are equal.
-bool canScalarTypesCoerce(const char* left, const char* right) {
-    return canScalarTypeCoerceTo(left, right) || canScalarTypeCoerceTo(right, left);
-}
-
 bool canTypeCoerceTo(SLType sub, SLType super) {
     if (isTypeScalar(sub)) {
         return canScalarTypeCoerceTo(sub.name, super.name);
@@ -331,7 +289,7 @@ SLType checkBinaryExpr(Array* errors, const DefMap* defMap, const LocalMap* loca
     case opSub:
     case opMul:
     case opDiv:
-        if (!error && !canTypesCoerce(left, right) || !isTypeNumeric(left.name)) {
+        if (!error && (!canTypesCoerce(left, right) || !isTypeNumeric(left.name))) {
             reportInvalidOperation(errors, span, binExpr.op, left, right);
         }
         if (isErrType(left)) {
@@ -343,7 +301,7 @@ SLType checkBinaryExpr(Array* errors, const DefMap* defMap, const LocalMap* loca
     case opGeq:
     case opLt:
     case opGt: {
-        if (!error && !canTypesCoerce(left, right) || !isTypeNumeric(left.name)) {
+        if (!error && (!canTypesCoerce(left, right) || !isTypeNumeric(left.name))) {
             reportInvalidOperation(errors, span, binExpr.op, left, right);
         }
         return mkSLType("B");
