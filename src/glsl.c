@@ -1,6 +1,8 @@
 #include "format.h"
 #include "glsl.h"
 
+// TODO: type coersion (separate pass?)
+
 const char* binaryOpToGLSL(BinaryOp binaryOp) {
     switch (binaryOp) {
     case opAdd:
@@ -87,6 +89,7 @@ char* exprToGLSL(Expr expr) {
 }
 
 char* typeToGLSL(Type type) {
+    // TODO: primitive types
     char* s = strdup(type.name.name);
 
     for (size_t i = 0; i < type.dimensions.size; i++) {
@@ -98,6 +101,7 @@ char* typeToGLSL(Type type) {
 }
 
 char* varDeclToGLSL(VarDecl varDecl) {
+    // TODO: array [] of type after name
     char* type = typeToGLSL(varDecl.type);
     char* expr = exprToGLSL(varDecl.expr);
     char* output = strFormat("%s %s = %s;", type, varDecl.name.name, expr);

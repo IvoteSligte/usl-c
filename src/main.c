@@ -84,6 +84,7 @@ int main() {
         goto error;
     }
     printf("%s\n", fileToGLSL(fileAST));
+    freeFile(fileAST);
     return 0;
 
 error:

@@ -5,6 +5,7 @@
 void noop(void* elem) { }
 
 void freeIdent(Ident* ident) {
+    printf("FREEING(%s)\n", ident->name);
     free(ident->name);
 }
 

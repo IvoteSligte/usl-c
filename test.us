@@ -1,5 +1,4 @@
 imports {
-	common;
 }
 
 constants {
@@ -33,11 +32,12 @@ buffers {
 
 functions {
 	sphereSDF(sphere Sphere, position F[3]) F {
-		return distance(sphere.center, position) - sphere.radius;
+		return 1.0;
 	}
 
-	rayCast(ray Ray) B {
-		return sphereSDF(Sphere(center = 0.0, radius = 1.0)) <= 0.0;
+	rayCast(ray Ray) I {
+		position F[3] = ray.origin;
+		return 1;
 	}
 }
 

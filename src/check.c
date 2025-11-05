@@ -222,7 +222,7 @@ char* typeString(SLType type) {
 }
 
 bool checkTypeEquals(Array* errors, const char* errPrefix, Span span, SLType expected, SLType found) {
-    if (typeEquals(expected, found)) {
+    if (!typeEquals(expected, found)) {
         Error error = mkError(
             span,
             "%s type mismatch: expected '%s', found '%s'.",
@@ -441,7 +441,7 @@ SLType checkFnCall(Array* errors, const DefMap* defMap, const LocalMap* localMap
 
                 Arg arg = arr_get(Arg, def.function.args, argIndex);
                 SLType argType = typeToSLType(arg.type);
-                checkTypeEquals(errors, "Field", param.expr->span, type, argType);
+                checkTypeEquals(errors, "Field", param.expr->span, argType, type);
             }
             return returnType;
         }

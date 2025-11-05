@@ -29,6 +29,7 @@
 [ \n\t]   ;
 
 [0]+\.[0]+ {
+            // TODO: boolean literals
             yylval_param->flt = 0.0;
             return FLOAT;
           }
