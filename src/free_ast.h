@@ -2,9 +2,24 @@
 
 #include "ast.h"
 
-void freeFile(File file) {
-    for (size_t i = 0; i < file.imports.size; i++) {
-        // TODO:
-    }
-    // TODO:
-}
+void freeIdent(Ident* ident);
+void freeType(Type* type);
+void freeParam(Param* param);
+void freeFnCall(FnCall* fnCall);
+void freeBinaryExpr(BinaryExpr* binaryExpr);
+void freeMemberExpr(MemberExpr* member);
+void freeNegate(Negate* negate);
+void freeExpr(Expr* expr);
+void freeImport(Import* import);
+void freeConstant(Constant* constant);
+void freeUniform(Uniform* uniform);
+void freeBuffer(Buffer* buffer);
+void freeField(Field* field);
+void freeStruct(Struct* struc);
+void freeArg(Arg* arg);
+void freeVarDecl(VarDecl* varDecl);
+void freeAssign(Assign* assign);
+void freeReturn(Return* returnStmt);
+void freeStmt(Stmt* stmt);
+void freeFunction(Function* function);
+void freeFile(File file);

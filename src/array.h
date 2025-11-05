@@ -62,3 +62,13 @@ typedef struct {
     }                                                                        \
     ((type*)(_array.data))[_index]; /* Value returned. */                    \
 })
+
+#define arr_free(type, array, callback)            \
+    {                                              \
+        Array _array = (array);                    \
+        for (size_t i = 0; i < _array.size; i++) { \
+            type value = arr_get(type, array, i);  \
+            (callback)(&value);                    \
+        }                                          \
+        free(_array.data);                         \
+    }

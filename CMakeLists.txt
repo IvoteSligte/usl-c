@@ -41,6 +41,7 @@ endif()
 add_executable(main
   src/main.c
   src/make_ast.c
+  src/free_ast.c
   src/check.c
   src/error.c
   src/format.c
