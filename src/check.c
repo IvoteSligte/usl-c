@@ -655,7 +655,7 @@ Array check(File file) {
     Array errors = (Array) {};
     DefMap defMap = { 0 };
 
-    def_map_insert(&defMap, "", mkPrimDef("")); // absence of type
+    def_map_insert(&defMap, "<no_type>", mkPrimDef("<no_type>")); // absence of type
     def_map_insert(&defMap, "main", mkFunctionDef(file.main));
 
     // TODO: F2, F3, F4, I2, I3, I4, U2, U3, U4, B2, B3, B4, N2, N3, N4, M2, M3, M4, M2x3, M3x2, M4x2, M4x3, M2x4, M3x4

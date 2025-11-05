@@ -1,7 +1,27 @@
+#include "array.h"
 #include "format.h"
 #include "glsl.h"
 
 // TODO: type coersion (separate pass?)
+
+// TODO: type check with _Generic?
+
+#define glslJoin(name, type, array, format) ({                   \
+    char* output;                                                \
+    if ((array).size == 0) {                                     \
+        output = strdup("");                                     \
+    } else {                                                     \
+        output = name##ToGLSL(arr_get(type, (array), 0));        \
+        for (size_t i = 1; i < (array).size; i++) {              \
+            char* str = name##ToGLSL(arr_get(type, (array), i)); \
+            char* fmt = strFormat(format, output, str);          \
+            free(output);                                        \
+            free(str);                                           \
+            output = fmt;                                        \
+        }                                                        \
+    }                                                            \
+    output;                                                      \
+})
 
 const char* binaryOpToGLSL(BinaryOp binaryOp) {
     switch (binaryOp) {
@@ -32,19 +52,9 @@ char* paramToGLSL(Param param) {
     return exprToGLSL(*param.expr);
 }
 
-char* paramsToGLSL(Array params) {
-    char* output = strdup("");
-    for (size_t i = 0; i < params.size; i++) {
-        char* param = paramToGLSL(arr_get(Param, params, i));
-        output = strFormat("%s, %s", output, param);
-        free(param);
-    }
-    return output;
-}
-
 char* fnCallToGLSL(FnCall fnCall) {
     // NOTE: assumes parameters are ordered properly, since parameter names are discarded
-    char* params = paramsToGLSL(fnCall.params);
+    char* params = glslJoin(param, Param, fnCall.params, "%s, %s");
     char* output = strFormat("%s(%s)", fnCall.name.name, params);
     free(params);
     return output;
@@ -54,18 +64,24 @@ char* binaryExprToGLSL(BinaryExpr binaryExpr) {
     const char* op = binaryOpToGLSL(binaryExpr.op);
     char* left = exprToGLSL(*binaryExpr.left);
     char* right = exprToGLSL(*binaryExpr.right);
-    char* output = strFormat("%s %s %s");
+    char* output = strFormat("(%s) %s (%s)", left, op, right);
     free(left);
     free(right);
     return output;
 }
 
 char* memberExprToGLSL(MemberExpr memberExpr) {
-    return strFormat("");
+    char* expr = exprToGLSL(*memberExpr.expr);
+    char* output = strFormat("%s.%s", expr, memberExpr.member.name);
+    free(expr);
+    return output;
 }
 
 char* negateToGLSL(Negate negate) {
-    return strFormat("");
+    char* expr = exprToGLSL(*negate.expr);
+    char* output = strFormat("-(%s)", expr);
+    free(expr);
+    return output;
 }
 
 char* exprToGLSL(Expr expr) {
@@ -89,7 +105,7 @@ char* exprToGLSL(Expr expr) {
 }
 
 char* typeToGLSL(Type type) {
-    // TODO: primitive types
+    // TODO: primitive types and <no_type> -> void
     char* s = strdup(type.name.name);
 
     for (size_t i = 0; i < type.dimensions.size; i++) {
@@ -152,14 +168,14 @@ char* constantToGLSL(Constant constant) {
 
 char* uniformToGLSL(Uniform uniform) {
     char* type = typeToGLSL(uniform.type);
-    char* output = strFormat("%s %s;", type, uniform.name.name);
+    char* output = strFormat("uniform %s %s;", type, uniform.name.name);
     free(type);
     return output;
 }
 
 char* bufferToGLSL(Buffer buffer) {
     char* type = typeToGLSL(buffer.type);
-    char* output = strFormat("%s %s;", type, buffer.name.name);
+    char* output = strFormat("buffer %sBuffer {\n%s %s\n};", buffer.name.name, type, buffer.name.name);
     free(type);
     return output;
 }
@@ -171,18 +187,8 @@ char* fieldToGLSL(Field field) {
     return output;
 }
 
-char* fieldsToGLSL(Array fields) {
-    char* output = strdup("");
-    for (size_t i = 0; i < fields.size; i++) {
-        char* field = fieldToGLSL(arr_get(Field, fields, i));
-        output = strFormat("%s\n%s", output, field);
-        free(field);
-    }
-    return output;
-}
-
 char* structToGLSL(Struct struc) {
-    char* fields = fieldsToGLSL(struc.fields);
+    char* fields = glslJoin(field, Field, struc.fields, "%s\n%s");
     char* output = strFormat("struct %s {\n%s\n}", struc.name.name, fields);
     free(fields);
     return output;
@@ -195,30 +201,10 @@ char* argToGLSL(Arg arg) {
     return output;
 }
 
-char* argsToGLSL(Array args) {
-    char* output = strdup("");
-    for (size_t i = 0; i < args.size; i++) {
-        char* arg = argToGLSL(arr_get(Arg, args, i));
-        output = strFormat("%s, %s", output, arg);
-        free(arg);
-    }
-    return output;
-}
-
-char* stmtsToGLSL(Array stmts) {
-    char* output = strdup("");
-    for (size_t i = 0; i < stmts.size; i++) {
-        char* stmt = stmtToGLSL(arr_get(Stmt, stmts, i));
-        output = strFormat("%s\n%s", output, stmt);
-        free(stmt);
-    }
-    return output;
-}
-
 char* functionToGLSL(Function function) {
     char* returnType = typeToGLSL(function.returnType);
-    char* args = argsToGLSL(function.args);
-    char* stmts = stmtsToGLSL(function.stmts);
+    char* args = glslJoin(arg, Arg, function.args, "%s, %s");
+    char* stmts = glslJoin(stmt, Stmt, function.stmts, "%s\n%s");
     char* output = strFormat(
         "%s %s(%s) {\n%s\n}",
         returnType,
@@ -231,69 +217,22 @@ char* functionToGLSL(Function function) {
     return output;
 }
 
-char* constantsToGLSL(Constants constants) {
-    char* output = strdup("");
-    for (size_t i = 0; i < constants.array.size; i++) {
-        char* constant = constantToGLSL(arr_get(Constant, constants.array, i));
-        output = strFormat("%s\n%s", output, constant);
-        free(constant);
-    }
-    return output;
-}
-
-char* structsToGLSL(Structs structs) {
-    char* output = strdup("");
-    for (size_t i = 0; i < structs.array.size; i++) {
-        char* struc = structToGLSL(arr_get(Struct, structs.array, i));
-        output = strFormat("%s\n%s", output, struc);
-        free(struc);
-    }
-    return output;
-}
-
-char* uniformsToGLSL(Uniforms uniforms) {
-    char* output = strdup("");
-    for (size_t i = 0; i < uniforms.array.size; i++) {
-        char* uniform = uniformToGLSL(arr_get(Uniform, uniforms.array, i));
-        output = strFormat("%s\n%s", output, uniform);
-        free(uniform);
-    }
-    return output;
-}
-
-char* buffersToGLSL(Buffers buffers) {
-    char* output = strdup("");
-    for (size_t i = 0; i < buffers.array.size; i++) {
-        char* buffer = bufferToGLSL(arr_get(Buffer, buffers.array, i));
-        output = strFormat("%s\n%s", output, buffer);
-        free(buffer);
-    }
-    return output;
-}
-
-char* functionsToGLSL(Functions functions) {
-    char* output = strdup("");
-    for (size_t i = 0; i < functions.array.size; i++) {
-        char* function = functionToGLSL(arr_get(Function, functions.array, i));
-        output = strFormat("%s\n%s", output, function);
-        free(function);
-    }
-    return output;
-}
-
 char* fileToGLSL(File file) {
-    char* constants = constantsToGLSL(file.constants);
-    char* structs = structsToGLSL(file.structs);
-    char* uniforms = uniformsToGLSL(file.uniforms);
-    char* buffers = buffersToGLSL(file.buffers);
-    char* functions = functionsToGLSL(file.functions);
+    char* constants = glslJoin(constant, Constant, file.constants.array, "%s\n\n%s");
+    char* structs = glslJoin(struct, Struct, file.structs.array, "%s\n\n%s");
+    char* uniforms = glslJoin(uniform, Uniform, file.uniforms.array, "%s\n\n%s");
+    char* buffers = glslJoin(buffer, Buffer, file.buffers.array, "%s\n\n%s");
+    char* functions = glslJoin(function, Function, file.functions.array, "%s\n\n%s");
+    char* main = functionToGLSL(file.main);
     char* output = strFormat(
-        "%s\n%s\n%s\n%s\n%s\n%s\n",
-        constants, structs, uniforms, buffers, functions);
+        "%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n",
+        constants, structs, uniforms, buffers, functions, main);
     free(constants);
     free(structs);
     free(uniforms);
     free(buffers);
     free(functions);
+    free(main);
     return output;
 }
+// TODO: indentation

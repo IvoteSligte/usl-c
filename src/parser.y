@@ -16,6 +16,7 @@
 	      (Cur).begin = (Cur).end = YYRHSLOC(Rhs, 0).end;     \
 	    }                                                     \
 	}
+	// NOTE: maybe differentiate between function call(arg1, arg2) and struct construction S(n = 1, m = 2); possible based on param count if struct.fields.size > 0, which is reasonable
 %}
 
 %code requires {

@@ -5,7 +5,6 @@
 void noop(void* elem) { }
 
 void freeIdent(Ident* ident) {
-    printf("FREEING(%s)\n", ident->name);
     free(ident->name);
 }
 
@@ -15,8 +14,8 @@ void freeType(Type* type) {
 }
 
 void freeParam(Param* param) {
-    freeIdent(&param->name);
     freeExpr(param->expr);
+    free(param->expr); // dealloc box
     if (param->named) {
         freeIdent(&param->name);
     }
@@ -30,15 +29,19 @@ void freeFnCall(FnCall* fnCall) {
 void freeBinaryExpr(BinaryExpr* binaryExpr) {
     freeExpr(binaryExpr->left);
     freeExpr(binaryExpr->right);
+    free(binaryExpr->left); // dealloc box
+    free(binaryExpr->right); // dealloc box
 }
 
 void freeMemberExpr(MemberExpr* member) {
     freeExpr(member->expr);
     freeIdent(&member->member);
+    free(member->expr); // dealloc box
 }
 
 void freeNegate(Negate* negate) {
     freeExpr(negate->expr);
+    free(negate->expr); // dealloc box
 }
 
 void freeExpr(Expr* expr) {

@@ -84,7 +84,7 @@ Expr mkNegate(Span span, Expr expr) {
 Type mkNoType() {
     return (Type) {
         .span = NO_SPAN,
-        .name = (Ident) { .name = strdup("") },
+        .name = (Ident) { .name = strdup("<no_type>") },
         .dimensions = (Array) { .size = 0 },
     };
 }
