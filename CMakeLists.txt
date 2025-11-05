@@ -43,6 +43,8 @@ add_executable(main
   src/make_ast.c
   src/check.c
   src/error.c
+  src/format.c
+  src/glsl.c
   ${FLEX_Lexer_OUTPUTS}
   ${BISON_Parser_OUTPUTS}
 )

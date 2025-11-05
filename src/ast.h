@@ -10,8 +10,7 @@ typedef struct {
     uint32_t column;
 } Position;
 
-// NOTE: names are important:
-//     see https://www.gnu.org/software/bison/manual/html_node/User-Defined-Location-Type.html
+// Range of bytes occupied by a token.
 typedef struct {
     Position begin;
     Position end;
