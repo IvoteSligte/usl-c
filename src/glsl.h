@@ -2,19 +2,15 @@
 
 #include "ast.h"
 
-char* positionToGLSL(Position position);
-char* spanToGLSL(Span span);
-char* identToGLSL(Ident ident);
-char* exprKindToGLSL(ExprKind kind);
-char* fnCallToGLSL(FnCall fnCall);
+const char* binaryOpToGLSL(BinaryOp binaryOp);
+
 char* paramToGLSL(Param param);
-char* binaryOpToGLSL(BinaryOp binaryOp);
+char* fnCallToGLSL(FnCall fnCall);
 char* binaryExprToGLSL(BinaryExpr binaryExpr);
 char* memberExprToGLSL(MemberExpr memberExpr);
 char* negateToGLSL(Negate negate);
 char* exprToGLSL(Expr expr);
 char* typeToGLSL(Type type);
-char* stmtKindToGLSL(StmtKind stmtKind);
 char* varDeclToGLSL(VarDecl varDecl);
 char* assignToGLSL(Assign assign);
 char* returnToGLSL(Return returnStmt);

@@ -14,6 +14,7 @@
             yylloc->end.line = yylineno;                                  \
             yylloc->end.column = yytext + yyleng - strrchr(yytext, '\n'); \
         }
+    // TODO: lexing comments
 %}
 
 %option yylineno

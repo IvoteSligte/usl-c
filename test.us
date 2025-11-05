@@ -3,42 +3,49 @@ imports {
 }
 
 constants {
-	con Con = Con(nothing = con);
-	
+	NUM_RAYS U = 16;
 }
 
 structs {
-	Soup {
-		stock Stock;
+	Camera {
+		position F[3];
+		direction F[3];
 	}
 
-	Stock {
-		index I;
-		color F3;
+	Ray {
+		origin F[3];
+		direction F[3];
 	}
 
-	F {
-		evil I;
-		evil U;
-		undef Undefined;
+	Sphere {
+		center F[3];
+		radius F;
 	}
 }
 
 uniforms {
-	x U;
-	y F;
+	camera Camera;
 }
 
 buffers {
-	integers U[100];
+	spheres Sphere[3];
 }
 
 functions {
-	makeStock(color F3) Stock {
-		return Stock(index = 0, color);
+	sphereSDF(sphere Sphere, position F[3]) F {
+		return distance(sphere.center, position) - sphere.radius;
+	}
+
+	rayCast(ray Ray) B {
+		return sphereSDF(Sphere(center = 0.0, radius = 1.0)) <= 0.0;
 	}
 }
 
 main {
-	stock = makeStock(F3(0.0, 1.0, 0.8));
+	ray Ray = Ray(
+		origin = camera.position,
+		direction = camera.direction
+	);
+
+	rayCast(ray);
 }

@@ -1,0 +1,44 @@
+imports {
+	common;
+}
+
+constants {
+	con Con = Con(nothing = con);
+	
+}
+
+structs {
+	Soup {
+		stock Stock;
+	}
+
+	Stock {
+		index I;
+		color F3;
+	}
+
+	F {
+		evil I;
+		evil U;
+		undef Undefined;
+	}
+}
+
+uniforms {
+	x U;
+	y F;
+}
+
+buffers {
+	integers U[100];
+}
+
+functions {
+	makeStock(color F3) Stock {
+		return Stock(index = 0, color);
+	}
+}
+
+main {
+	stock = makeStock(F3(0.0, 1.0, 0.8));
+}

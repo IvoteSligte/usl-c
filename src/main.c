@@ -2,6 +2,7 @@
 #include "ast.h"
 #include "check.h"
 #include "error.h"
+#include "glsl.h"
 #include "lexer.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -78,8 +79,10 @@ int main() {
             err.span.end.column,
             err.msg);
     }
-    if (errors.size > 0)
+    if (errors.size > 0) {
         return 1;
+    }
+    printf("%s\n", fileToGLSL(fileAST));
 
     // TODO: free File (also on fatal error/"Parse failed")
 

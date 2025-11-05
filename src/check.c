@@ -1,5 +1,6 @@
 #include "check.h"
 #include "error.h"
+#include "format.h"
 #include "hashmap.h"
 
 typedef enum {
@@ -688,6 +689,8 @@ void checkFunction(Array* errors, const DefMap* defMap, const Function function)
 // NOTE: idea: for i in 0 to 10
 
 // NOTE: buffers in GLSL always need a block { fields }, but they don't in US
+
+// TODO: check that constant.expr is evaluatable at compile-time
 
 // Returns an array of Errors.
 Array check(File file) {
