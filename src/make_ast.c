@@ -114,7 +114,7 @@ Type mkArrayType(Span span, Ident name, Array dimensions) {
 }
 
 VarDecl mkVarDecl(Span span, Ident name, Type type, Expr expr) {
-    return (VarDecl) { .name = name, .type = type, .expr = expr };
+    return (VarDecl) { .span = span, .name = name, .type = type, .expr = expr };
 }
 
 Stmt mkExprStmt(Span span, Expr expr) {

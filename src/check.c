@@ -590,6 +590,7 @@ void checkVarDecl(Array* errors, const DefMap* defMap, LocalMap* localMap, const
     }
     // TODO: what if the type is not defined? still insert?
     //     (also applicable for function params n struct fields)
+    //     probably insert with ERR_SLTYPE
     scope_map_insert(&localMap->scopeMap, varDecl.name.name, typeToSLType(varDecl.type));
 }
 
