@@ -121,8 +121,12 @@ char* exprToGLSL(Expr expr) {
     case exInt:
         return strFormat("%i", expr.intLit);
     case exFloat:
-        // TODO: make 1.0 print as 1.0 instead of as 1
-        return strFormat("%.9g", expr.floatLit);
+        if (expr.floatLit == (long)expr.floatLit) {
+            return strFormat("%ld.0", (long)expr.floatLit);
+        } else {
+            // strips the trailing .0 by default
+            return strFormat("%.9g", expr.floatLit);
+        }
     case exBool:
         return strdup(expr.boolLit ? "true" : "false");
     case exVar:
