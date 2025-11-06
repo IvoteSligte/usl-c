@@ -144,20 +144,40 @@ char* exprToGLSL(Expr expr) {
 }
 
 char* typeToGLSL(Type type) {
-    char* s = type.name.name;
-    if (strcmp(s, "F") == 0) {
-        s = "float";
-    } else if (strcmp(s, "I") == 0) {
-        s = "int";
-    } else if (strcmp(s, "U") == 0) {
-        s = "uint";
-    } else if (strcmp(s, "B") == 0) {
-        s = "bool";
-    } else if (strcmp(s, NAME_NO_TYPE) == 0) {
-        s = "void";
+    if (strlen(type.name.name) == 1) {
+        bool isVector = false;
+        int32_t dim;
+        if (type.dimensions.size == 1) {
+            dim = arr_get(int32_t, type.dimensions, 0);
+            isVector = dim >= 2 && dim <= 4;
+        }
+        switch (type.name.name[0]) {
+        case 'F':
+            if (isVector)
+                return strFormat("vec%i", dim);
+            else
+                return strdup("float");
+        case 'I':
+            if (isVector)
+                return strFormat("ivec%i", dim);
+            else
+                return strdup("int");
+        case 'U':
+            if (isVector)
+                return strFormat("uvec%i", dim);
+            else
+                return strdup("uint");
+        case 'B':
+            if (isVector)
+                return strFormat("bvec%i", dim);
+            else
+                return strdup("bool");
+        }
     }
-    s = strdup(s);
-
+    if (strcmp(type.name.name, NAME_NO_TYPE) == 0) {
+        return strdup("void");
+    }
+    char* s = strdup(type.name.name);
     for (size_t i = 0; i < type.dimensions.size; i++) {
         char* newS = strFormat("%s[%i]", s, arr_get(int32_t, type.dimensions, i));
         free(s);
