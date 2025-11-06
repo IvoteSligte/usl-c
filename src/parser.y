@@ -38,7 +38,6 @@
 %parse-param { File* output }
 %locations
 %define api.location.type { Span }
-// FIXME: integrate Span with span combination macro (or alternative), %initial-action?
 
 %union {
 	char* str;
