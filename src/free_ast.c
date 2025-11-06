@@ -48,6 +48,7 @@ void freeExpr(Expr* expr) {
     switch (expr->kind) {
     case exInt:
     case exFloat:
+    case exBool:
         return;
     case exVar:
         return freeIdent(&expr->varName);
