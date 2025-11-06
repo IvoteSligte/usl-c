@@ -190,7 +190,7 @@ char* varDeclToGLSL(VarDecl varDecl) {
     // TODO: array [] of type after name
     char* type = typeToGLSL(varDecl.type);
     char* expr = exprToGLSL(varDecl.expr);
-    char* output = strFormat("%s %s = %s;", type, varDecl.name.name, expr);
+    char* output = strFormat("%s %s = %s", type, varDecl.name.name, expr);
     free(type);
     free(expr);
     return output;
@@ -198,24 +198,28 @@ char* varDeclToGLSL(VarDecl varDecl) {
 
 char* assignToGLSL(Assign assign) {
     char* expr = exprToGLSL(assign.expr);
-    char* output = strFormat("%s = %s;", assign.name.name, expr);
+    char* output = strFormat("%s = %s", assign.name.name, expr);
     free(expr);
     return output;
 }
 
 char* returnToGLSL(Return returnStmt) {
     char* expr = exprToGLSL(returnStmt.expr);
-    char* output = strFormat("return %s;", expr);
+    char* output = strFormat("return %s", expr);
     free(expr);
     return output;
+}
+
+char* stmtsToGLSL(Array stmts) {
+    return glslJoin(stmt, Stmt, stmts, "%s;\n%s");
 }
 
 char* forLoopToGLSL(ForLoop forLoop) {
     char* decl = varDeclToGLSL(forLoop.decl);
     char* cond = exprToGLSL(forLoop.cond);
     char* step = assignToGLSL(forLoop.step);
-    char* stmts = indent(glslJoin(stmt, Stmt, forLoop.stmts, "%s\n%s"));
-    char* output = strFormat("for (%s; %s; %s) {\n%s\n}", decl, cond, step, stmts);
+    char* stmts = indent(stmtsToGLSL(forLoop.stmts));
+    char* output = strFormat("for (%s; %s; %s) {\n%s;\n}", decl, cond, step, stmts);
     free(decl);
     free(cond);
     free(step);
@@ -260,7 +264,7 @@ char* uniformToGLSL(Uniform uniform) {
 
 char* bufferToGLSL(Buffer buffer) {
     char* type = typeToGLSL(buffer.type);
-    char* output = strFormat("buffer %sBuffer {\n\t%s %s\n};", buffer.name.name, type, buffer.name.name);
+    char* output = strFormat("buffer %sBuffer {\n\t%s %s;\n};", buffer.name.name, type, buffer.name.name);
     free(type);
     return output;
 }
@@ -289,9 +293,9 @@ char* argToGLSL(Arg arg) {
 char* functionToGLSL(Function function) {
     char* returnType = typeToGLSL(function.returnType);
     char* args = glslJoin(arg, Arg, function.args, "%s, %s");
-    char* stmts = indent(glslJoin(stmt, Stmt, function.stmts, "%s\n%s"));
+    char* stmts = indent(stmtsToGLSL(function.stmts));
     char* output = strFormat(
-        "%s %s(%s) {\n%s\n}",
+        "%s %s(%s) {\n%s;\n}",
         returnType,
         function.name.name,
         args,
@@ -308,7 +312,7 @@ char* fileToGLSL(File file) {
     char* uniforms = glslJoin(uniform, Uniform, file.uniforms.array, "%s\n\n%s");
     char* buffers = glslJoin(buffer, Buffer, file.buffers.array, "%s\n\n%s");
     char* functions = glslJoin(function, Function, file.functions.array, "%s\n\n%s");
-    char* main = functionToGLSL(file.main);
+    char* main = functionToGLSL(file.main); // FIXME: weird char at end of main
     char* output = strFormat(
         "%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n",
         constants, structs, uniforms, buffers, functions, main);

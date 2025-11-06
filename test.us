@@ -3,6 +3,7 @@ imports {
 
 constants {
 	NUM_RAYS U = 16;
+	RAY_STEPS U = 100;
 }
 
 structs {
@@ -38,6 +39,11 @@ functions {
 	// casts a ray, returning true on hit
 	rayCast(ray Ray) B {
 		position F[3] = ray.origin;
+		i I = 70; // shadowing test
+
+		for (i U = 0; i < 5; i = i + 1) {
+			position = position + ray.direction;
+		}
 		return true;
 	}
 }

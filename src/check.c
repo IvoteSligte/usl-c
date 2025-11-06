@@ -130,8 +130,28 @@ bool isTypeArray(SLType type) {
     return type.dimensions.size > 0;
 }
 
-HASHMAP_DECLARE_STRING(LocalMap, local_map, SLType);
-HASHMAP_DEFINE_STRING(LocalMap, local_map, SLType);
+HASHMAP_DECLARE_STRING(ScopeMap, scope_map, SLType);
+HASHMAP_DEFINE_STRING(ScopeMap, scope_map, SLType);
+
+typedef struct LocalMap {
+    // Map of the surrounding scope, may be NULL.
+    struct LocalMap* parent;
+    // Map of locals *only* declared in the current scope.
+    ScopeMap scopeMap;
+} LocalMap;
+
+bool local_map_get(const LocalMap* restrict map, const char* key, SLType* restrict out)
+    __attribute__((nonnull(1)));
+
+bool local_map_get(const LocalMap* restrict map, const char* key, SLType* restrict out) {
+    do {
+        if (scope_map_get(&map->scopeMap, key, out)) {
+            return true;
+        }
+        map = map->parent;
+    } while (map != NULL);
+    return false;
+}
 
 // Checks for an existing definition of name NAME.name and reports an error if found.
 // Returns false on error.
@@ -559,7 +579,8 @@ SLType checkExpr(Array* errors, const DefMap* defMap, const LocalMap* localMap, 
 void checkVarDecl(Array* errors, const DefMap* defMap, LocalMap* localMap, const VarDecl varDecl) {
     checkUndefinedType(errors, defMap, varDecl.type);
 
-    if (local_map_has(localMap, varDecl.name.name)) {
+    if (scope_map_has(&localMap->scopeMap, varDecl.name.name)) {
+        // FIXME: varDecl.span is zeroed?
         Error error = mkError(
             varDecl.span,
             "Local redefinition: variable '%s' is already defined.",
@@ -569,7 +590,7 @@ void checkVarDecl(Array* errors, const DefMap* defMap, LocalMap* localMap, const
     }
     // TODO: what if the type is not defined? still insert?
     //     (also applicable for function params n struct fields)
-    local_map_insert(localMap, varDecl.name.name, typeToSLType(varDecl.type));
+    scope_map_insert(&localMap->scopeMap, varDecl.name.name, typeToSLType(varDecl.type));
 }
 
 void checkAssign(Array* errors, const DefMap* defMap, LocalMap* localMap, const Assign assign) {
@@ -600,14 +621,14 @@ void checkReturn(Array* errors, const DefMap* defMap, const LocalMap* localMap, 
 void checkStmt(Array* errors, const DefMap* defMap, LocalMap* localMap, const SLType returnType, const Stmt stmt);
 
 void checkForLoop(Array* errors, const DefMap* defMap, LocalMap* localMap, const SLType returnType, const ForLoop forLoop) {
-    // TODO: push scope
-    abort();
+    // create a temporary scope
+    LocalMap loopLocalMap = (LocalMap) { .parent = localMap, .scopeMap = { 0 } };
 
-    checkVarDecl(errors, defMap, localMap, forLoop.decl);
-    SLType condType = checkExpr(errors, defMap, localMap, forLoop.cond);
-    checkAssign(errors, defMap, localMap, forLoop.step);
+    checkVarDecl(errors, defMap, &loopLocalMap, forLoop.decl);
+    SLType condType = checkExpr(errors, defMap, &loopLocalMap, forLoop.cond);
+    checkAssign(errors, defMap, &loopLocalMap, forLoop.step);
     for (size_t i = 0; i < forLoop.stmts.size; i++) {
-        checkStmt(errors, defMap, localMap, returnType, arr_get(Stmt, forLoop.stmts, i));
+        checkStmt(errors, defMap, &loopLocalMap, returnType, arr_get(Stmt, forLoop.stmts, i));
     }
 }
 
@@ -628,13 +649,13 @@ void checkStmt(Array* errors, const DefMap* defMap, LocalMap* localMap, const SL
 }
 
 void checkFunction(Array* errors, const DefMap* defMap, const Function function) {
-    LocalMap localMap = { 0 };
+    ScopeMap scopeMap = { 0 };
 
     for (size_t i = 0; i < function.args.size; i++) {
         Arg arg = arr_get(Arg, function.args, i);
         checkUndefinedType(errors, defMap, arg.type);
 
-        if (local_map_has(&localMap, arg.name.name)) {
+        if (scope_map_has(&scopeMap, arg.name.name)) {
             Error error = mkError(
                 arg.span,
                 "Duplicate argument: '%s' was already declared.",
@@ -642,10 +663,12 @@ void checkFunction(Array* errors, const DefMap* defMap, const Function function)
             arr_push(errors, error);
             continue;
         }
-        local_map_insert(&localMap, arg.name.name, typeToSLType(arg.type));
+        scope_map_insert(&scopeMap, arg.name.name, typeToSLType(arg.type));
     }
     checkUndefinedType(errors, defMap, function.returnType);
     // NOTE: early exit if there are arg / returnType errors?
+
+    LocalMap localMap = { .parent = NULL, .scopeMap = scopeMap };
 
     for (size_t i = 0; i < function.stmts.size; i++) {
         Stmt stmt = arr_get(Stmt, function.stmts, i);
