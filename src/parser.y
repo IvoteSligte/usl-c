@@ -297,7 +297,7 @@ function_arg:
 stmts:
 	  %empty     { $$ = arr_empty; /* explicitly set to prevent memory corruption */ }
 	| stmts stmt { $$ = arr_add($1, $2); }
-	| error      { yyerrok; /* FIXME: memory corruption on error followed by stmt */ }
+	| error ';'  { yyerrok; /* FIXME: memory corruption on error followed by stmt */ }
 	;
 
 stmt:

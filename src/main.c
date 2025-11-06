@@ -44,22 +44,27 @@ long fileSize(FILE* fptr) {
     return size;
 }
 
-int main() {
+int main(int argc, const char* argv[]) {
+    if (argc == 1 || argc > 2) {
+        printf("Usage: %s <file>\n", argv[0]);
+        return 1;
+    }
+    const char* filename = argv[1];
+
+    FILE* fptr = fopen(filename, "r");
+    if (fptr == NULL) {
+        fprintf(stderr, "Failed to open file '%s'.\n", filename);
+        return 1;
+    }
+    // init scanner
     yyscan_t scanner;
     if (yylex_init(&scanner) != 0) {
         fprintf(stderr, "Failed to init lexer.\n");
         return 1;
     }
-    ScannerExtra extra = {
-        .invalidChar = '\0',
-    };
+    ScannerExtra extra = { .invalidChar = '\0' };
     yylex_init_extra(extra, &scanner);
-    FILE* fptr = fopen("test.us", "r");
 
-    if (fptr == NULL) {
-        fprintf(stderr, "Failed to open file.\n");
-        return 1;
-    }
     File fileAST;
     yyset_in(fptr, scanner);
     if (yyparse(scanner, &fileAST) == 0) {
