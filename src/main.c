@@ -65,6 +65,7 @@ int main(int argc, const char* argv[]) {
     yyset_in(fptr, scanner);
     bool success = yyparse(scanner, &fileAST) == 0;
     yylex_destroy(scanner);
+    fclose(fptr);
 
     if (success) {
         printf("Parse succeeded.\n");
