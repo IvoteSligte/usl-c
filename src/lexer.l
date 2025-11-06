@@ -5,6 +5,7 @@
     #include <stdio.h>
     #include <string.h>
     #include <stdlib.h>
+    #include <stdbool.h>
 
     #define YY_USER_ACTION                                                 \
         yylloc->begin = yylloc->end;                                       \
@@ -60,6 +61,15 @@ IDENT      [a-zA-Z][a-zA-Z0-9_]*
             // TODO: handle error
             if (yylval_param->sint == 0) { printf("ERROR(0-valued int).\n"); }
             return INT;
+          }
+
+"true"    {
+            yylval_param->boolean = true;
+            return BOOL;
+          }
+"false"   {
+            yylval_param->boolean = false;
+            return BOOL;
           }
 
 {SYMBOL} {

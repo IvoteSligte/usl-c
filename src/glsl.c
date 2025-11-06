@@ -123,6 +123,8 @@ char* exprToGLSL(Expr expr) {
     case exFloat:
         // TODO: make 1.0 print as 1.0 instead of as 1
         return strFormat("%.9g", expr.floatLit);
+    case exBool:
+        return strdup(expr.boolLit ? "true" : "false");
     case exVar:
         return strdup(expr.varName.name);
     case exFnCall:
@@ -268,4 +270,3 @@ char* fileToGLSL(File file) {
     free(main);
     return output;
 }
-// TODO: indentation

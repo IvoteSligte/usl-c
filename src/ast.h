@@ -37,6 +37,7 @@ typedef struct {
 typedef enum {
     exInt,
     exFloat,
+    exBool,
     exVar,
     exFnCall,
     exBinary,
@@ -99,6 +100,7 @@ typedef struct Expr {
     union {
         int32_t intLit;
         float floatLit;
+        bool boolLit;
         Ident varName;
         FnCall fnCall;
         BinaryExpr binary;

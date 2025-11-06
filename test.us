@@ -35,9 +35,9 @@ functions {
 		return 1.0;
 	}
 
-	rayCast(ray Ray) I {
+	rayCast(ray Ray) B {
 		position F[3] = ray.origin;
-		return 1;
+		return true;
 	}
 }
 

@@ -8,6 +8,8 @@ Expr mkIntExpr(Span span, int32_t value);
 
 Expr mkFloatExpr(Span span, float value);
 
+Expr mkBoolExpr(Span span, bool value);
+
 Expr mkVarExpr(Span span, Ident name);
 
 Expr mkFnCall(Span span, Ident name, Array params);

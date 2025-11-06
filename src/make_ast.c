@@ -24,6 +24,14 @@ Expr mkFloatExpr(Span span, float value) {
     };
 }
 
+Expr mkBoolExpr(Span span, bool value) {
+    return (Expr) {
+        .span = span,
+        .kind = exBool,
+        .boolLit = value,
+    };
+}
+
 Expr mkVarExpr(Span span, Ident name) {
     return (Expr) {
         .span = span,

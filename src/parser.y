@@ -43,6 +43,7 @@
 %union {
 	char* str;
 	int32_t sint;
+	bool boolean;
 	float flt;
 	Ident ident;
 	Type type;
@@ -103,14 +104,16 @@
 %right UMINUS
 %left DOT
 
-%token FLOAT
 %token INT
+%token FLOAT
+%token BOOL
 %token IDENT
 
 %token ERROR
 
 %type<sint> INT
 %type<flt> FLOAT
+%type<boolean> BOOL
 %type<str> IDENT
 
 %type<ident> ident
@@ -299,8 +302,9 @@ stmt:
 	;
 
 expr:
-	  INT { $$ = mkIntExpr(@$, $1); }
+	  INT   { $$ = mkIntExpr(@$, $1); }
 	| FLOAT { $$ = mkFloatExpr(@$, $1); }
+	| BOOL  { $$ = mkBoolExpr(@$, $1); }
 	| ident { $$ = mkVarExpr(@$, $1); }
 	| '(' expr ')' { $$ = $2; }
 	| ident '(' opt_function_params ')' { $$ = mkFnCall(@$, $1, $3); }

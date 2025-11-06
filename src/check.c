@@ -544,6 +544,8 @@ SLType checkExpr(Array* errors, const DefMap* defMap, const LocalMap* localMap, 
         return mkSLType("I");
     case exFloat:
         return mkSLType("F");
+    case exBool:
+        return mkSLType("B");
     case exVar:
         return checkVar(errors, defMap, localMap, expr.varName);
     case exFnCall:
