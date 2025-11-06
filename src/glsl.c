@@ -144,8 +144,19 @@ char* exprToGLSL(Expr expr) {
 }
 
 char* typeToGLSL(Type type) {
-    // TODO: primitive types and <no_type> -> void
-    char* s = strdup(type.name.name);
+    char* s = type.name.name;
+    if (strcmp(s, "F") == 0) {
+        s = "float";
+    } else if (strcmp(s, "I") == 0) {
+        s = "int";
+    } else if (strcmp(s, "U") == 0) {
+        s = "uint";
+    } else if (strcmp(s, "B") == 0) {
+        s = "bool";
+    } else if (strcmp(s, NAME_NO_TYPE) == 0) {
+        s = "void";
+    }
+    s = strdup(s);
 
     for (size_t i = 0; i < type.dimensions.size; i++) {
         char* newS = strFormat("%s[%i]", s, arr_get(int32_t, type.dimensions, i));

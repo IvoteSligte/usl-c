@@ -110,6 +110,8 @@ typedef struct Expr {
     ExprKind kind;
 } Expr;
 
+#define NAME_NO_TYPE "<no_type>"
+
 typedef struct Type {
     Span span;
     Ident name;
