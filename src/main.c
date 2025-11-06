@@ -65,8 +65,9 @@ int main() {
     if (yyparse(scanner, &fileAST) == 0) {
         printf("Parse succeeded.\n");
     } else {
-        // TODO: free stuff? not sure how that works if fileAST isn't fully built
         printf("Parse failed.\n");
+        // TODO: free memory? not sure how that works if fileAST isn't fully built
+        return 1;
     }
     yylex_destroy(scanner);
 

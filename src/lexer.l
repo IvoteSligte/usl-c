@@ -25,33 +25,44 @@
 
 %option extra-type="ScannerExtra"
 
-%%
-[ \n\t]   ;
+DIGIT      [0-9]
+ZERO_INT   [0]+
+INT        {DIGIT}+
+ZERO_FLOAT [0]+\.[0]+
+FLOAT      {DIGIT}+\.{DIGIT}+
+WHITESPACE [ \n\t\r]
+SYMBOL     [()[\]{};,=]
+IDENT      [a-zA-Z][a-zA-Z0-9_]*
 
-[0]+\.[0]+ {
+%%
+{WHITESPACE} ;
+
+{ZERO_FLOAT} {
             // TODO: boolean literals
             yylval_param->flt = 0.0;
             return FLOAT;
           }
 
-[0-9]+\.[0-9]+ {
+{FLOAT}   {
             yylval_param->flt = atof(yytext);
+            // TODO: handle error
             if (yylval_param->flt == 0.0) { printf("ERROR(0.0-valued float).\n"); }
             return FLOAT;
           }
 
-[0]+      {
+{ZERO_INT}  {
             yylval_param->sint = 0;
             return INT;
           }
 
-[0-9]+    {
+{INT}     {
             yylval_param->sint = atoi(yytext);
+            // TODO: handle error
             if (yylval_param->sint == 0) { printf("ERROR(0-valued int).\n"); }
             return INT;
           }
 
-[\(\)\[\]\{\}\;,=] {
+{SYMBOL} {
             return yytext[0];
           }
 
@@ -77,7 +88,7 @@
 ">"          { return GT; }
 "."          { return DOT; }
 
-[a-zA-Z][a-zA-Z0-9_]* {
+{IDENT} {
             yylval_param->str = strdup(yytext);
             return IDENT;
           }
