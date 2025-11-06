@@ -429,10 +429,10 @@ SLType checkFnCall(Array* errors, const DefMap* defMap, const LocalMap* localMap
         }
         case dStruct: {
             // can be ERR_SLTYPE
-            SLType returnType = typeToSLType(defMap, def.function.returnType);
+            SLType structType = mkSLType(def.struc.name.name);
             size_t argCount = def.struc.fields.size;
             if (!checkParameterCount(errors, fnCall.span, argCount, fnCall.params.size)) {
-                return returnType;
+                return structType;
             }
             bool usedFields[argCount];
             for (size_t i = 0; i < argCount; i++) {
@@ -469,13 +469,13 @@ SLType checkFnCall(Array* errors, const DefMap* defMap, const LocalMap* localMap
                 }
                 usedFields[argIndex] = true;
 
-                Arg arg = arr_get(Arg, def.function.args, argIndex);
-                SLType argType = typeToSLType(defMap, arg.type);
-                if (!isErrType(argType)) {
-                    checkTypeEquals(errors, "Field", param.expr->span, argType, type);
+                Field field = arr_get(Field, def.struc.fields, argIndex);
+                SLType fieldType = typeToSLType(defMap, field.type);
+                if (!isErrType(fieldType)) {
+                    checkTypeEquals(errors, "Field", param.expr->span, fieldType, type);
                 }
             }
-            return returnType;
+            return structType;
         }
         case dFunction: {
             SLType returnType = typeToSLType(defMap, def.function.returnType);
