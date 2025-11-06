@@ -90,6 +90,7 @@ int main(int argc, const char* argv[]) {
             err.span.end.column,
             err.msg);
     }
+    arr_free(Error, errors, freeError);
     if (errors.size > 0) {
         goto error;
     }

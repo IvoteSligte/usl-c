@@ -19,3 +19,7 @@ Error mkWarn(Span span, const char* restrict format, ...) {
     va_end(argp);
     return (Error) { .span = span, .severity = WARN, .msg = msg };
 }
+
+void freeError(Error* error) {
+    free(error->msg);
+}

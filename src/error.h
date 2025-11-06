@@ -18,3 +18,6 @@ Error mkError(Span span, const char* __restrict format, ...);
 
 // Makes an Error with severity WARN
 Error mkWarn(Span span, const char* __restrict format, ...);
+
+// Frees the memory owned by this Error.
+void freeError(Error* error);
