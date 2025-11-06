@@ -35,6 +35,7 @@ functions {
 		return 1.0;
 	}
 
+	// casts a ray, returning true on hit
 	rayCast(ray Ray) B {
 		position F[3] = ray.origin;
 		return true;

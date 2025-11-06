@@ -31,11 +31,14 @@ ZERO_INT   [0]+
 INT        {DIGIT}+
 ZERO_FLOAT [0]+\.[0]+
 FLOAT      {DIGIT}+\.{DIGIT}+
+COMMENT    "//".*\n
 WHITESPACE [ \n\t\r]
 SYMBOL     [()[\]{};,=]
 IDENT      [a-zA-Z][a-zA-Z0-9_]*
 
 %%
+{COMMENT}  ;
+
 {WHITESPACE} ;
 
 {ZERO_FLOAT} {
