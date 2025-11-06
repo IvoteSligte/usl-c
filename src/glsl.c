@@ -1,6 +1,7 @@
 #include "array.h"
 #include "format.h"
 #include "glsl.h"
+#include "string.h"
 
 // TODO: type coersion (separate pass?)
 
@@ -22,6 +23,37 @@
     }                                                            \
     output;                                                      \
 })
+
+// Counts the number of occurrences of a char in a string.
+size_t strCount(const char* str, char c) {
+    size_t count = 0;
+    for (; str[0] != '\0'; str++) {
+        count += str[0] == c;
+    }
+    return count;
+}
+
+// Takes an owned string and indents every line.
+// The original string is freed.
+char* indent(char* lines) {
+    // length of string + (tab count = number of lines) + '\0'
+    char* output = malloc(strlen(lines) + (1 + strCount(lines, '\n')) + 1);
+    size_t index = 0;
+
+    char* dst = output;
+    if (*lines != '\0') {
+        *(dst++) = '\t';
+    }
+    for (const char* src = lines; *src != '\0'; src++) {
+        *(dst++) = *src;
+        if (*src == '\n') {
+            *(dst++) = '\t';
+        }
+    }
+    *dst = '\0';
+    free(lines);
+    return output;
+}
 
 const char* binaryOpToGLSL(BinaryOp binaryOp) {
     switch (binaryOp) {
@@ -89,7 +121,8 @@ char* exprToGLSL(Expr expr) {
     case exInt:
         return strFormat("%i", expr.intLit);
     case exFloat:
-        return strFormat("%f", expr.floatLit);
+        // TODO: make 1.0 print as 1.0 instead of as 1
+        return strFormat("%.9g", expr.floatLit);
     case exVar:
         return strdup(expr.varName.name);
     case exFnCall:
@@ -175,7 +208,7 @@ char* uniformToGLSL(Uniform uniform) {
 
 char* bufferToGLSL(Buffer buffer) {
     char* type = typeToGLSL(buffer.type);
-    char* output = strFormat("buffer %sBuffer {\n%s %s\n};", buffer.name.name, type, buffer.name.name);
+    char* output = strFormat("buffer %sBuffer {\n\t%s %s\n};", buffer.name.name, type, buffer.name.name);
     free(type);
     return output;
 }
@@ -188,7 +221,7 @@ char* fieldToGLSL(Field field) {
 }
 
 char* structToGLSL(Struct struc) {
-    char* fields = glslJoin(field, Field, struc.fields, "%s\n%s");
+    char* fields = indent(glslJoin(field, Field, struc.fields, "%s\n%s"));
     char* output = strFormat("struct %s {\n%s\n}", struc.name.name, fields);
     free(fields);
     return output;
@@ -204,7 +237,7 @@ char* argToGLSL(Arg arg) {
 char* functionToGLSL(Function function) {
     char* returnType = typeToGLSL(function.returnType);
     char* args = glslJoin(arg, Arg, function.args, "%s, %s");
-    char* stmts = glslJoin(stmt, Stmt, function.stmts, "%s\n%s");
+    char* stmts = indent(glslJoin(stmt, Stmt, function.stmts, "%s\n%s"));
     char* output = strFormat(
         "%s %s(%s) {\n%s\n}",
         returnType,

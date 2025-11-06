@@ -65,6 +65,7 @@ int main() {
     if (yyparse(scanner, &fileAST) == 0) {
         printf("Parse succeeded.\n");
     } else {
+        // TODO: free stuff? not sure how that works if fileAST isn't fully built
         printf("Parse failed.\n");
     }
     yylex_destroy(scanner);
@@ -83,6 +84,7 @@ int main() {
     if (errors.size > 0) {
         goto error;
     }
+    // TODO: pass that orders struct constructor args properly (or just do it in glsl.h)
     printf("%s\n", fileToGLSL(fileAST));
     freeFile(fileAST);
     return 0;
