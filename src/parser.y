@@ -171,6 +171,7 @@ ident:
 type:
 	  ident { $$ = mkType(@$, $1); }
 	| type '[' INT ']' {
+			// TODO: allow arbitrary (constant) expressions as array dims
 			int32_t dim = $3; // checks type
 			$$ = mkArrayType(@$, $1.name, arr_add($1.dimensions, dim));
 		}
