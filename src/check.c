@@ -153,6 +153,13 @@ bool local_map_get(const LocalMap* restrict map, const char* key, SLType* restri
     return false;
 }
 
+void local_map_free(LocalMap* map) {
+    while (map != NULL) {
+        scope_map_free(&map->scopeMap);
+        map = map->parent;
+    }
+}
+
 // Checks for an existing definition of name NAME.name and reports an error if found.
 // Returns false on error.
 bool checkDuplicateDefinition(Array* errors, DefMap* defMap, Ident name) {
@@ -630,6 +637,7 @@ void checkForLoop(Array* errors, const DefMap* defMap, LocalMap* localMap, const
     for (size_t i = 0; i < forLoop.stmts.size; i++) {
         checkStmt(errors, defMap, &loopLocalMap, returnType, arr_get(Stmt, forLoop.stmts, i));
     }
+    scope_map_free(&loopLocalMap.scopeMap);
 }
 
 void checkStmt(Array* errors, const DefMap* defMap, LocalMap* localMap, const SLType returnType, const Stmt stmt) {
@@ -676,6 +684,7 @@ void checkFunction(Array* errors, const DefMap* defMap, const Function function)
     }
     // TODO: check if function always returns (= last stmt always returns?)
     // TODO: check for dead code after statement that always returns (checkStmt -> bool ?)
+    local_map_free(&localMap);
 }
 
 // NOTE: maybe arrays should have a virtual .size field?
