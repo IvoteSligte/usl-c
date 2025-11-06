@@ -93,11 +93,16 @@ SLType mkSLType(const char* name) {
     return (SLType) { .name = name, .dimensions = arr_empty };
 }
 
-SLType typeToSLType(Type type) {
-    return (SLType) {
-        .name = type.name.name,
-        .dimensions = type.dimensions,
-    };
+SLType typeToSLType(const DefMap* defMap, Type type) {
+    // NOTE: does not check if the definition is actually a type like checkUndefinedType
+    if (def_map_has(defMap, type.name.name)) {
+        return (SLType) {
+            .name = type.name.name,
+            .dimensions = type.dimensions,
+        };
+    } else {
+        return ERR_SLTYPE;
+    }
 }
 
 bool isErrType(SLType type) {
@@ -366,9 +371,9 @@ SLType checkVar(Array* errors, const DefMap* defMap, const LocalMap* localMap, c
     if (def_map_get(defMap, varName.name, &def)) {
         switch (def.kind) {
         case dUniform:
-            return typeToSLType(def.uniform.type);
+            return typeToSLType(defMap, def.uniform.type);
         case dBuffer:
-            return typeToSLType(def.buffer.type);
+            return typeToSLType(defMap, def.buffer.type);
         case dImport:
         case dConstant:
         case dStruct:
@@ -423,7 +428,8 @@ SLType checkFnCall(Array* errors, const DefMap* defMap, const LocalMap* localMap
             return type;
         }
         case dStruct: {
-            SLType returnType = typeToSLType(def.function.returnType);
+            // can be ERR_SLTYPE
+            SLType returnType = typeToSLType(defMap, def.function.returnType);
             size_t argCount = def.struc.fields.size;
             if (!checkParameterCount(errors, fnCall.span, argCount, fnCall.params.size)) {
                 return returnType;
@@ -464,13 +470,15 @@ SLType checkFnCall(Array* errors, const DefMap* defMap, const LocalMap* localMap
                 usedFields[argIndex] = true;
 
                 Arg arg = arr_get(Arg, def.function.args, argIndex);
-                SLType argType = typeToSLType(arg.type);
-                checkTypeEquals(errors, "Field", param.expr->span, argType, type);
+                SLType argType = typeToSLType(defMap, arg.type);
+                if (!isErrType(argType)) {
+                    checkTypeEquals(errors, "Field", param.expr->span, argType, type);
+                }
             }
             return returnType;
         }
         case dFunction: {
-            SLType returnType = typeToSLType(def.function.returnType);
+            SLType returnType = typeToSLType(defMap, def.function.returnType);
             if (!checkParameterCount(errors, fnCall.span, def.function.args.size, fnCall.params.size)) {
                 return returnType;
             }
@@ -488,8 +496,10 @@ SLType checkFnCall(Array* errors, const DefMap* defMap, const LocalMap* localMap
                     break;
                 }
                 Arg arg = arr_get(Arg, def.function.args, i);
-                SLType argType = typeToSLType(arg.type);
-                checkTypeEquals(errors, "Parameter", param.expr->span, argType, type);
+                SLType argType = typeToSLType(defMap, arg.type);
+                if (!isErrType(argType)) {
+                    checkTypeEquals(errors, "Parameter", param.expr->span, argType, type);
+                }
             }
             return returnType;
         }
@@ -530,6 +540,7 @@ SLType checkMember(Array* errors, const DefMap* defMap, const LocalMap* localMap
     }
     // NOTE: since type is not an array, we can use type.name directly
     Def def;
+    printf("%s\n", type.name);
     // would have already gotten a type error in the checkExpr otherwise
     assert(def_map_get(defMap, type.name, &def));
 
@@ -541,7 +552,7 @@ SLType checkMember(Array* errors, const DefMap* defMap, const LocalMap* localMap
     for (size_t i = 0; i < def.struc.fields.size; i++) {
         Field field = arr_get(Field, def.struc.fields, i);
         if (strcmp(field.name.name, member.member.name) == 0) {
-            return typeToSLType(field.type);
+            return typeToSLType(defMap, field.type);
         }
     }
     // field not found
@@ -594,10 +605,7 @@ void checkVarDecl(Array* errors, const DefMap* defMap, LocalMap* localMap, const
         arr_push(errors, error);
         return;
     }
-    // TODO: what if the type is not defined? still insert?
-    //     (also applicable for function params n struct fields)
-    //     probably insert with ERR_SLTYPE
-    scope_map_insert(&localMap->scopeMap, varDecl.name.name, typeToSLType(varDecl.type));
+    scope_map_insert(&localMap->scopeMap, varDecl.name.name, typeToSLType(defMap, varDecl.type));
 }
 
 void checkAssign(Array* errors, const DefMap* defMap, LocalMap* localMap, const Assign assign) {
@@ -671,16 +679,17 @@ void checkFunction(Array* errors, const DefMap* defMap, const Function function)
             arr_push(errors, error);
             continue;
         }
-        scope_map_insert(&scopeMap, arg.name.name, typeToSLType(arg.type));
+        scope_map_insert(&scopeMap, arg.name.name, typeToSLType(defMap, arg.type));
     }
     checkUndefinedType(errors, defMap, function.returnType);
     // NOTE: early exit if there are arg / returnType errors?
 
     LocalMap localMap = { .parent = NULL, .scopeMap = scopeMap };
+    SLType returnType = typeToSLType(defMap, function.returnType);
 
     for (size_t i = 0; i < function.stmts.size; i++) {
         Stmt stmt = arr_get(Stmt, function.stmts, i);
-        checkStmt(errors, defMap, &localMap, typeToSLType(function.returnType), stmt);
+        checkStmt(errors, defMap, &localMap, returnType, stmt);
     }
     // TODO: check if function always returns (= last stmt always returns?)
     // TODO: check for dead code after statement that always returns (checkStmt -> bool ?)

@@ -202,6 +202,7 @@ typedef struct {
     Array fields;
 } Struct;
 
+// FIXME: names of Arg and Param should be swapped
 typedef struct {
     Span span;
     Ident name;
