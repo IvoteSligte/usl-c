@@ -49,6 +49,8 @@
 	Type type;
 	File file;
 	Array array;
+	VarDecl varDecl;
+	Assign assign;
 	Expr expr;
 	Stmt stmt;
 	Arg arg;
@@ -77,6 +79,7 @@
 %token MAIN
 
 %token RETURN
+%token FOR
 
 %token PLUS
 %token MINUS
@@ -128,6 +131,8 @@
              stmts
              opt_function_params function_params
 
+%type<varDecl> var_decl
+%type<assign> assign
 %type<expr> expr binary_expr
 %type<stmt> stmt
 %type<param> function_param
@@ -182,7 +187,7 @@ imports:
 	;
 
 import_decls:
-	  %empty { $$ = (Array) { .size = 0, .data = NULL }; }
+	  %empty { $$ = arr_empty; }
 	| import_decls import_decl {
 		$$ = arr_add($1, $2);
 		}
@@ -197,7 +202,7 @@ constants:
 	;
 
 constant_decls:
-	  %empty { $$ = (Array) {}; }
+	  %empty { $$ = arr_empty; }
 	| constant_decls constant_decl {
 			arr_add($1, $2);
 		}
@@ -212,7 +217,7 @@ structs:
 	;
 
 struct_decls:
-	  %empty { $$ = (Array) {}; }
+	  %empty { $$ = arr_empty; }
 	| struct_decls struct_decl { $$ = arr_add($1, $2); }
 	;
 
@@ -221,7 +226,7 @@ struct_decl:
 	;
 
 field_decls:
-	  %empty { $$ = (Array) {}; }
+	  %empty { $$ = arr_empty; }
 	| field_decls field_decl { $$ = arr_add($1, $2); }
 	;
 
@@ -234,7 +239,7 @@ uniforms:
 	;
 
 uniform_decls:
-	  %empty { $$ = (Array) {}; }
+	  %empty { $$ = arr_empty; }
 	| uniform_decls uniform_decl { $$ = arr_add($1, $2); }
 	;
 
@@ -247,7 +252,7 @@ buffers:
 	;
 
 buffer_decls:
-	  %empty { $$ = (Array) {}; }
+	  %empty { $$ = arr_empty; }
 	| buffer_decls buffer_decl { $$ = arr_add($1, $2); }
 	;
 
@@ -260,7 +265,7 @@ functions:
 	;
 
 function_decls:
-	  %empty { $$ = (Array) {}; }
+	  %empty { $$ = arr_empty; }
 	| function_decls function_decl { $$ = arr_add($1, $2); }
 	;
 
@@ -276,7 +281,7 @@ return_type:
 	;
 
 opt_function_args:
-	  %empty { $$ = (Array) {}; }
+	  %empty { $$ = arr_empty; }
 	| function_args { $$ = $1; }
 	;
 
@@ -290,16 +295,27 @@ function_arg:
 	;
 
 stmts:
-	  %empty { $$ = (Array) {}; }
+	  %empty     { $$ = arr_empty; /* explicitly set to prevent memory corruption */ }
 	| stmts stmt { $$ = arr_add($1, $2); }
-	| error ';' { yyerrok; }
+	| error      { yyerrok; }
 	;
 
 stmt:
-	  ident type '=' expr ';' { $$ = mkVarDecl(@$, $1, $2, $4); }
-	| expr ';' { $$ = mkExprStmt(@$, $1); }
-	| ident '=' expr ';' { $$ = mkAssign(@$, $1, $3); }
-	| RETURN expr ';' { $$ = mkReturn(@$, $2); }
+	  var_decl ';'		  { $$ = (Stmt) { .span = @$, .kind = stVarDecl, .varDecl = $1 }; }
+	| expr ';'            { $$ = mkExprStmt(@$, $1); }
+	| assign ';'  		  { $$ = (Stmt) { .span = @$, .kind = stAssign, .assign = $1 }; }
+	| RETURN expr ';'     { $$ = mkReturn(@$, $2); }
+	| FOR var_decl ';' expr ';' assign '{' stmts '}' {
+			$$ = mkForLoop(@$, $2, $4, $6, $8);
+		}
+	;
+
+var_decl:
+	  ident type '=' expr { $$ = mkVarDecl(@$, $1, $2, $4); }
+	;
+
+assign:
+	  ident '=' expr  { $$ = mkAssign(@$, $1, $3); }
 	;
 
 expr:
@@ -315,7 +331,7 @@ expr:
 	;
 
 opt_function_params:
-	  %empty { $$ = (Array) {}; }
+	  %empty { $$ = arr_empty; }
 	| function_params { $$ = $1; }
 	;
 
@@ -347,7 +363,7 @@ main:
 			$$ = mkFunction(
 				@$,
 				mkIdent(@1, strdup("main")),
-				(Array) { .size = 0 }, // args
+				arr_empty, // args
 				mkNoType(), // return type
 				$3 // statements
 			);

@@ -88,6 +88,7 @@ IDENT      [a-zA-Z][a-zA-Z0-9_]*
 "main"       { return MAIN; }
 
 "return"     { return RETURN; }
+"for"        { return FOR; }
 
 "+"          { return PLUS; }
 "-"          { return MINUS; }

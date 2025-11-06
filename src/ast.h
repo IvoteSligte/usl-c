@@ -56,10 +56,7 @@ typedef struct {
 // Parameter with an optional name.
 typedef struct Param {
     Span span;
-    union {
-        struct { };
-        Ident name;
-    };
+    Ident name;
     Expr* expr;
     bool named;
 } Param;
@@ -75,6 +72,7 @@ typedef enum {
     opGeq,
     opLt,
     opGt,
+    // TODO: ^ (pow or xor?) & |, AND, OR, NOT, BIT INVERT (~ ?)
 } BinaryOp;
 
 typedef struct {
@@ -125,6 +123,7 @@ typedef enum {
     stExpr,
     stAssign,
     stReturn,
+    stForLoop,
 } StmtKind;
 
 typedef struct Stmt Stmt;
@@ -140,12 +139,20 @@ typedef struct {
     Span span;
     Ident name;
     Expr expr;
-} Assign;
+} Assign; // TODO: += -= *= /= &= |= ^= etc
 
 typedef struct {
     Span span;
     Expr expr;
 } Return;
+
+typedef struct {
+    Span span;
+    VarDecl decl;
+    Expr cond;
+    Assign step;
+    Array stmts;
+} ForLoop;
 
 typedef struct Stmt {
     Span span;
@@ -154,6 +161,7 @@ typedef struct Stmt {
         Expr expr;
         Assign assign;
         Return returnStmt;
+        ForLoop forLoop;
     };
     StmtKind kind;
 } Stmt;

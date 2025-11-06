@@ -93,7 +93,7 @@ Type mkNoType() {
     return (Type) {
         .span = NO_SPAN,
         .name = (Ident) { .name = strdup(NAME_NO_TYPE) },
-        .dimensions = (Array) { .size = 0 },
+        .dimensions = arr_empty,
     };
 }
 
@@ -101,7 +101,7 @@ Type mkType(Span span, Ident name) {
     return (Type) {
         .span = span,
         .name = name,
-        .dimensions = (Array) { .size = 0 },
+        .dimensions = arr_empty,
     };
 }
 
@@ -113,12 +113,8 @@ Type mkArrayType(Span span, Ident name, Array dimensions) {
     };
 }
 
-Stmt mkVarDecl(Span span, Ident name, Type type, Expr expr) {
-    return (Stmt) {
-        .span = span,
-        .kind = stVarDecl,
-        .varDecl = (VarDecl) { .name = name, .type = type, .expr = expr },
-    };
+VarDecl mkVarDecl(Span span, Ident name, Type type, Expr expr) {
+    return (VarDecl) { .name = name, .type = type, .expr = expr };
 }
 
 Stmt mkExprStmt(Span span, Expr expr) {
@@ -129,12 +125,8 @@ Stmt mkExprStmt(Span span, Expr expr) {
     };
 }
 
-Stmt mkAssign(Span span, Ident name, Expr expr) {
-    return (Stmt) {
-        .span = span,
-        .kind = stAssign,
-        .assign = (Assign) { .name = name, .expr = expr },
-    };
+Assign mkAssign(Span span, Ident name, Expr expr) {
+    return (Assign) { .name = name, .expr = expr };
 }
 
 Stmt mkReturn(Span span, Expr expr) {
@@ -142,6 +134,18 @@ Stmt mkReturn(Span span, Expr expr) {
         .span = span,
         .kind = stReturn,
         .returnStmt = (Return) { .expr = expr },
+    };
+}
+
+Stmt mkForLoop(Span span, VarDecl decl, Expr cond, Assign step, Array stmts) {
+    return (Stmt) {
+        .span = span,
+        .kind = stForLoop,
+        .forLoop = (ForLoop) {
+            .decl = decl,
+            .cond = cond,
+            .step = step,
+            .stmts = stmts }
     };
 }
 

@@ -210,6 +210,19 @@ char* returnToGLSL(Return returnStmt) {
     return output;
 }
 
+char* forLoopToGLSL(ForLoop forLoop) {
+    char* decl = varDeclToGLSL(forLoop.decl);
+    char* cond = exprToGLSL(forLoop.cond);
+    char* step = assignToGLSL(forLoop.step);
+    char* stmts = indent(glslJoin(stmt, Stmt, forLoop.stmts, "%s\n%s"));
+    char* output = strFormat("for (%s; %s; %s) {\n%s\n}", decl, cond, step, stmts);
+    free(decl);
+    free(cond);
+    free(step);
+    free(stmts);
+    return output;
+}
+
 char* stmtToGLSL(Stmt stmt) {
     switch (stmt.kind) {
     case stVarDecl:
@@ -220,6 +233,8 @@ char* stmtToGLSL(Stmt stmt) {
         return assignToGLSL(stmt.assign);
     case stReturn:
         return returnToGLSL(stmt.returnStmt);
+    case stForLoop:
+        return forLoopToGLSL(stmt.forLoop);
     }
 }
 

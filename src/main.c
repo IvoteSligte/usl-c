@@ -69,6 +69,9 @@ int main() {
         // TODO: free memory? not sure how that works if fileAST isn't fully built
         return 1;
     }
+    // FIXME: parse "succeeding" on recoverable syntax error
+    //     add Array[Error] as extra parameter to the parser/scanner
+
     yylex_destroy(scanner);
 
     Array errors = check(fileAST);

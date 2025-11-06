@@ -30,13 +30,15 @@ Type mkType(Span span, Ident name);
 
 Type mkArrayType(Span span, Ident name, Array dimensions);
 
-Stmt mkVarDecl(Span span, Ident name, Type type, Expr expr);
+VarDecl mkVarDecl(Span span, Ident name, Type type, Expr expr);
 
 Stmt mkExprStmt(Span span, Expr expr);
 
-Stmt mkAssign(Span span, Ident name, Expr expr);
+Assign mkAssign(Span span, Ident name, Expr expr);
 
 Stmt mkReturn(Span span, Expr expr);
+
+Stmt mkForLoop(Span span, VarDecl decl, Expr cond, Assign step, Array stmts);
 
 Import mkImport(Span span, Ident name);
 

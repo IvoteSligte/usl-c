@@ -90,10 +90,7 @@ typedef struct {
 const SLType ERR_SLTYPE = { .name = NULL };
 
 SLType mkSLType(const char* name) {
-    return (SLType) {
-        .name = name,
-        .dimensions = (Array) { .size = 0 },
-    };
+    return (SLType) { .name = name, .dimensions = arr_empty };
 }
 
 SLType typeToSLType(Type type) {
@@ -352,7 +349,7 @@ SLType checkVar(Array* errors, const DefMap* defMap, const LocalMap* localMap, c
         case dPrim: {
             Error error = mkError(
                 varName.span,
-                "Not a variable: '%s' is a %s, not a variable.",
+                "Not a variable: '%s' is a %s.",
                 varName.name,
                 defKindString(def.kind));
             arr_push(errors, error);
@@ -600,6 +597,20 @@ void checkReturn(Array* errors, const DefMap* defMap, const LocalMap* localMap, 
     checkTypeEquals(errors, "Return", returnStmt.expr.span, returnType, type);
 }
 
+void checkStmt(Array* errors, const DefMap* defMap, LocalMap* localMap, const SLType returnType, const Stmt stmt);
+
+void checkForLoop(Array* errors, const DefMap* defMap, LocalMap* localMap, const SLType returnType, const ForLoop forLoop) {
+    // TODO: push scope
+    abort();
+
+    checkVarDecl(errors, defMap, localMap, forLoop.decl);
+    SLType condType = checkExpr(errors, defMap, localMap, forLoop.cond);
+    checkAssign(errors, defMap, localMap, forLoop.step);
+    for (size_t i = 0; i < forLoop.stmts.size; i++) {
+        checkStmt(errors, defMap, localMap, returnType, arr_get(Stmt, forLoop.stmts, i));
+    }
+}
+
 void checkStmt(Array* errors, const DefMap* defMap, LocalMap* localMap, const SLType returnType, const Stmt stmt) {
     switch (stmt.kind) {
     case stExpr:
@@ -609,9 +620,10 @@ void checkStmt(Array* errors, const DefMap* defMap, LocalMap* localMap, const SL
         return checkVarDecl(errors, defMap, localMap, stmt.varDecl);
     case stAssign:
         return checkAssign(errors, defMap, localMap, stmt.assign);
-    case stReturn: {
+    case stReturn:
         return checkReturn(errors, defMap, localMap, returnType, stmt.returnStmt);
-    }
+    case stForLoop:
+        return checkForLoop(errors, defMap, localMap, returnType, stmt.forLoop);
     }
 }
 
@@ -633,13 +645,11 @@ void checkFunction(Array* errors, const DefMap* defMap, const Function function)
         local_map_insert(&localMap, arg.name.name, typeToSLType(arg.type));
     }
     checkUndefinedType(errors, defMap, function.returnType);
-    // NOTE: return if there are arg / returnType errors?
+    // NOTE: early exit if there are arg / returnType errors?
 
     for (size_t i = 0; i < function.stmts.size; i++) {
         Stmt stmt = arr_get(Stmt, function.stmts, i);
         checkStmt(errors, defMap, &localMap, typeToSLType(function.returnType), stmt);
-        // TODO: check stmt return type (if .exists) against desired return type
-        //     since returns can happen in IF, WHILE, FOR as well, maybe returnType should be passed to checkStmt?
     }
     // TODO: check if function always returns (= last stmt always returns?)
     // TODO: check for dead code after statement that always returns (checkStmt -> bool ?)
@@ -654,13 +664,14 @@ void checkFunction(Array* errors, const DefMap* defMap, const Function function)
 
 // Returns an array of Errors.
 Array check(File file) {
-    Array errors = (Array) {};
+    Array errors = arr_empty;
     DefMap defMap = { 0 };
 
     def_map_insert(&defMap, NAME_NO_TYPE, mkPrimDef(NAME_NO_TYPE)); // absence of type
     def_map_insert(&defMap, "main", mkFunctionDef(file.main));
 
     // TODO: F2, F3, F4, I2, I3, I4, U2, U3, U4, B2, B3, B4, N2, N3, N4, M2, M3, M4, M2x3, M3x2, M4x2, M4x3, M2x4, M3x4
+    //     make primitive Def an SLType and just add the aliases
 
     def_map_insert(&defMap, "F", mkPrimDef("F")); // float
     def_map_insert(&defMap, "I", mkPrimDef("I")); // int

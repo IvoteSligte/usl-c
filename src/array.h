@@ -14,6 +14,8 @@ typedef struct {
     void* data;
 } Array;
 
+#define arr_empty ((Array) { .size = 0, .data = NULL })
+
 // Creates an array containing a single element.
 #define arr_one(value) ((Array) { .size = 1, .data = alloc(value) })
 
@@ -21,6 +23,7 @@ typedef struct {
 // Assumes that ARRAY's element type is typeof(VALUE).
 #define arr_add(array, value) ({                                                   \
     Array _array = (array);                                                        \
+    printf("ARRAY SIZE(%zu)\n", _array.size);                                      \
     typeof(value)* data = realloc(_array.data, sizeof(value) * (_array.size + 1)); \
     if (data == NULL) {                                                            \
         fprintf(stderr, "realloc failed in arr_add\n");                            \
