@@ -580,7 +580,6 @@ void checkVarDecl(Array* errors, const DefMap* defMap, LocalMap* localMap, const
     checkUndefinedType(errors, defMap, varDecl.type);
 
     if (scope_map_has(&localMap->scopeMap, varDecl.name.name)) {
-        // FIXME: varDecl.span is zeroed?
         Error error = mkError(
             varDecl.span,
             "Local redefinition: variable '%s' is already defined.",
