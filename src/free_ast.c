@@ -113,6 +113,13 @@ void freeReturn(Return* returnStmt) {
     freeExpr(&returnStmt->expr);
 }
 
+void freeForLoop(ForLoop* forLoopStmt) {
+    freeVarDecl(&forLoopStmt->decl);
+    freeExpr(&forLoopStmt->cond);
+    freeAssign(&forLoopStmt->step);
+    arr_free(Stmt, forLoopStmt->stmts, freeStmt);
+}
+
 void freeStmt(Stmt* stmt) {
     switch (stmt->kind) {
     case stVarDecl:
@@ -123,6 +130,8 @@ void freeStmt(Stmt* stmt) {
         return freeAssign(&stmt->assign);
     case stReturn:
         return freeReturn(&stmt->returnStmt);
+    case stForLoop:
+        return freeForLoop(&stmt->forLoop);
     }
 }
 
