@@ -182,7 +182,7 @@ typedef struct {
     Span span;
     Ident name;
     Type type;
-} Uniform;
+} Uniform; // TODO: uniforms with default values
 
 typedef struct {
     Span span;

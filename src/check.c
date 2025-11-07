@@ -538,9 +538,8 @@ SLType checkMember(Array* errors, const DefMap* defMap, const LocalMap* localMap
         arr_push(errors, error);
         return mkSLType(type.name); // return element type
     }
-    // NOTE: since type is not an array, we can use type.name directly
+    // NOTE: since type is not an array type, we can use type.name directly
     Def def;
-    printf("%s\n", type.name);
     // would have already gotten a type error in the checkExpr otherwise
     assert(def_map_get(defMap, type.name, &def));
 
@@ -728,10 +727,10 @@ Array check(File file) {
     Array functions = file.functions.array;
 
     if (imports.size > 0) {
-        Import import = arr_get(Import, imports, 0);
         Array* errs = &errors;
-        arr_push(errs, mkWarn(import.name.span, "Imports are not yet supported."));
+        arr_push(errs, mkWarn(file.imports.span, "Imports are not yet supported."));
     }
+    // TODO: do this looping over an array either a macro or callbacks
     for (size_t i = 0; i < constants.size; i++) {
         Constant con = arr_get(Constant, constants, i);
         if (checkDuplicateDefinition(&errors, &defMap, con.name)) {

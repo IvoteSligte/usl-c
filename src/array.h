@@ -38,29 +38,40 @@ typedef struct {
         *(array) = arr_add(*(array), value); \
     }
 
-#define arr_get(type, array, index) ({                                       \
-    Array _array = (array);                                                  \
-    size_t _index = (index); /* check type */                                \
-    if (_index >= _array.size) {                                             \
-        fprintf(                                                             \
-            stderr,                                                          \
-            "%s:%i arr_get index %zu out of bounds for array of size %zu\n", \
-            __FILE__,                                                        \
-            __LINE__,                                                        \
-            _index,                                                          \
-            _array.size);                                                    \
-        fflush(stderr);                                                      \
-        abort();                                                             \
-    }                                                                        \
-    ((type*)(_array.data))[_index]; /* Value returned. */                    \
+#define arr_get_ptr(type, array, index) ({                                       \
+    size_t _index = (index); /* check type */                                    \
+    if (_index >= (array).size) {                                                \
+        fprintf(                                                                 \
+            stderr,                                                              \
+            "%s:%i arr_get_ptr index %zu out of bounds for array of size %zu\n", \
+            __FILE__,                                                            \
+            __LINE__,                                                            \
+            _index,                                                              \
+            (array).size);                                                       \
+        fflush(stderr);                                                          \
+        abort();                                                                 \
+    }                                                                            \
+    &((type*)((array).data))[_index]; /* Value returned. */                      \
 })
 
-#define arr_free(type, array, callback)            \
-    {                                              \
-        Array _array = (array);                    \
-        for (size_t i = 0; i < _array.size; i++) { \
-            type value = arr_get(type, array, i);  \
-            (callback)(&value);                    \
-        }                                          \
-        free(_array.data);                         \
+#define arr_get(type, array, index) ({ \
+    *arr_get_ptr(type, array, index);  \
+})
+
+// Applies CALLBACK to each element (with type TYPE) in ARRAY.
+#define arr_foreach(type, state, array, callback)      \
+    {                                                  \
+        for (size_t i = 0; i < (array).size; i++) {    \
+            type* value = arr_get_ptr(type, array, i); \
+            (callback)(state, value);                  \
+        }                                              \
+    }
+
+#define arr_free(type, array, callback)                \
+    {                                                  \
+        for (size_t i = 0; i < (array).size; i++) {    \
+            type* value = arr_get_ptr(type, array, i); \
+            (callback)(value);                         \
+        }                                              \
+        free((array).data);                            \
     }
