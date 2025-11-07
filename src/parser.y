@@ -202,9 +202,7 @@ constants:
 
 constant_decls:
 	  %empty { $$ = arr_empty; }
-	| constant_decls constant_decl {
-			arr_add($1, $2);
-		}
+	| constant_decls constant_decl { $$ = arr_add($1, $2); }
 	;
 
 constant_decl:
