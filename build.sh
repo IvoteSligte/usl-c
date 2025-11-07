@@ -8,5 +8,5 @@ cd "$SCRIPT_DIR"
 
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
 cd build
-make
+make -j
 cd ..
