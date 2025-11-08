@@ -34,7 +34,7 @@ Type mkArrayType(Span span, Ident name, Array dimensions);
 
 TypedVar mkTypedVar(Span span, Ident name, Type type);
 
-VarDecl mkVarDecl(Span span, Ident name, Type type, Expr expr);
+VarDecl mkVarDecl(Span span, TypedVar var, Expr expr);
 
 Stmt mkExprStmt(Span span, Expr expr);
 
@@ -46,13 +46,13 @@ Stmt mkForLoop(Span span, VarDecl decl, Expr cond, Assign step, Array stmts);
 
 Import mkImport(Span span, Ident name);
 
-Constant mkConstant(Span span, Ident name, Type type, Expr expr);
+Constant mkConstant(Span span, TypedVar var, Expr expr);
 
-Uniform mkUniform(Span span, Ident name, Type type);
+Uniform mkUniform(Span span, TypedVar var);
 
-Buffer mkBuffer(Span span, Ident name, Type type);
+Buffer mkBuffer(Span span, TypedVar var);
 
-Field mkField(Span span, Ident name, Type type);
+Field mkField(Span span, TypedVar var);
 
 Struct mkStruct(Span span, Ident name, Array fields);
 

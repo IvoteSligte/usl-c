@@ -63,6 +63,9 @@ typedef struct {
     LocalMap locals;
 } Env;
 
+bool env_has(const Env* env, const char* name)
+    __attribute__((nonnull));
+
 bool env_has(const Env* env, const char* name) {
     return struct_map_has(&env->structs, name)
         || prim_map_has(&env->prims, name)
@@ -401,42 +404,35 @@ Array checkDefs(File* file) {
     prim_map_insert(&env.prims, "B", &PRIM_BOOL); // bool
     prim_map_insert(&env.prims, "N", &PRIM_NORM); // normalized float
 
-    Array imports = file->imports.array;
-    Array constants = file->constants.array;
-    Array structs = file->structs.array;
-    Array uniforms = file->uniforms.array;
-    Array buffers = file->buffers.array;
-    Array functions = file->functions.array;
-
-    if (imports.size > 0) {
+    if (file->imports.array.size > 0) {
         Array* errs = &errors;
         arr_push(errs, mkWarn(file->imports.span, "Imports are not yet supported. Ignoring."));
     }
-    arr_iter(Constant, constants, i, constant, {
+    arr_iter(Constant, file->constants.array, i, constant, {
         if (checkDuplicateDefinition(&errors, &env, constant->var.name)) {
             var_map_insert(&env.constants, constant->var.name.name, &constant->var);
         }
         checkUndefinedType(&errors, &env, &constant->var.type);
     });
-    arr_iter(Struct, structs, i, struc, {
+    arr_iter(Struct, file->structs.array, i, struc, {
         if (checkDuplicateDefinition(&errors, &env, struc->name)) {
             struct_map_insert(&env.structs, struc->name.name, struc);
         }
         checkStruct(&errors, &env, struc);
     });
-    arr_iter(Uniform, uniforms, i, uniform, {
+    arr_iter(Uniform, file->uniforms.array, i, uniform, {
         if (checkDuplicateDefinition(&errors, &env, uniform->var.name)) {
             var_map_insert(&env.uniforms, uniform->var.name.name, &uniform->var);
         }
         checkUndefinedType(&errors, &env, &uniform->var.type);
     });
-    arr_iter(Buffer, buffers, i, buffer, {
+    arr_iter(Buffer, file->buffers.array, i, buffer, {
         if (checkDuplicateDefinition(&errors, &env, buffer->var.name)) {
             var_map_insert(&env.buffers, buffer->var.name.name, &buffer->var);
         }
         checkUndefinedType(&errors, &env, &buffer->var.type);
     });
-    arr_iter(Function, functions, i, function, {
+    arr_iter(Function, file->functions.array, i, function, {
         if (checkDuplicateDefinition(&errors, &env, function->name)) {
             fn_map_insert(&env.fns, function->name.name, function);
         }

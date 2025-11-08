@@ -211,7 +211,7 @@ constant_decls:
 	;
 
 constant_decl:
-	  ident type '=' expr ';' { $$ = mkConstant(@$, $1, $2, $4); }
+	  typed_var '=' expr ';' { $$ = mkConstant(@$, $1, $3); }
 	;
 
 structs:
@@ -246,7 +246,7 @@ uniform_decls:
 	;
 
 uniform_decl:
-	  ident type ';' { $$ = mkUniform(@$, $1, $2); }
+	  typed_var ';' { $$ = mkUniform(@$, $1); }
 	;
 
 buffers:
@@ -259,7 +259,7 @@ buffer_decls:
 	;
 
 buffer_decl:
-	  ident type ';' { $$ = mkBuffer(@$, $1, $2); }
+	  typed_var ';' { $$ = mkBuffer(@$, $1); }
 	;
 
 functions:
@@ -309,7 +309,7 @@ stmt:
 	;
 
 var_decl:
-	  ident type '=' expr { $$ = mkVarDecl(@$, $1, $2, $4); }
+	  typed_var '=' expr { $$ = mkVarDecl(@$, $1, $3); }
 	;
 
 assign:
