@@ -3,7 +3,7 @@ imports {
 }
 
 constants {
-	con Con = Con(nothing = con);
+	con Con = Con { nothing = con };
 }
 
 structs {
@@ -36,7 +36,7 @@ functions {
 	makeStock(color F3) Stock {
 		i I = 70; // shadowing test
 		i F = 23103120.0; // shadowing test
-		return Stock(index = 0, color);
+		return Stock { index = 0, color = color };
 	}
 }
 
