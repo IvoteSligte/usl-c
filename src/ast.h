@@ -1,32 +1,8 @@
 #pragma once
 
 #include "array.h"
+#include "span.h"
 #include <stdbool.h>
-#include <stdint.h>
-
-// Position in a file.
-typedef struct {
-    uint32_t line;
-    uint32_t column;
-} Position;
-
-// Range of bytes occupied by a token.
-typedef struct {
-    Position begin;
-    Position end;
-} Span;
-
-inline Span joinSpans(Span left, Span right) {
-    return (Span) {
-        .begin = left.begin,
-        .end = right.end,
-    };
-}
-
-#define NO_SPAN ((Span) {                \
-    .begin = { .line = 0, .column = 0 }, \
-    .end = { .line = 0, .column = 0 },   \
-})
 
 typedef struct {
     Span span;
@@ -34,32 +10,139 @@ typedef struct {
     char* name;
 } Ident;
 
+extern const char* NAME_NO_TYPE;
+
+typedef struct {
+    const char* name;
+} Prim;
+
+extern const Prim PRIM_BOOL;
+extern const Prim PRIM_INT;
+extern const Prim PRIM_UINT;
+extern const Prim PRIM_FLOAT;
+extern const Prim PRIM_NORM;
+
+// Checks if a pointer points directly to a PRIM_* declaration.
+bool isPrim(const void* ptr);
+
+typedef struct Struct Struct;
+
+// Pointer to a type definition.
+// .raw can be NULL to indicate error.
+// Use isPrim to determine whether this is a .prim or .struc .
+typedef union {
+    // Raw pointer. Only use for validity checking.
+    const void* raw;
+    // Primitive type.
+    const Prim* prim;
+    const Struct* struc;
+} TypeDef;
+
+typedef struct Type {
+    Span span;
+    union {
+        // Before name resolution.
+        Ident name;
+        // After name resolution. NULL on error.
+        TypeDef def;
+    };
+    // Array of int32_t
+    // dimensions.size == 0 for a scalar
+    Array dimensions;
+} Type;
+
+typedef struct {
+    Span span;
+    Ident name;
+    Type type;
+} TypedVar;
+
 typedef enum {
     exInt,
     exFloat,
     exBool,
     exVar,
     exFnCall,
+    exConstruct,
     exBinary,
     exMember,
     exNegate,
 } ExprKind;
 
+typedef struct {
+    Span span;
+    union {
+        // Before name resolution.
+        char* name;
+        // After name resolution. NULL on error.
+        const TypedVar* decl;
+    };
+} Var;
+
 typedef struct Expr Expr;
+
+typedef struct Function Function;
+
+// Pointer to a function definition.
+// .raw == NULL indicates an invalid definition.
+// Use isPrim to determine whether this is a .prim or .struc .
+typedef union {
+    // Raw pointer. Only use for checking validity.
+    const void* raw;
+    const Prim* prim;
+    const Function* fn;
+} FnDef;
 
 typedef struct {
     Span span;
-    Ident name;
+    union {
+        // Before name resolution.
+        Ident name;
+        // After name resolution. NULL on error.
+        FnDef def;
+    };
     Array params;
 } FnCall;
 
-// Parameter with an optional name.
+typedef TypedVar Arg;
+
+// Parameter used in a function call.
 typedef struct Param {
     Span span;
-    Ident name;
+    union {
+        // Before name resolution.
+        Ident name;
+        // After name resolution. NULL on error.
+        const Arg* arg;
+    };
     Expr* expr;
-    bool named;
 } Param;
+
+// Constructs a struct.
+typedef struct {
+    Span span;
+    union {
+        // Before name resolution.
+        Ident name;
+        // After name resolution. NULL on error.
+        const Struct* struc;
+    };
+    Array props;
+} Construct;
+
+typedef TypedVar Field;
+
+// Assignment to a struct field (property).
+typedef struct Prop {
+    Span span;
+    union {
+        // Before name resolution.
+        Ident name;
+        // After name resolution. NULL on error.
+        const Field* field;
+    };
+    Expr* expr;
+} Prop;
 
 typedef enum {
     opAdd,
@@ -75,6 +158,8 @@ typedef enum {
     // TODO: ^ (pow or xor?) & |, AND, OR, NOT, BIT INVERT (~ ?)
 } BinaryOp;
 
+char* binaryOpString(BinaryOp value);
+
 typedef struct {
     Span span;
     BinaryOp op;
@@ -85,6 +170,9 @@ typedef struct {
 typedef struct {
     Span span;
     Expr* expr;
+    // Name resolution for .member is only done in the type checking stage,
+    // since the type of .expr needs to be known to determine what .member
+    // is a field of.
     Ident member;
 } MemberExpr;
 
@@ -99,24 +187,15 @@ typedef struct Expr {
         int32_t intLit;
         float floatLit;
         bool boolLit;
-        Ident varName;
+        Var var;
         FnCall fnCall;
+        Construct construct;
         BinaryExpr binary;
         MemberExpr member;
         Negate negate;
     };
     ExprKind kind;
 } Expr;
-
-#define NAME_NO_TYPE "<no_type>"
-
-typedef struct Type {
-    Span span;
-    Ident name;
-    // Array of int32_t
-    // dimensions.size == 0 for a scalar
-    Array dimensions;
-} Type;
 
 typedef enum {
     stVarDecl,
@@ -128,16 +207,20 @@ typedef enum {
 
 typedef struct Stmt Stmt;
 
-typedef struct {
+typedef struct VarDecl {
     Span span;
-    Ident name;
-    Type type;
+    TypedVar var;
     Expr expr;
 } VarDecl;
 
 typedef struct {
     Span span;
-    Ident name;
+    union {
+        // Before name resolution.
+        Ident name;
+        // After name resolution. NULL on error.
+        const TypedVar* var;
+    };
     Expr expr;
 } Assign; // TODO: += -= *= /= &= |= ^= etc
 
@@ -166,50 +249,34 @@ typedef struct Stmt {
     StmtKind kind;
 } Stmt;
 
-typedef struct {
+typedef struct Import {
     Span span;
     Ident name;
 } Import;
 
-typedef struct {
+typedef struct Constant {
     Span span;
-    Ident name;
-    Type type;
+    TypedVar var;
     Expr expr;
 } Constant;
 
-typedef struct {
+typedef struct Uniform {
     Span span;
-    Ident name;
-    Type type;
-} Uniform; // TODO: uniforms with default values
+    TypedVar var;
+} Uniform; // TODO: uniforms with default values?
 
-typedef struct {
+typedef struct Buffer {
     Span span;
-    Ident name;
-    Type type;
+    TypedVar var;
 } Buffer;
 
-typedef struct {
-    Span span;
-    Ident name;
-    Type type;
-} Field;
-
-typedef struct {
+typedef struct Struct {
     Span span;
     Ident name;
     Array fields;
 } Struct;
 
-// FIXME: names of Arg and Param should be swapped
-typedef struct {
-    Span span;
-    Ident name;
-    Type type;
-} Arg;
-
-typedef struct {
+typedef struct Function {
     Span span;
     Ident name;
     Array args;

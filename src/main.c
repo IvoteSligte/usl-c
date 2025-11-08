@@ -77,9 +77,9 @@ int main(int argc, const char* argv[]) {
     // FIXME: parse "succeeding" on recoverable syntax error
     //     add Array[Error] as extra parameter to the parser/scanner
 
-    Array errors = check(fileAST);
+    Array errors = check(&fileAST);
     for (size_t i = 0; i < errors.size; i++) {
-        Error err = arr_get(Error, errors, i);
+        Error err = *arr_get(Error, errors, i);
         fprintf(
             stderr, "%d:%d-%d:%d | %s\n",
             err.span.begin.line,

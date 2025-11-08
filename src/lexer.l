@@ -1,5 +1,5 @@
 %{
-    #include "ast.h" // TODO: separate Span since that's all this needs
+    #include "span.h"
     #include "lexer.h"
     #include "parser.h"
     #include <stdio.h>

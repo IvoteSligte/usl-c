@@ -13,17 +13,29 @@ void freeType(Type* type) {
     arr_free(int32_t, type->dimensions, noop);
 }
 
+void freeTypedVar(TypedVar* var) {
+    freeIdent(&var->name);
+    freeType(&var->type);
+}
+
 void freeParam(Param* param) {
     freeExpr(param->expr);
     free(param->expr); // dealloc box
-    if (param->named) {
-        freeIdent(&param->name);
-    }
 }
 
 void freeFnCall(FnCall* fnCall) {
-    freeIdent(&fnCall->name);
+    // name resolved, skip fnCall->name
     arr_free(Param, fnCall->params, freeParam);
+}
+
+void freeProp(Prop* prop) {
+    freeExpr(prop->expr);
+    free(prop->expr); // dealloc box
+}
+
+void freeConstruct(Construct* construct) {
+    // name resolved, skip construct->name
+    arr_free(Prop, construct->props, freeProp);
 }
 
 void freeBinaryExpr(BinaryExpr* binaryExpr) {
@@ -51,9 +63,11 @@ void freeExpr(Expr* expr) {
     case exBool:
         return;
     case exVar:
-        return freeIdent(&expr->varName);
+        return; // name resolved, skip
     case exFnCall:
         return freeFnCall(&expr->fnCall);
+    case exConstruct:
+        return freeConstruct(&expr->construct);
     case exBinary:
         return freeBinaryExpr(&expr->binary);
     case exMember:
@@ -68,24 +82,20 @@ void freeImport(Import* import) {
 }
 
 void freeConstant(Constant* constant) {
-    freeIdent(&constant->name);
-    freeType(&constant->type);
+    freeTypedVar(&constant->var);
     freeExpr(&constant->expr);
 }
 
 void freeUniform(Uniform* uniform) {
-    freeIdent(&uniform->name);
-    freeType(&uniform->type);
+    freeTypedVar(&uniform->var);
 }
 
 void freeBuffer(Buffer* buffer) {
-    freeIdent(&buffer->name);
-    freeType(&buffer->type);
+    freeTypedVar(&buffer->var);
 }
 
 void freeField(Field* field) {
-    freeIdent(&field->name);
-    freeType(&field->type);
+    freeTypedVar(field);
 }
 
 void freeStruct(Struct* struc) {
@@ -99,8 +109,7 @@ void freeArg(Arg* arg) {
 }
 
 void freeVarDecl(VarDecl* varDecl) {
-    freeIdent(&varDecl->name);
-    freeType(&varDecl->type);
+    freeTypedVar(&varDecl->var);
     freeExpr(&varDecl->expr);
 }
 

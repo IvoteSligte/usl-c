@@ -9,6 +9,10 @@
 
 // TODO: use defines per type instead of void* ?
 
+// FIXME: currently the macros do not handle arrays well that are returned from functions with side-effects
+//     for example: arr_get(int, get_int_array_and_print_stuff(), 0)
+//     would run the function several times
+
 typedef struct {
     size_t size;
     void* data;
@@ -38,40 +42,56 @@ typedef struct {
         *(array) = arr_add(*(array), value); \
     }
 
-#define arr_get_ptr(type, array, index) ({                                       \
-    size_t _index = (index); /* check type */                                    \
-    if (_index >= (array).size) {                                                \
+#define arr_get(type, array, index) ({                                       \
+    size_t _index = (index); /* check type */                                \
+    if (_index >= (array).size) {                                            \
+        fprintf(                                                             \
+            stderr,                                                          \
+            "%s:%i arr_get index %zu out of bounds for array of size %zu\n", \
+            __FILE__,                                                        \
+            __LINE__,                                                        \
+            _index,                                                          \
+            (array).size);                                                   \
+        fflush(stderr);                                                      \
+        abort();                                                             \
+    }                                                                        \
+    &((type*)((array).data))[_index]; /* Value returned. */                  \
+})
+
+// Creates a shallow copy of a subslice of the given array.
+// NOTE: still mallocs for an empty array
+#define arr_slice(type, array, start, end) ({                                    \
+    size_t _start = (start); /* check type */                                    \
+    size_t _end = (end); /* check type */                                        \
+    if (_end <= start || _end > (array).size) {                                  \
         fprintf(                                                                 \
             stderr,                                                              \
-            "%s:%i arr_get_ptr index %zu out of bounds for array of size %zu\n", \
+            "%s:%i arr_slicei invalid range [%zu, %zu] for array of size %zu\n", \
             __FILE__,                                                            \
             __LINE__,                                                            \
-            _index,                                                              \
+            _start,                                                              \
+            _end,                                                                \
             (array).size);                                                       \
         fflush(stderr);                                                          \
         abort();                                                                 \
     }                                                                            \
-    &((type*)((array).data))[_index]; /* Value returned. */                      \
+    type* data = malloc((_end - _start) * sizeof(type));                         \
+    memcpy(data, (array).data, (_end - _start) * sizeof(type));                  \
+    (Array) { .data = data, .size = end - start };                               \
 })
 
-#define arr_get(type, array, index) ({ \
-    *arr_get_ptr(type, array, index);  \
-})
-
-// Applies CALLBACK to each element (with type TYPE) in ARRAY.
-#define arr_foreach(type, state, array, callback)      \
-    {                                                  \
-        for (size_t i = 0; i < (array).size; i++) {    \
-            type* value = arr_get_ptr(type, array, i); \
-            (callback)(state, value);                  \
-        }                                              \
+// Runs BLOCK for each element in ARRAY. Element is declared with name ELEM_NAME.
+// INDEX_NAME is used as loop variable.
+#define arr_iter(type, array, indexName, elemName, block)                   \
+    {                                                                       \
+        for (size_t indexName = 0; indexName < (array).size; indexName++) { \
+            type* elemName = arr_get(type, array, indexName);               \
+            { block; }                                                      \
+        }                                                                   \
     }
 
-#define arr_free(type, array, callback)                \
-    {                                                  \
-        for (size_t i = 0; i < (array).size; i++) {    \
-            type* value = arr_get_ptr(type, array, i); \
-            (callback)(value);                         \
-        }                                              \
-        free((array).data);                            \
+#define arr_free(type, array, callback)                     \
+    {                                                       \
+        arr_iter(type, array, i, value, (callback)(value)); \
+        free((array).data);                                 \
     }

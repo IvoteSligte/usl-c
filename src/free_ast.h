@@ -4,8 +4,11 @@
 
 void freeIdent(Ident* ident);
 void freeType(Type* type);
+void freeTypedVar(TypedVar* var);
 void freeParam(Param* param);
 void freeFnCall(FnCall* fnCall);
+void freeProp(Prop* prop);
+void freeConstruct(Construct* construct);
 void freeBinaryExpr(BinaryExpr* binaryExpr);
 void freeMemberExpr(MemberExpr* member);
 void freeNegate(Negate* negate);

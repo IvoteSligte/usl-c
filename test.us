@@ -49,10 +49,10 @@ functions {
 }
 
 main {
-	ray Ray = Ray(
+	ray Ray = Ray {
 		origin = camera.position,
 		direction = camera.direction
-	);
+	};
 
 	rayCast(ray);
 }

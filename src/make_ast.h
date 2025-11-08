@@ -10,13 +10,15 @@ Expr mkFloatExpr(Span span, float value);
 
 Expr mkBoolExpr(Span span, bool value);
 
-Expr mkVarExpr(Span span, Ident name);
+Expr mkVarExpr(Ident name);
 
 Expr mkFnCall(Span span, Ident name, Array params);
 
+Expr mkConstruct(Span span, Ident name, Array props);
+
 Param mkParam(Span span, Expr expr);
 
-Param mkNamedParam(Span span, Ident name, Expr expr);
+Prop mkProp(Span span, Ident name, Expr expr);
 
 Expr mkBinaryExpr(Span span, BinaryOp op, Expr left, Expr right);
 
@@ -29,6 +31,8 @@ Type mkNoType();
 Type mkType(Span span, Ident name);
 
 Type mkArrayType(Span span, Ident name, Array dimensions);
+
+TypedVar mkTypedVar(Span span, Ident name, Type type);
 
 VarDecl mkVarDecl(Span span, Ident name, Type type, Expr expr);
 
@@ -51,8 +55,6 @@ Buffer mkBuffer(Span span, Ident name, Type type);
 Field mkField(Span span, Ident name, Type type);
 
 Struct mkStruct(Span span, Ident name, Array fields);
-
-Arg mkArg(Span span, Ident name, Type type);
 
 Function mkFunction(Span span, Ident name, Array args, Type returnType, Array stmts);
 

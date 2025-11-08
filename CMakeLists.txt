@@ -42,7 +42,9 @@ add_executable(main
   src/main.c
   src/make_ast.c
   src/free_ast.c
-  src/check.c
+  src/ast_util.c
+  src/check_def.c
+  src/check_type.c
   src/error.c
   src/format.c
   src/glsl.c

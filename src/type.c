@@ -23,7 +23,7 @@ bool isTypeSigned(const char* type) {
         || strcmp(type, "F") == 0;
 }
 
-bool canScalarTypeCoerceTo(const char* sub, const char* super) {
+bool canPrimCoerceTo(const char* sub, const char* super) {
     // NOTE: maybe just check if type is non-primitive since those can't coerce to anything ?
     //     and then check other rules
 
@@ -40,5 +40,5 @@ bool canScalarTypeCoerceTo(const char* sub, const char* super) {
 }
 
 bool canScalarTypesCoerce(const char* left, const char* right) {
-    return canScalarTypeCoerceTo(left, right) || canScalarTypeCoerceTo(right, left);
+    return canPrimCoerceTo(left, right) || canPrimCoerceTo(right, left);
 }

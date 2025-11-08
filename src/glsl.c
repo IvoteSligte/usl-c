@@ -1,4 +1,5 @@
 #include "array.h"
+#include "ast.h"
 #include "format.h"
 #include "glsl.h"
 #include "string.h"
@@ -7,21 +8,21 @@
 
 // TODO: type check with _Generic?
 
-#define glslJoin(name, type, array, format) ({                   \
-    char* output;                                                \
-    if ((array).size == 0) {                                     \
-        output = strdup("");                                     \
-    } else {                                                     \
-        output = name##ToGLSL(arr_get(type, (array), 0));        \
-        for (size_t i = 1; i < (array).size; i++) {              \
-            char* str = name##ToGLSL(arr_get(type, (array), i)); \
-            char* fmt = strFormat(format, output, str);          \
-            free(output);                                        \
-            free(str);                                           \
-            output = fmt;                                        \
-        }                                                        \
-    }                                                            \
-    output;                                                      \
+#define glslJoin(name, type, array, format) ({                    \
+    char* output;                                                 \
+    if ((array).size == 0) {                                      \
+        output = strdup("");                                      \
+    } else {                                                      \
+        output = name##ToGLSL(*arr_get(type, (array), 0));        \
+        for (size_t i = 1; i < (array).size; i++) {               \
+            char* str = name##ToGLSL(*arr_get(type, (array), i)); \
+            char* fmt = strFormat(format, output, str);           \
+            free(output);                                         \
+            free(str);                                            \
+            output = fmt;                                         \
+        }                                                         \
+    }                                                             \
+    output;                                                       \
 })
 
 // Counts the number of occurrences of a char in a string.
@@ -80,14 +81,33 @@ const char* binaryOpToGLSL(BinaryOp binaryOp) {
     }
 }
 
+char* typedVarToGLSL(TypedVar var) {
+    // FIXME: float f[3]; instead of float[3] f;
+    char* type = typeToGLSL(var.type);
+    char* output = strFormat("%s %s", type, var.name.name);
+    free(type);
+    return output;
+}
+
 char* paramToGLSL(Param param) {
     return exprToGLSL(*param.expr);
 }
 
 char* fnCallToGLSL(FnCall fnCall) {
-    // NOTE: assumes parameters are ordered properly, since parameter names are discarded
     char* params = glslJoin(param, Param, fnCall.params, "%s, %s");
     char* output = strFormat("%s(%s)", fnCall.name.name, params);
+    free(params);
+    return output;
+}
+
+char* propToGLSL(Prop prop) {
+    return exprToGLSL(*prop.expr);
+}
+
+char* constructToGLSL(Construct construct) {
+    // FIXME: properly order properties
+    char* params = glslJoin(prop, Prop, construct.props, "%s, %s");
+    char* output = strFormat("%s(%s)", construct.struc->name, params);
     free(params);
     return output;
 }
@@ -130,9 +150,11 @@ char* exprToGLSL(Expr expr) {
     case exBool:
         return strdup(expr.boolLit ? "true" : "false");
     case exVar:
-        return strdup(expr.varName.name);
+        return strdup(expr.var.name);
     case exFnCall:
         return fnCallToGLSL(expr.fnCall);
+    case exConstruct:
+        return constructToGLSL(expr.construct);
     case exBinary:
         return binaryExprToGLSL(expr.binary);
     case exMember:
@@ -148,7 +170,7 @@ char* typeToGLSL(Type type) {
         bool isVector = false;
         int32_t dim;
         if (type.dimensions.size == 1) {
-            dim = arr_get(int32_t, type.dimensions, 0);
+            dim = *arr_get(int32_t, type.dimensions, 0);
             isVector = dim >= 2 && dim <= 4;
         }
         switch (type.name.name[0]) {
@@ -188,10 +210,10 @@ char* typeToGLSL(Type type) {
 
 char* varDeclToGLSL(VarDecl varDecl) {
     // TODO: array [] of type after name
-    char* type = typeToGLSL(varDecl.type);
+    char* var = typedVarToGLSL(varDecl.var);
     char* expr = exprToGLSL(varDecl.expr);
-    char* output = strFormat("%s %s = %s", type, varDecl.name.name, expr);
-    free(type);
+    char* output = strFormat("%s = %s", var, expr);
+    free(var);
     free(expr);
     return output;
 }
@@ -247,33 +269,30 @@ char* importToGLSL(Import import) {
 }
 
 char* constantToGLSL(Constant constant) {
-    char* type = typeToGLSL(constant.type);
+    char* var = typedVarToGLSL(constant.var);
     char* expr = exprToGLSL(constant.expr);
-    char* output = strFormat("const %s %s = %s;", type, constant.name.name, expr);
-    free(type);
+    char* output = strFormat("const %s = %s;", var, expr);
+    free(var);
     free(expr);
     return output;
 }
 
 char* uniformToGLSL(Uniform uniform) {
-    char* type = typeToGLSL(uniform.type);
-    char* output = strFormat("uniform %s %s;", type, uniform.name.name);
-    free(type);
+    char* var = typedVarToGLSL(uniform.var);
+    char* output = strFormat("uniform %s;", var);
+    free(var);
     return output;
 }
 
 char* bufferToGLSL(Buffer buffer) {
-    char* type = typeToGLSL(buffer.type);
-    char* output = strFormat("buffer %sBuffer {\n\t%s %s;\n};", buffer.name.name, type, buffer.name.name);
-    free(type);
+    char* var = typedVarToGLSL(buffer.var);
+    char* output = strFormat("buffer %sBuffer {\n\t%s;\n};", buffer.var.name, var);
+    free(var);
     return output;
 }
 
 char* fieldToGLSL(Field field) {
-    char* type = typeToGLSL(field.type);
-    char* output = strFormat("%s %s;", type, field.name.name);
-    free(type);
-    return output;
+    return typedVarToGLSL(field);
 }
 
 char* structToGLSL(Struct struc) {
@@ -284,10 +303,7 @@ char* structToGLSL(Struct struc) {
 }
 
 char* argToGLSL(Arg arg) {
-    char* type = typeToGLSL(arg.type);
-    char* output = strFormat("%s %s", type, arg.name.name);
-    free(type);
-    return output;
+    return typedVarToGLSL(arg);
 }
 
 char* functionToGLSL(Function function) {

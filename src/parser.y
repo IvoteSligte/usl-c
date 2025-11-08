@@ -52,14 +52,14 @@
 	Assign assign;
 	Expr expr;
 	Stmt stmt;
-	Arg arg;
-	Field field;
+	TypedVar var;
 	Import import;
 	Constant constant;
 	Struct struc;
 	Uniform uniform;
 	Buffer buffer;
 	Param param;
+	Prop prop;
 	Function func;
     Imports imports;
     Constants constants;
@@ -129,15 +129,16 @@
              function_decls opt_function_args function_args
              stmts
              opt_function_params function_params
+			 opt_construct_props construct_props
 
 %type<varDecl> var_decl
 %type<assign> assign
 %type<expr> expr binary_expr
 %type<stmt> stmt
 %type<param> function_param
-%type<arg> function_arg
+%type<prop> construct_prop
 %type<type> return_type
-%type<field> field_decl
+%type<var> field_decl typed_var
 %type<import> import_decl
 %type<constant> constant_decl
 %type<struc> struct_decl
@@ -179,6 +180,10 @@ type:
 			int32_t dim = $3; // checks type
 			$$ = mkArrayType(@$, $1.name, arr_add($1.dimensions, dim));
 		}
+	;
+
+typed_var:
+	  ident type { $$ = mkTypedVar(@$, $1, $2); }
 	;
 
 imports:
@@ -228,7 +233,7 @@ field_decls:
 	;
 
 field_decl:
-	  ident type ';' { $$ = mkField(@$, $1, $2); }
+	  typed_var ';' { $$ = $1; }
 	;
 
 uniforms:
@@ -283,12 +288,8 @@ opt_function_args:
 	;
 
 function_args:
-	  function_arg { $$ = arr_one($1); }
-	| function_args ',' function_arg { $$ = arr_add($1, $3); }
-	;
-
-function_arg:
-	  ident type { $$ = mkArg(@$, $1, $2); }
+	  typed_var { $$ = arr_one($1); }
+	| function_args ',' typed_var { $$ = arr_add($1, $3); }
 	;
 
 stmts:
@@ -319,9 +320,10 @@ expr:
 	  INT   { $$ = mkIntExpr(@$, $1); }
 	| FLOAT { $$ = mkFloatExpr(@$, $1); }
 	| BOOL  { $$ = mkBoolExpr(@$, $1); }
-	| ident { $$ = mkVarExpr(@$, $1); }
+	| ident { $$ = mkVarExpr($1); }
 	| '(' expr ')' { $$ = $2; }
 	| ident '(' opt_function_params ')' { $$ = mkFnCall(@$, $1, $3); }
+	| ident '{' opt_construct_props '}' { $$ = mkConstruct(@$, $1, $3); }
 	| binary_expr { $$ = $1; }
 	| expr DOT ident { $$ = mkMemberExpr(@$, $1, $3); }
 	| MINUS expr %prec UMINUS { $$ = mkNegate(@$, $2); }
@@ -339,7 +341,20 @@ function_params:
 
 function_param:
 	  expr { $$ = mkParam(@$, $1); }
-	| ident '=' expr { $$ = mkNamedParam(@$, $1, $3); }
+	;
+
+opt_construct_props:
+	  %empty { $$ = arr_empty; }
+	| construct_props { $$ = $1; }
+	;
+
+construct_props:
+	  construct_prop { $$ = arr_one($1); }
+	| construct_props ',' construct_prop { $$ = arr_add($1, $3); }
+	;
+
+construct_prop:
+	  ident '=' expr { $$ = mkProp(@$, $1, $3); }
 	;
 
 binary_expr:

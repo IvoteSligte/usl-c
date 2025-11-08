@@ -2,10 +2,14 @@
 
 #include "ast.h"
 
+// TODO: use pointers for everything?
+
 const char* binaryOpToGLSL(BinaryOp binaryOp);
 
+char* typedVarToGLSL(TypedVar var);
 char* paramToGLSL(Param param);
 char* fnCallToGLSL(FnCall fnCall);
+char* constructToGLSL(Construct construct);
 char* binaryExprToGLSL(BinaryExpr binaryExpr);
 char* memberExprToGLSL(MemberExpr memberExpr);
 char* negateToGLSL(Negate negate);

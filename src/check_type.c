@@ -1,0 +1,364 @@
+#include "check.h"
+#include "error.h"
+#include "format.h"
+#include "type.h"
+#include <assert.h>
+
+// A SpanLess Type
+typedef struct {
+    TypeDef def;
+    // Array of int32_t
+    // dimensions.size == 0 for a scalar
+    Array dimensions;
+} SLType;
+
+const SLType ERR_SLTYPE = { .def.raw = NULL, .dimensions = arr_empty };
+const SLType BOOL_SLTYPE = { .def.prim = &PRIM_BOOL, .dimensions = arr_empty };
+const SLType INT_SLTYPE = { .def.prim = &PRIM_INT, .dimensions = arr_empty };
+const SLType UINT_SLTYPE = { .def.prim = &PRIM_UINT, .dimensions = arr_empty };
+const SLType FLOAT_SLTYPE = { .def.prim = &PRIM_FLOAT, .dimensions = arr_empty };
+
+SLType typeToSLType(Type type) {
+    return (SLType) {
+        .def = type.def,
+        .dimensions = type.dimensions,
+    };
+}
+
+bool isErrType(SLType type) {
+    return type.def.raw == NULL;
+}
+
+bool int32ArrayEquals(Array left, Array right) {
+    if (left.size != right.size) {
+        return false;
+    }
+    for (size_t i = 0; i < left.size; i++) {
+        int32_t ldim = *arr_get(int32_t, left, i);
+        int32_t rdim = *arr_get(int32_t, right, i);
+        if (ldim != rdim) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool typeEquals(SLType left, SLType right) {
+    // name resolution in check_def.c has made all equal scalar types point to the same parent
+    return (left.def.raw == right.def.raw) && int32ArrayEquals(left.dimensions, right.dimensions);
+}
+
+bool isTypeArray(SLType type) {
+    return type.dimensions.size > 0;
+}
+
+bool canTypeCoerceTo(SLType sub, SLType super) {
+    // TODO: array shape broadcasting?
+    if (!isTypeArray(sub) || int32ArrayEquals(sub.dimensions, super.dimensions)) {
+        if (isPrim(sub.def.raw) && isPrim(super.def.raw)) {
+            return canPrimCoerceTo(sub.def.prim->name, super.def.prim->name);
+        } else if (sub.def.struc == super.def.struc) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Returns true if one of the types can be coerced to the other.
+bool canTypesCoerce(SLType left, SLType right) {
+    return canTypeCoerceTo(left, right) || canTypeCoerceTo(right, left);
+}
+
+// Returns a string representation of this type.
+char* typeString(SLType type) {
+    char* s = strdup(isPrim(type.def.raw) ? type.def.prim->name : type.def.struc->name.name);
+
+    for (size_t i = 0; i < type.dimensions.size; i++) {
+        char* newS = strFormat("%s[%i]", s, arr_get(int32_t, type.dimensions, i));
+        free(s);
+        s = newS;
+    }
+    return s;
+}
+
+bool checkTypeEquals(Array* errors, const char* errPrefix, Span span, SLType expected, SLType found) {
+    bool equal = typeEquals(expected, found);
+    if (!equal) {
+        Error error = mkError(
+            span,
+            "%s type mismatch: expected '%s', found '%s'.",
+            errPrefix,
+            typeString(expected),
+            typeString(found));
+        arr_push(errors, error);
+    }
+    return equal;
+}
+
+static SLType checkExpr(Array* errors, const Expr* expr);
+
+void reportInvalidOperation(Array* errors, Span span, BinaryOp op, SLType left, SLType right) {
+    Error error = mkError(
+        span,
+        "Invalid operation: '%s' %s '%s' is not a legal operation.",
+        typeString(left),
+        binaryOpString(op),
+        typeString(right));
+    arr_push(errors, error);
+}
+
+static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
+    Span span = joinSpans(binExpr->left->span, binExpr->right->span);
+    SLType left = checkExpr(errors, binExpr->left);
+    SLType right = checkExpr(errors, binExpr->right);
+    bool error = isErrType(left) || isErrType(right);
+
+    switch (binExpr->op) {
+    case opEq:
+    case opNeq:
+        if (!error && !canTypesCoerce(left, right)) {
+            reportInvalidOperation(errors, span, binExpr->op, left, right);
+        }
+        return BOOL_SLTYPE;
+    case opAdd:
+    case opSub:
+    case opMul:
+    case opDiv:
+        if (!error && (!canTypesCoerce(left, right) || !isPrim(left.def.raw) || !isTypeNumeric(left.def.prim->name))) {
+            reportInvalidOperation(errors, span, binExpr->op, left, right);
+        }
+        if (isErrType(left)) {
+            return right;
+        } else {
+            return left;
+        }
+    case opLeq:
+    case opGeq:
+    case opLt:
+    case opGt: {
+        if (!error && (!canTypesCoerce(left, right) || !isPrim(left.def.raw) || !isTypeNumeric(left.def.prim->name))) {
+            reportInvalidOperation(errors, span, binExpr->op, left, right);
+        }
+        return BOOL_SLTYPE;
+    }
+    }
+}
+
+static SLType checkVar(Array* errors, const Var* var) {
+    if (var->decl == NULL) {
+        return ERR_SLTYPE;
+    } else {
+        return typeToSLType(var->decl->type);
+    }
+}
+
+static SLType checkFnCall(Array* errors, const FnCall* fnCall) {
+    arr_iter(Param, fnCall->params, i, param, {
+        Param* param = arr_get(Param, fnCall->params, i);
+        SLType type = checkExpr(errors, param->expr);
+        if (param->arg == NULL) {
+            continue;
+        }
+        SLType argType = typeToSLType(param->arg->type);
+        if (!isErrType(argType)) {
+            checkTypeEquals(errors, "Parameter", param->expr->span, argType, type);
+        }
+    });
+    if (fnCall->def.raw == NULL) {
+        return ERR_SLTYPE;
+    }
+    if (isPrim(fnCall->def.raw)) {
+        return (SLType) {
+            .def = fnCall->def.prim,
+            .dimensions = arr_empty,
+        };
+    } else {
+        return typeToSLType(fnCall->def.fn->returnType);
+    }
+}
+
+static SLType checkConstruct(Array* errors, const Construct* construct) {
+    arr_iter(Prop, construct->props, i, prop, {
+        SLType type = checkExpr(errors, prop->expr);
+        if (prop->field == NULL) {
+            continue;
+        }
+        SLType argType = typeToSLType(prop->field->type);
+        if (!isErrType(argType)) {
+            checkTypeEquals(errors, "Property", prop->expr->span, argType, type);
+        }
+    });
+    if (construct->struc == NULL) {
+        return ERR_SLTYPE;
+    }
+    return (SLType) {
+        .def.struc = construct->struc,
+        .dimensions = arr_empty,
+    };
+}
+
+static SLType checkMember(Array* errors, const MemberExpr* member) {
+    SLType type = checkExpr(errors, member->expr);
+
+    if (isErrType(type)) {
+        return ERR_SLTYPE;
+    }
+    if (isTypeArray(type)) {
+        // TODO: array of primitive types allows .xyzw .rgb .uv (splat) access
+
+        Error error = mkError(
+            member->span,
+            "Array member access: array type '%s' does not have member '%s'.",
+            typeString(type),
+            member->member.name);
+        arr_push(errors, error);
+        // return element type
+        return (SLType) {
+            .def = type.def,
+            .dimensions = arr_slice(int32_t, type.dimensions, 1, type.dimensions.size),
+        };
+    }
+    // should be non-null, otherwise we would have gotten an error in checkExpr(member->expr)
+    assert(type.def.raw != NULL);
+
+    // NOTE: do primitive types float and int allow .xxxx splatting?
+    if (isPrim(type.def.raw)) {
+        Span span = member->expr->span;
+        arr_push(errors, mkError(span, "Scalar member access: scalar type %s does not have members.", type.def.prim->name));
+        return ERR_SLTYPE;
+    }
+    const Struct* struc = type.def.struc;
+    for (size_t i = 0; i < struc->fields.size; i++) {
+        Field* field = arr_get(Field, struc->fields, i);
+        if (strcmp(field->name.name, member->member.name) == 0) {
+            return typeToSLType(field->type);
+        }
+    }
+    // field not found
+    Span span = member->expr->span;
+    arr_push(errors, mkError(span, "Undefined field: '%s' is not a field of struct '%s'.", member->member.name, struc->name.name));
+    return ERR_SLTYPE;
+}
+
+static SLType checkNegate(Array* errors, const Negate* negate) {
+    SLType type = checkExpr(errors, negate->expr);
+    if (isErrType(type)) {
+        return ERR_SLTYPE;
+    }
+    if (!isPrim(type.def.raw) || !isTypeSigned(type.def.prim->name)) {
+        Span span = negate->expr->span;
+        arr_push(errors, mkError(span, "Invalid negation: -'%s' is invalid.", typeString(type)));
+    }
+    return type;
+}
+
+static SLType checkExpr(Array* errors, const Expr* expr) {
+    switch (expr->kind) {
+    case exInt:
+        return INT_SLTYPE;
+    case exFloat:
+        return FLOAT_SLTYPE;
+    case exBool:
+        return BOOL_SLTYPE;
+    case exVar:
+        return checkVar(errors, &expr->var);
+    case exFnCall:
+        return checkFnCall(errors, &expr->fnCall);
+    case exConstruct:
+        return checkConstruct(errors, &expr->construct);
+    case exBinary:
+        return checkBinaryExpr(errors, &expr->binary);
+    case exMember:
+        return checkMember(errors, &expr->member);
+    case exNegate:
+        return checkNegate(errors, &expr->negate);
+    }
+}
+
+static void checkVarDecl(Array* errors, const VarDecl* varDecl) {
+    SLType type = checkExpr(errors, &varDecl->expr);
+    if (isErrType(type)) {
+        return;
+    }
+    SLType exprType = typeToSLType(varDecl->var.type);
+    if (isErrType(exprType)) {
+        return;
+    }
+    checkTypeEquals(errors, "Variable declaration", varDecl->span, type, exprType);
+}
+
+static void checkAssign(Array* errors, const Assign* assign) {
+    SLType type = checkExpr(errors, &assign->expr);
+    if (isErrType(type)) {
+        return;
+    }
+    if (assign->var == NULL) {
+        return;
+    }
+    SLType exprType = typeToSLType(assign->var->type);
+    checkTypeEquals(errors, "Assignment", assign->span, type, exprType);
+}
+
+static void checkReturn(Array* errors, const SLType returnType, const Return* returnStmt) {
+    SLType type = checkExpr(errors, &returnStmt->expr);
+    if (isErrType(type)) {
+        return;
+    }
+    checkTypeEquals(errors, "Return", returnStmt->expr.span, returnType, type);
+}
+
+static void checkStmt(Array* errors, const SLType returnType, const Stmt* stmt);
+
+static void checkForLoop(Array* errors, const SLType returnType, const ForLoop* forLoop) {
+    checkVarDecl(errors, &forLoop->decl);
+
+    SLType condType = checkExpr(errors, &forLoop->cond);
+    checkAssign(errors, &forLoop->step);
+    arr_iter(Stmt, forLoop->stmts, i, stmt, {
+        checkStmt(errors, returnType, arr_get(Stmt, forLoop->stmts, i));
+    });
+}
+
+static void checkStmt(Array* errors, const SLType returnType, const Stmt* stmt) {
+    switch (stmt->kind) {
+    case stExpr:
+        checkExpr(errors, &stmt->expr);
+        return;
+    case stVarDecl:
+        return checkVarDecl(errors, &stmt->varDecl);
+    case stAssign:
+        return checkAssign(errors, &stmt->assign);
+    case stReturn:
+        return checkReturn(errors, returnType, &stmt->returnStmt);
+    case stForLoop:
+        return checkForLoop(errors, returnType, &stmt->forLoop);
+    }
+}
+
+static void checkFunction(Array* errors, const Function* function) {
+    // NOTE: early exit if there are arg / returnType errors?
+
+    SLType returnType = typeToSLType(function->returnType);
+
+    arr_iter(Stmt, function->stmts, i, stmt, {
+        checkStmt(errors, returnType, stmt);
+    });
+}
+
+// NOTE: maybe arrays should have a virtual .size field?
+// NOTE: idea: for i in 0 to 10
+
+// NOTE: buffers in GLSL always need a block { fields }, but they don't in US
+
+// TODO: check that constant.expr is evaluatable at compile-time
+
+// Returns an array of Errors.
+Array checkTypes(File* file) {
+    Array errors = arr_empty;
+
+    arr_iter(Function, file->functions.array, i, function, {
+        checkFunction(&errors, function);
+    });
+    checkFunction(&errors, &file->main);
+    return errors;
+}

@@ -32,11 +32,14 @@ Expr mkBoolExpr(Span span, bool value) {
     };
 }
 
-Expr mkVarExpr(Span span, Ident name) {
+Expr mkVarExpr(Ident name) {
     return (Expr) {
-        .span = span,
+        .span = name.span,
         .kind = exVar,
-        .varName = name,
+        .var = (Var) {
+            .span = name.span,
+            .name = name.name,
+        },
     };
 }
 
@@ -47,19 +50,24 @@ Expr mkFnCall(Span span, Ident name, Array params) {
         .fnCall = (FnCall) { .name = name, .params = params },
     };
 }
+Expr mkConstruct(Span span, Ident name, Array props) {
+    return (Expr) {
+        .span = span,
+        .kind = exConstruct,
+        .construct = (Construct) { .name = name, .props = props },
+    };
+}
 
 Param mkParam(Span span, Expr expr) {
     return (Param) {
         .span = span,
-        .named = false,
         .expr = alloc(expr),
     };
 }
 
-Param mkNamedParam(Span span, Ident name, Expr expr) {
-    return (Param) {
+Prop mkProp(Span span, Ident name, Expr expr) {
+    return (Prop) {
         .span = span,
-        .named = true,
         .name = name,
         .expr = alloc(expr),
     };
@@ -92,37 +100,29 @@ Expr mkNegate(Span span, Expr expr) {
 Type mkNoType() {
     return (Type) {
         .span = NO_SPAN,
-        .name = (Ident) { .name = strdup(NAME_NO_TYPE) },
+        .name = (Ident) { .span = NO_SPAN, .name = strdup(NAME_NO_TYPE) },
         .dimensions = arr_empty,
     };
 }
 
 Type mkType(Span span, Ident name) {
-    return (Type) {
-        .span = span,
-        .name = name,
-        .dimensions = arr_empty,
-    };
+    return (Type) { .span = span, .name = name, .dimensions = arr_empty };
 }
 
 Type mkArrayType(Span span, Ident name, Array dimensions) {
-    return (Type) {
-        .span = span,
-        .name = name,
-        .dimensions = dimensions,
-    };
+    return (Type) { .span = span, .name = name, .dimensions = dimensions };
 }
 
-VarDecl mkVarDecl(Span span, Ident name, Type type, Expr expr) {
-    return (VarDecl) { .span = span, .name = name, .type = type, .expr = expr };
+TypedVar mkTypedVar(Span span, Ident name, Type type) {
+    return (TypedVar) { .span = span, .name = name, type = type };
+}
+
+VarDecl mkVarDecl(Span span, TypedVar var, Expr expr) {
+    return (VarDecl) { .span = span, .expr = expr };
 }
 
 Stmt mkExprStmt(Span span, Expr expr) {
-    return (Stmt) {
-        .span = span,
-        .kind = stExpr,
-        .expr = expr,
-    };
+    return (Stmt) { .span = span, .kind = stExpr, .expr = expr };
 }
 
 Assign mkAssign(Span span, Ident name, Expr expr) {
@@ -145,7 +145,8 @@ Stmt mkForLoop(Span span, VarDecl decl, Expr cond, Assign step, Array stmts) {
             .decl = decl,
             .cond = cond,
             .step = step,
-            .stmts = stmts }
+            .stmts = stmts,
+        }
     };
 }
 
@@ -156,37 +157,20 @@ Import mkImport(Span span, Ident name) {
     };
 }
 
-Constant mkConstant(Span span, Ident name, Type type, Expr expr) {
+Constant mkConstant(Span span, TypedVar var, Expr expr) {
     return (Constant) {
         .span = span,
-        .name = name,
-        .type = type,
+        .var = var,
         .expr = expr,
     };
 }
 
-Uniform mkUniform(Span span, Ident name, Type type) {
-    return (Uniform) {
-        .span = span,
-        .name = name,
-        .type = type,
-    };
+Uniform mkUniform(Span span, TypedVar var) {
+    return (Uniform) { .span = span, .var = var };
 }
 
-Buffer mkBuffer(Span span, Ident name, Type type) {
-    return (Buffer) {
-        .span = span,
-        .name = name,
-        .type = type,
-    };
-}
-
-Field mkField(Span span, Ident name, Type type) {
-    return (Field) {
-        .span = span,
-        .name = name,
-        .type = type,
-    };
+Buffer mkBuffer(Span span, TypedVar var) {
+    return (Buffer) { .span = span, .var = var };
 }
 
 Struct mkStruct(Span span, Ident name, Array fields) {
@@ -194,14 +178,6 @@ Struct mkStruct(Span span, Ident name, Array fields) {
         .span = span,
         .name = name,
         .fields = fields,
-    };
-}
-
-Arg mkArg(Span span, Ident name, Type type) {
-    return (Arg) {
-        .span = span,
-        .name = name,
-        .type = type,
     };
 }
 
