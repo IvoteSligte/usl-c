@@ -9,7 +9,7 @@ void freeIdent(Ident* ident) {
 }
 
 void freeType(Type* type) {
-    freeIdent(&type->name);
+    // skip resolved type->name
     arr_free(int32_t, type->dimensions, noop);
 }
 
@@ -114,7 +114,7 @@ void freeVarDecl(VarDecl* varDecl) {
 }
 
 void freeAssign(Assign* assign) {
-    freeIdent(&assign->name);
+    // skip resolved assign->name
     freeExpr(&assign->expr);
 }
 

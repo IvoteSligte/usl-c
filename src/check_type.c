@@ -255,6 +255,7 @@ static SLType checkNegate(Array* errors, const Negate* negate) {
 static SLType checkExpr(Array* errors, const Expr* expr) {
     switch (expr->kind) {
     case exInt:
+        // TODO: return type that can be converted to int/uint/float depending on context
         return INT_SLTYPE;
     case exFloat:
         return FLOAT_SLTYPE;
