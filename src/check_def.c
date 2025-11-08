@@ -145,8 +145,7 @@ bool checkParamCount(Array* errors, Span span, size_t expected, size_t found) {
         Error error = mkError(
             span,
             "Parameter count mismatch: expected %zu parameters, found %zu",
-            expected,
-            found);
+            expected, found);
         arr_push(errors, error);
     }
     return found == expected;
@@ -187,7 +186,11 @@ static void checkVar(Array* errors, const Env* env, Var* var) {
     }
     free(var->name);
     var->decl = NULL;
-    arr_push(errors, mkError(var->span, "Undefined variable: '%s' is not defined.", var->name));
+    Error error = mkError(
+        var->span,
+        "Undefined variable: '%s' is not defined.",
+        var->name);
+    arr_push(errors, error);
 }
 
 static void checkFnCall(Array* errors, const Env* env, FnCall* fnCall) {
@@ -217,7 +220,11 @@ static void checkFnCall(Array* errors, const Env* env, FnCall* fnCall) {
         });
         return;
     }
-    arr_push(errors, mkError(fnCall->name.span, "Undefined function: '%s' is not defined.", fnCall->name.name));
+    Error error = mkError(
+        fnCall->name.span,
+        "Undefined function: '%s' is not defined.",
+        fnCall->name.name);
+    arr_push(errors, error);
     fnCall->def.raw = NULL;
     arr_iter(Param, fnCall->params, i, param, {
         checkExpr(errors, env, param->expr);
@@ -228,7 +235,11 @@ static void checkFnCall(Array* errors, const Env* env, FnCall* fnCall) {
 static void checkConstruct(Array* errors, const Env* env, Construct* construct) {
     const Struct* struc;
     if (!struct_map_get(&env->structs, construct->name.name, &struc)) {
-        arr_push(errors, mkError(construct->span, "Undefined struct: '%s' is not defined.", construct->name));
+        Error error = mkError(
+            construct->span,
+            "Undefined struct: '%s' is not defined.",
+            construct->name);
+        arr_push(errors, error);
         arr_iter(Prop, construct->props, i, prop, {
             checkExpr(errors, env, prop->expr);
             prop->field = NULL;
@@ -252,7 +263,8 @@ static void checkConstruct(Array* errors, const Env* env, Construct* construct) 
         if (fieldIndex == NOT_FOUND) {
             Error error = mkError(
                 prop->span,
-                "Unknown field: struct '%s' has no field '%s'.", struc->name.name, prop->name.name);
+                "Unknown field: struct '%s' has no field '%s'.",
+                struc->name.name, prop->name.name);
             arr_push(errors, error);
             free(prop->name.name);
             prop->field = NULL;
@@ -264,7 +276,8 @@ static void checkConstruct(Array* errors, const Env* env, Construct* construct) 
         if (usedFields[fieldIndex]) {
             Error error = mkError(
                 prop->span,
-                "Duplicate property: '%s' already used.", prop->name.name);
+                "Duplicate property: '%s' already used.",
+                prop->name.name);
             arr_push(errors, error);
             continue;
         }

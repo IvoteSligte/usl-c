@@ -84,12 +84,14 @@ char* typeString(SLType type) {
 bool checkTypeEquals(Array* errors, const char* errPrefix, Span span, SLType expected, SLType found) {
     bool equal = typeEquals(expected, found);
     if (!equal) {
+        char* expectedS = typeString(expected);
+        char* foundS = typeString(found);
         Error error = mkError(
             span,
             "%s type mismatch: expected '%s', found '%s'.",
-            errPrefix,
-            typeString(expected),
-            typeString(found));
+            errPrefix, expectedS, foundS);
+        free(expectedS);
+        free(foundS);
         arr_push(errors, error);
     }
     return equal;
@@ -98,12 +100,12 @@ bool checkTypeEquals(Array* errors, const char* errPrefix, Span span, SLType exp
 static SLType checkExpr(Array* errors, const Expr* expr);
 
 void reportInvalidOperation(Array* errors, Span span, BinaryOp op, SLType left, SLType right) {
+    char* leftS = typeString(left);
+    char* rightS = typeString(right);
     Error error = mkError(
         span,
         "Invalid operation: '%s' %s '%s' is not a legal operation.",
-        typeString(left),
-        binaryOpString(op),
-        typeString(right));
+        leftS, binaryOpString(op), rightS);
     arr_push(errors, error);
 }
 
@@ -206,11 +208,12 @@ static SLType checkMember(Array* errors, const MemberExpr* member) {
     if (isTypeArray(type)) {
         // TODO: array of primitive types allows .xyzw .rgb .uv (splat) access
 
+        char* typeS = typeString(type);
         Error error = mkError(
             member->span,
             "Array member access: array type '%s' does not have member '%s'.",
-            typeString(type),
-            member->member.name);
+            typeS, member->member.name);
+        free(typeS);
         arr_push(errors, error);
         // return element type
         return (SLType) {
@@ -224,7 +227,11 @@ static SLType checkMember(Array* errors, const MemberExpr* member) {
     // NOTE: do primitive types float and int allow .xxxx splatting?
     if (isPrim(type.def.raw)) {
         Span span = member->expr->span;
-        arr_push(errors, mkError(span, "Scalar member access: scalar type %s does not have members.", type.def.prim->name));
+        Error error = mkError(
+            span,
+            "Scalar member access: scalar type %s does not have members.",
+            type.def.prim->name);
+        arr_push(errors, error);
         return ERR_SLTYPE;
     }
     const Struct* struc = type.def.struc;
@@ -236,7 +243,11 @@ static SLType checkMember(Array* errors, const MemberExpr* member) {
     }
     // field not found
     Span span = member->expr->span;
-    arr_push(errors, mkError(span, "Undefined field: '%s' is not a field of struct '%s'.", member->member.name, struc->name.name));
+    Error error = mkError(
+        span,
+        "Undefined field: '%s' is not a field of struct '%s'.",
+        member->member.name, struc->name.name);
+    arr_push(errors, error);
     return ERR_SLTYPE;
 }
 
@@ -247,7 +258,13 @@ static SLType checkNegate(Array* errors, const Negate* negate) {
     }
     if (!isPrim(type.def.raw) || !isTypeSigned(type.def.prim->name)) {
         Span span = negate->expr->span;
-        arr_push(errors, mkError(span, "Invalid negation: -'%s' is invalid.", typeString(type)));
+        char* typeS = typeString(type);
+        Error error = mkError(
+            span,
+            "Invalid negation: -'%s' is invalid.",
+            typeS);
+        free(typeS);
+        arr_push(errors, error);
     }
     return type;
 }
