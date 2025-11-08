@@ -1,7 +1,7 @@
 #include "check.h"
 #include "error.h"
 #include "format.h"
-#include "type.h"
+#include "prim.h"
 #include <assert.h>
 
 // A SpanLess Type
@@ -126,7 +126,7 @@ static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
     case opSub:
     case opMul:
     case opDiv:
-        if (!error && (!canTypesCoerce(left, right) || !isPrim(left.def.raw) || !isTypeNumeric(left.def.prim->name))) {
+        if (!error && (!canTypesCoerce(left, right) || !isPrim(left.def.raw) || !isPrimNumeric(left.def.prim->name))) {
             reportInvalidOperation(errors, span, binExpr->op, left, right);
         }
         if (isErrType(left)) {
@@ -138,7 +138,7 @@ static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
     case opGeq:
     case opLt:
     case opGt: {
-        if (!error && (!canTypesCoerce(left, right) || !isPrim(left.def.raw) || !isTypeNumeric(left.def.prim->name))) {
+        if (!error && (!canTypesCoerce(left, right) || !isPrim(left.def.raw) || !isPrimNumeric(left.def.prim->name))) {
             reportInvalidOperation(errors, span, binExpr->op, left, right);
         }
         return BOOL_SLTYPE;
@@ -256,7 +256,7 @@ static SLType checkNegate(Array* errors, const Negate* negate) {
     if (isErrType(type)) {
         return ERR_SLTYPE;
     }
-    if (!isPrim(type.def.raw) || !isTypeSigned(type.def.prim->name)) {
+    if (!isPrim(type.def.raw) || !isPrimSigned(type.def.prim->name)) {
         Span span = negate->expr->span;
         char* typeS = typeString(type);
         Error error = mkError(

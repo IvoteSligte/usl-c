@@ -1,6 +1,7 @@
 #pragma once
 
 #include "array.h"
+#include "prim.h"
 #include "span.h"
 #include <stdbool.h>
 
@@ -9,20 +10,6 @@ typedef struct {
     // Owned string.
     char* name;
 } Ident;
-
-typedef struct {
-    const char* name;
-} Prim;
-
-extern const Prim PRIM_NO_TYPE;
-extern const Prim PRIM_BOOL;
-extern const Prim PRIM_INT;
-extern const Prim PRIM_UINT;
-extern const Prim PRIM_FLOAT;
-extern const Prim PRIM_NORM;
-
-// Checks if a pointer points directly to a PRIM_* declaration.
-bool isPrim(const void* ptr);
 
 typedef struct Struct Struct;
 
