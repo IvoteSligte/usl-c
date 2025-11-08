@@ -1,6 +1,7 @@
+
 #include "ast.h"
 
-const char* NAME_NO_TYPE = "<no_type>";
+const Prim PRIM_NO_TYPE = (Prim) { .name = "<no_type>" };
 
 const Prim PRIM_BOOL = (Prim) { .name = "B" };
 const Prim PRIM_INT = (Prim) { .name = "I" };

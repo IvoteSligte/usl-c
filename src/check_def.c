@@ -113,9 +113,9 @@ void checkUndefinedType(Array* errors, const Env* env, Type* type) {
         return;
     }
     Error error = mkError(
-        type->span,
+        type->name.span,
         "Unknown type: '%s' is not declared.",
-        type->name);
+        type->name.name);
     arr_push(errors, error);
     free(type->name.name);
     type->def.raw = NULL;
@@ -398,11 +398,12 @@ Array checkDefs(File* file) {
     // TODO: F2, F3, F4, I2, I3, I4, U2, U3, U4, B2, B3, B4, N2, N3, N4, M2, M3, M4, M2x3, M3x2, M4x2, M4x3, M2x4, M3x4
     //     make primitive Def an SLType and just add the aliases
 
-    prim_map_insert(&env.prims, "F", &PRIM_FLOAT); // float
-    prim_map_insert(&env.prims, "I", &PRIM_INT); // int
-    prim_map_insert(&env.prims, "U", &PRIM_UINT); // uint
-    prim_map_insert(&env.prims, "B", &PRIM_BOOL); // bool
-    prim_map_insert(&env.prims, "N", &PRIM_NORM); // normalized float
+    prim_map_insert(&env.prims, PRIM_NO_TYPE.name, &PRIM_FLOAT); // float
+    prim_map_insert(&env.prims, PRIM_FLOAT.name, &PRIM_FLOAT); // float
+    prim_map_insert(&env.prims, PRIM_INT.name, &PRIM_INT); // int
+    prim_map_insert(&env.prims, PRIM_UINT.name, &PRIM_UINT); // uint
+    prim_map_insert(&env.prims, PRIM_BOOL.name, &PRIM_BOOL); // bool
+    prim_map_insert(&env.prims, PRIM_NORM.name, &PRIM_NORM); // normalized float
 
     if (file->imports.array.size > 0) {
         Array* errs = &errors;

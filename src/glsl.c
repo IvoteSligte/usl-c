@@ -196,7 +196,7 @@ char* typeToGLSL(Type type) {
                 return strdup("bool");
         }
     }
-    if (strcmp(type.name.name, NAME_NO_TYPE) == 0) {
+    if (strcmp(type.name.name, PRIM_NO_TYPE.name) == 0) {
         return strdup("void");
     }
     char* s = strdup(type.name.name);

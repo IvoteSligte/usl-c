@@ -100,7 +100,7 @@ Expr mkNegate(Span span, Expr expr) {
 Type mkNoType() {
     return (Type) {
         .span = NO_SPAN,
-        .name = (Ident) { .span = NO_SPAN, .name = strdup(NAME_NO_TYPE) },
+        .name = (Ident) { .span = NO_SPAN, .name = strdup(PRIM_NO_TYPE.name) },
         .dimensions = arr_empty,
     };
 }
@@ -118,7 +118,7 @@ TypedVar mkTypedVar(Span span, Ident name, Type type) {
 }
 
 VarDecl mkVarDecl(Span span, TypedVar var, Expr expr) {
-    return (VarDecl) { .span = span, .expr = expr };
+    return (VarDecl) { .span = span, .var = var, .expr = expr };
 }
 
 Stmt mkExprStmt(Span span, Expr expr) {

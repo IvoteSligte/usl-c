@@ -10,12 +10,11 @@ typedef struct {
     char* name;
 } Ident;
 
-extern const char* NAME_NO_TYPE;
-
 typedef struct {
     const char* name;
 } Prim;
 
+extern const Prim PRIM_NO_TYPE;
 extern const Prim PRIM_BOOL;
 extern const Prim PRIM_INT;
 extern const Prim PRIM_UINT;
