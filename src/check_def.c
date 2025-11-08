@@ -166,21 +166,27 @@ size_t findField(const Array fields, const char* name) {
 static void checkVar(Array* errors, const Env* env, Var* var) {
     const TypedVar* decl;
     if (local_map_get(&env->locals, var->name, &decl)) {
+        free(var->name);
         var->decl = decl;
         return;
     }
     if (var_map_get(&env->constants, var->name, &decl)) {
+        free(var->name);
         var->decl = decl;
         return;
     }
     if (var_map_get(&env->buffers, var->name, &decl)) {
+        free(var->name);
         var->decl = decl;
         return;
     }
     if (var_map_get(&env->uniforms, var->name, &decl)) {
+        free(var->name);
         var->decl = decl;
         return;
     }
+    free(var->name);
+    var->decl = NULL;
     arr_push(errors, mkError(var->span, "Undefined variable: '%s' is not defined.", var->name));
 }
 
@@ -292,6 +298,7 @@ static void checkExpr(Array* errors, const Env* env, Expr* expr) {
 
 static void checkVarDecl(Array* errors, Env* env, VarDecl* varDecl) {
     checkUndefinedType(errors, env, &varDecl->var.type);
+    checkExpr(errors, env, &varDecl->expr);
 
     if (var_map_has(&env->locals.scope, varDecl->var.name.name)) {
         Error error = mkError(
