@@ -209,7 +209,7 @@ char* genProp(const Prop prop) {
 char* genConstruct(const Construct construct) {
     // FIXME: properly order properties
     char* params = genJoin(Prop, construct.props, "%s, %s");
-    char* output = strFormat("%s(%s)", construct.struc->name, params);
+    char* output = strFormat("%s(%s)", construct.struc->name.name, params);
     free(params);
     return output;
 }
