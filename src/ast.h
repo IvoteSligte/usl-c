@@ -226,9 +226,10 @@ typedef struct {
     Array stmts;
 } IfStmt; // TODO: elif cond {} or else if cond {}, else {},
 //     or something like a mutually exclusive condition block
-// condition {
+// match {
 //     x == 1 { /* action 1 */ }
 //     x == 3 { /* action 2 */ }
+//     /* default action */
 // }
 
 typedef struct {
