@@ -58,6 +58,11 @@ bool isArray(Type type) {
     return type.dimensions.size > 0;
 }
 
+bool fnReturnChanged(const Function* function) {
+    Type type = function->returnType;
+    return !isPrim(type.def.raw) && strEndsWith(type.def.struc->name.name, "_return_");
+}
+
 void ppFunctionHeader(Array* auxStructs, Function* function) {
     // primitive types and non-arrays do not need wrappers
     if (isGLSLPrim(function->returnType) || !isArray(function->returnType)) {
@@ -83,40 +88,53 @@ void ppFunctionHeader(Array* auxStructs, Function* function) {
 void ppExpr(Expr* expr) {
     if (expr->kind == exFnCall) {
         FnCall* fnCall = &expr->fnCall;
-        Type type = fnCall->def.fn->returnType;
-        if (!isPrim(type.def.raw) && strEndsWith(type.def.struc->name.name, "_return_")) {
+        if (fnReturnChanged(fnCall->def.fn)) {
             *expr = mkMemberExpr(NO_SPAN, *expr, mkIdent(NO_SPAN, strdup("o")));
         }
     }
 }
 
-void ppStmt(Stmt* stmt);
+// Processes a statement in a function body, specifically one whose return type may have changed.
+// If it has not changed, newReturnName == NULL, otherwise it is the name of the new return type.
+void ppStmt(const Struct* newReturnType, Stmt* stmt);
 
-void ppForLoop(ForLoop* forLoop) {
+void ppForLoop(const Struct* newReturnType, ForLoop* forLoop) {
     arr_iter(Stmt, forLoop->stmts, i, stmt, {
-        ppStmt(stmt);
+        ppStmt(newReturnType, stmt);
     });
 }
 
-void ppStmt(Stmt* stmt) {
+void ppStmt(const Struct* newReturnType, Stmt* stmt) {
     switch (stmt->kind) {
     case stExpr:
         return ppExpr(&stmt->expr);
     case stForLoop:
-        return ppForLoop(&stmt->forLoop);
+        return ppForLoop(newReturnType, &stmt->forLoop);
     case stVarDecl:
         return ppExpr(&stmt->varDecl.expr);
     case stAssign:
         return ppExpr(&stmt->assign.expr);
-    case stReturn:
-        return ppExpr(&stmt->returnStmt.expr);
+    case stReturn: {
+        ppExpr(&stmt->returnStmt.expr);
+        if (newReturnType != NULL) {
+            Prop prop = mkProp(NO_SPAN, (Ident) {}, stmt->returnStmt.expr);
+            prop.field = NULL; // glsl does not access .field
+            Expr expr = mkConstruct(NO_SPAN, (Ident) {}, arr_one(prop));
+            expr.construct.struc = newReturnType; // name has already been resolved at this stage
+            stmt->returnStmt.expr = expr;
+        }
+        return;
+    }
     }
 }
 
 void ppFunctionBody(Function* function) {
+    const Struct* newReturnType = fnReturnChanged(function)
+        ? function->returnType.def.struc
+        : NULL;
     // update all function calls that depend on newly added structs
     arr_iter(Stmt, function->stmts, i, stmt, {
-        ppStmt(stmt);
+        ppStmt(newReturnType, stmt);
     });
 }
 
