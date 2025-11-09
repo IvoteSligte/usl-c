@@ -372,7 +372,7 @@ char* uniformToGLSL(const Uniform uniform) {
 
 char* bufferToGLSL(const Buffer buffer) {
     char* var = typedVarToGLSL(buffer.var);
-    char* output = strFormat("buffer %s_buffer_ {\n\t%s;\n};", buffer.var.name, var);
+    char* output = strFormat("buffer %s_buffer_ {\n\t%s;\n};", buffer.var.name.name, var);
     free(var);
     return output;
 }
@@ -413,7 +413,7 @@ char* fileToGLSL(File file) {
     Array auxStructs = glslPPFile(&file);
 
     // generate strings
-    char* constants = glslJoin(constant, Constant, file.constants.array, "%s\n\n%s");
+    char* constants = glslJoin(constant, Constant, file.constants.array, "%s\n%s");
     char* structs = glslJoin(struct, Struct, file.structs.array, "%s\n\n%s");
     char* auxStructsS = glslJoin(struct, Struct, auxStructs, "%s\n\n%s"); // append to the other structs
     char* uniforms = glslJoin(uniform, Uniform, file.uniforms.array, "%s\n\n%s");

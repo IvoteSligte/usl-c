@@ -84,15 +84,34 @@ void ppExpr(Expr* expr) {
     if (expr->kind == exFnCall) {
         FnCall* fnCall = &expr->fnCall;
         Type type = fnCall->def.fn->returnType;
+        printf("FNCALL(%s)\n", fnCall->def.fn->name.name);
+        // printf("RETURN(%s)\n", type.def.struc->name.name);
         if (!isPrim(type.def.raw) && strEndsWith(type.def.struc->name.name, "_return_")) {
             *expr = mkMemberExpr(NO_SPAN, *expr, mkIdent(NO_SPAN, "o"));
         }
     }
 }
 
+void ppStmt(Stmt* stmt);
+
+void ppForLoop(ForLoop* forLoop) {
+    arr_iter(Stmt, forLoop->stmts, i, stmt, {
+        ppStmt(stmt);
+    });
+}
+
 void ppStmt(Stmt* stmt) {
-    if (stmt->kind == stExpr) {
-        ppExpr(&stmt->expr);
+    switch (stmt->kind) {
+    case stExpr:
+        return ppExpr(&stmt->expr);
+    case stForLoop:
+        return ppForLoop(&stmt->forLoop);
+    case stVarDecl:
+        return ppExpr(&stmt->varDecl.expr);
+    case stAssign:
+        return ppExpr(&stmt->assign.expr);
+    case stReturn:
+        return ppExpr(&stmt->returnStmt.expr);
     }
 }
 
