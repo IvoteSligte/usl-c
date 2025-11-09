@@ -49,7 +49,7 @@ functions {
 			spheres Sphere[3] = getScene();
 
 			for (si I = 0; si < 3; si += 1) {
-				if si == 3 {
+				if (si == 3) {
 					return false;
 				}
 				d F = 1.0;
