@@ -196,6 +196,7 @@ static void checkVar(Array* errors, const Env* env, Var* var) {
 static void checkFnCall(Array* errors, const Env* env, FnCall* fnCall) {
     FnDef def;
     if (fn_map_get(&env->fns, fnCall->name.name, &def.fn)) {
+        free(fnCall->name.name);
         fnCall->def = def;
         checkParamCount(errors, fnCall->span, def.fn->args.size, fnCall->params.size);
         arr_iter(Param, fnCall->params, i, param, {
@@ -216,7 +217,7 @@ static void checkFnCall(Array* errors, const Env* env, FnCall* fnCall) {
 
         arr_iter(Param, fnCall->params, i, param, {
             checkExpr(errors, env, param->expr);
-            // TODO: param->arg = /**/;
+            param->arg = NULL;
         });
         return;
     }
@@ -225,6 +226,7 @@ static void checkFnCall(Array* errors, const Env* env, FnCall* fnCall) {
         "Undefined function: '%s' is not defined.",
         fnCall->name.name);
     arr_push(errors, error);
+    free(fnCall->name.name);
     fnCall->def.raw = NULL;
     arr_iter(Param, fnCall->params, i, param, {
         checkExpr(errors, env, param->expr);

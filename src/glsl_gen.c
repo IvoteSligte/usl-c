@@ -197,7 +197,7 @@ char* genParam(const Param param) {
 
 char* genFnCall(const FnCall fnCall) {
     char* params = genJoin(Param, fnCall.params, "%s, %s");
-    char* output = strFormat("%s(%s)", fnCall.name.name, params);
+    char* output = strFormat("%s(%s)", fnCall.def.fn->name.name, params);
     free(params);
     return output;
 }
