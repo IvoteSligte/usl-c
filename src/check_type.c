@@ -83,20 +83,20 @@ char* typeString(SLType type) {
     return s;
 }
 
-bool checkTypeEquals(Array* errors, const char* errPrefix, Span span, SLType expected, SLType found) {
-    bool equal = typeEquals(expected, found);
-    if (!equal) {
-        char* expectedS = typeString(expected);
-        char* foundS = typeString(found);
+bool checkCanCoerceType(Array* errors, const char* errPrefix, Span span, SLType srcType, SLType dstType) {
+    bool valid = canTypeCoerceTo(srcType, dstType);
+    if (!valid) {
+        char* src = typeString(srcType);
+        char* dst = typeString(dstType);
         Error error = mkError(
             span,
             "%s type mismatch: expected '%s', found '%s'.",
-            errPrefix, expectedS, foundS);
-        free(expectedS);
-        free(foundS);
+            errPrefix, dst, src);
+        free(src);
+        free(dst);
         arr_push(errors, error);
     }
-    return equal;
+    return valid;
 }
 
 static SLType checkExpr(Array* errors, const Expr* expr);
@@ -165,13 +165,13 @@ static SLType checkVar(Array* errors, const Var* var) {
 static SLType checkFnCall(Array* errors, const FnCall* fnCall) {
     arr_iter(Param, fnCall->params, i, param, {
         Param* param = arr_get(Param, fnCall->params, i);
-        SLType type = checkExpr(errors, param->expr);
+        SLType exprType = checkExpr(errors, param->expr);
         if (param->arg == NULL) {
             continue;
         }
         SLType argType = typeToSLType(param->arg->type);
         if (!isErrType(argType)) {
-            checkTypeEquals(errors, "Parameter", param->expr->span, argType, type);
+            checkCanCoerceType(errors, "Parameter", param->expr->span, exprType, argType);
         }
     });
     if (fnCall->def.raw == NULL) {
@@ -189,13 +189,13 @@ static SLType checkFnCall(Array* errors, const FnCall* fnCall) {
 
 static SLType checkConstruct(Array* errors, const Construct* construct) {
     arr_iter(Prop, construct->props, i, prop, {
-        SLType type = checkExpr(errors, prop->expr);
+        SLType exprType = checkExpr(errors, prop->expr);
         if (prop->field == NULL) {
             continue;
         }
         SLType argType = typeToSLType(prop->field->type);
         if (!isErrType(argType)) {
-            checkTypeEquals(errors, "Property", prop->expr->span, argType, type);
+            checkCanCoerceType(errors, "Property", prop->expr->span, exprType, argType);
         }
     });
     if (construct->struc == NULL) {
@@ -280,8 +280,7 @@ static SLType checkNegate(Array* errors, const Negate* negate) {
 static SLType checkExpr(Array* errors, const Expr* expr) {
     switch (expr->kind) {
     case exInt:
-        // TODO: return type that can be converted to int/uint/float depending on context
-        return INT_SLTYPE;
+        return UINT_SLTYPE;
     case exFloat:
         return FLOAT_SLTYPE;
     case exBool:
@@ -302,15 +301,15 @@ static SLType checkExpr(Array* errors, const Expr* expr) {
 }
 
 static void checkVarDecl(Array* errors, const VarDecl* varDecl) {
-    SLType type = checkExpr(errors, &varDecl->expr);
-    if (isErrType(type)) {
+    SLType varType = checkExpr(errors, &varDecl->expr);
+    if (isErrType(varType)) {
         return;
     }
     SLType exprType = typeToSLType(varDecl->var.type);
     if (isErrType(exprType)) {
         return;
     }
-    checkTypeEquals(errors, "Variable declaration", varDecl->span, type, exprType);
+    checkCanCoerceType(errors, "Variable declaration", varDecl->span, exprType, varType);
 }
 
 void reportInvalidAssignment(Array* errors, Span span, AssignOp op, SLType varType, SLType exprType) {
@@ -336,7 +335,7 @@ static void checkAssign(Array* errors, const Assign* assign) {
         return;
     }
     if (assign->op == assNormal) {
-        checkTypeEquals(errors, "Assignment", assign->span, varType, exprType);
+        checkCanCoerceType(errors, "Assignment", assign->span, exprType, varType);
     } else if (!canDoArithOnTypes(varType, exprType)) {
         // + - * /
         reportInvalidAssignment(errors, assign->span, assign->op, varType, exprType);
@@ -344,11 +343,11 @@ static void checkAssign(Array* errors, const Assign* assign) {
 }
 
 static void checkReturn(Array* errors, const SLType returnType, const Return* returnStmt) {
-    SLType type = checkExpr(errors, &returnStmt->expr);
-    if (isErrType(type)) {
+    SLType exprType = checkExpr(errors, &returnStmt->expr);
+    if (isErrType(exprType)) {
         return;
     }
-    checkTypeEquals(errors, "Return", returnStmt->expr.span, returnType, type);
+    checkCanCoerceType(errors, "Return", returnStmt->expr.span, exprType, returnType);
 }
 
 static void checkStmt(Array* errors, const SLType returnType, const Stmt* stmt);
