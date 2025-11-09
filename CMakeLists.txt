@@ -49,6 +49,7 @@ add_executable(main
   src/format.c
   src/glsl.c
   src/glsl_pp.c
+  src/glsl_gen.c
   src/prim.c
   ${FLEX_Lexer_OUTPUTS}
   ${BISON_Parser_OUTPUTS}
