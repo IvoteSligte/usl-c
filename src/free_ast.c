@@ -122,6 +122,11 @@ void freeReturn(Return* returnStmt) {
     freeExpr(&returnStmt->expr);
 }
 
+void freeIfStmt(IfStmt* ifStmtStmt) {
+    freeExpr(&ifStmtStmt->cond);
+    arr_free(Stmt, ifStmtStmt->stmts, freeStmt);
+}
+
 void freeForLoop(ForLoop* forLoopStmt) {
     freeVarDecl(&forLoopStmt->decl);
     freeExpr(&forLoopStmt->cond);
@@ -139,6 +144,8 @@ void freeStmt(Stmt* stmt) {
         return freeAssign(&stmt->assign);
     case stReturn:
         return freeReturn(&stmt->returnStmt);
+    case stIfStmt:
+        return freeIfStmt(&stmt->ifStmt);
     case stForLoop:
         return freeForLoop(&stmt->forLoop);
     }
