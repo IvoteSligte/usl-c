@@ -16,6 +16,9 @@
 	      (Cur).begin = (Cur).end = YYRHSLOC(Rhs, 0).end;     \
 	    }                                                     \
 	}
+
+	// TODO: get rid of the ambiguity in constructors with blocks
+	// e.g. "if Struct{}" can be parsed as "(if Struct) {}" or "if (Struct {})"
 %}
 
 %code requires {
@@ -308,7 +311,7 @@ stmt:
 	| expr ';'            { $$ = mkExprStmt(@$, $1); }
 	| assign ';'  		  { $$ = (Stmt) { .span = @$, .kind = stAssign, .assign = $1 }; }
 	| RETURN expr ';'     { $$ = mkReturn(@$, $2); }
-	| IF expr '{' stmts '}' { $$ = mkIfStmt(@$, $2, $4); }
+	| IF '(' expr ')' '{' stmts '}' { $$ = mkIfStmt(@$, $3, $6); }
 	| FOR '(' var_decl ';' expr ';' assign ')' '{' stmts '}' {
 			$$ = mkForLoop(@$, $3, $5, $7, $10);
 		}
