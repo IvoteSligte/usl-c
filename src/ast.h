@@ -55,6 +55,7 @@ typedef enum {
     exConstruct,
     exBinary,
     exMember,
+    exIndex,
     exNegate,
 } ExprKind;
 
@@ -168,9 +169,17 @@ typedef struct {
 typedef struct {
     Span span;
     Expr* expr;
+    // Name resolution for .member is only done in the type checking stage,
+    // since the type of .expr needs to be known to determine what .member
+    // is a field of.
+    Expr* index;
+} IndexExpr;
+
+typedef struct {
+    Span span;
+    Expr* expr;
 } Negate;
 
-/* TODO: array indexing */
 typedef struct Expr {
     Span span;
     union {
@@ -182,6 +191,7 @@ typedef struct Expr {
         Construct construct;
         BinaryExpr binary;
         MemberExpr member;
+        IndexExpr index;
         Negate negate;
     };
     ExprKind kind;

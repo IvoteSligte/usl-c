@@ -77,7 +77,7 @@ Expr mkBinaryExpr(Span span, BinaryOp op, Expr left, Expr right) {
     return (Expr) {
         .span = span,
         .kind = exBinary,
-        .binary = (BinaryExpr) { .op = op, .left = alloc(left), .right = alloc(right) },
+        .binary = (BinaryExpr) { .span = span, .op = op, .left = alloc(left), .right = alloc(right) },
     };
 }
 
@@ -85,7 +85,15 @@ Expr mkMemberExpr(Span span, Expr expr, Ident member) {
     return (Expr) {
         .span = span,
         .kind = exMember,
-        .member = (MemberExpr) { .expr = alloc(expr), .member = member },
+        .member = (MemberExpr) { .span = span, .expr = alloc(expr), .member = member },
+    };
+}
+
+Expr mkIndexExpr(Span span, Expr expr, Expr index) {
+    return (Expr) {
+        .span = span,
+        .kind = exMember,
+        .index = (IndexExpr) { .span = span, .expr = alloc(expr), .index = alloc(index) },
     };
 }
 

@@ -25,6 +25,7 @@ char* strPrint(const char* restrict format, va_list argp) {
     vsprintf(buffer, format, argp);
     return buffer;
 }
+// TODO: strReformat that takes a char* after the format and reallocs that instead of doing malloc
 
 // User-facing interface for strPrint as this does not need a va_list.
 char* strFormat(const char* restrict format, ...) {

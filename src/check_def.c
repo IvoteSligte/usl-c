@@ -310,6 +310,11 @@ static void checkExpr(Array* errors, const Env* env, Expr* expr) {
     }
     case exMember:
         return checkExpr(errors, env, expr->member.expr);
+    case exIndex: {
+        checkExpr(errors, env, expr->index.expr);
+        checkExpr(errors, env, expr->index.index);
+        return;
+    }
     case exNegate:
         return checkExpr(errors, env, expr->negate.expr);
     }

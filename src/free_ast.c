@@ -51,6 +51,13 @@ void freeMemberExpr(MemberExpr* member) {
     free(member->expr); // dealloc box
 }
 
+void freeIndexExpr(IndexExpr* index) {
+    freeExpr(index->expr);
+    freeExpr(index->index);
+    free(index->expr); // dealloc box
+    free(index->index); // dealloc box
+}
+
 void freeNegate(Negate* negate) {
     freeExpr(negate->expr);
     free(negate->expr); // dealloc box
@@ -72,6 +79,8 @@ void freeExpr(Expr* expr) {
         return freeBinaryExpr(&expr->binary);
     case exMember:
         return freeMemberExpr(&expr->member);
+    case exIndex:
+        return freeIndexExpr(&expr->index);
     case exNegate:
         return freeNegate(&expr->negate);
     }

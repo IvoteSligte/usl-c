@@ -24,6 +24,8 @@ Expr mkBinaryExpr(Span span, BinaryOp op, Expr left, Expr right);
 
 Expr mkMemberExpr(Span span, Expr expr, Ident member);
 
+Expr mkIndexExpr(Span span, Expr expr, Expr index);
+
 Expr mkNegate(Span span, Expr expr);
 
 Type mkNoType();

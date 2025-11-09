@@ -5,6 +5,8 @@
 #include "string.h"
 #include <assert.h>
 
+// TODO: use pointers for everything
+
 // TODO: type coersion (separate pass?)
 
 // TODO: type check with _Generic?
@@ -214,19 +216,39 @@ char* genConstruct(const Construct construct) {
     return output;
 }
 
+// TODO: put parens around expressions as-needed instead of always
+//     also in IndexExpr
+
 char* genBinaryExpr(const BinaryExpr binaryExpr) {
     const char* op = genBinaryOp(binaryExpr.op);
     char* left = genExpr(*binaryExpr.left);
     char* right = genExpr(*binaryExpr.right);
-    char* output = strFormat("%s %s %s", left, op, right);
+    char* output = strFormat("(%s) %s (%s)", left, op, right);
     free(left);
     free(right);
     return output;
 }
 
-char* genMemberExpr(const MemberExpr memberExpr) {
-    char* expr = genExpr(*memberExpr.expr);
-    char* output = strFormat("%s.%s", expr, memberExpr.member.name);
+char* genMemberExpr(const MemberExpr member) {
+    char* expr = genExpr(*member.expr);
+    char* output = strFormat("%s.%s", expr, member.member.name);
+    free(expr);
+    return output;
+}
+
+char* genIndexExpr(const IndexExpr* index) {
+    char* indexExpr = genExpr(*index->index);
+
+    while (index->expr->kind == exIndex) {
+        index = &index->expr->index;
+        char* indexExpr2 = genExpr(*index->index);
+        char* newIndexExpr = strFormat("(%s) * (%s)", indexExpr2, indexExpr);
+        free(indexExpr);
+        free(indexExpr2);
+        indexExpr = newIndexExpr;
+    }
+    char* expr = genExpr(*index->expr);
+    char* output = strFormat("%s[%s]", expr, indexExpr);
     free(expr);
     return output;
 }
@@ -261,6 +283,8 @@ char* genExpr(const Expr expr) {
         return genBinaryExpr(expr.binary);
     case exMember:
         return genMemberExpr(expr.member);
+    case exIndex:
+        return genIndexExpr(&expr.index);
     case exNegate:
         return genNegate(expr.negate);
         break;

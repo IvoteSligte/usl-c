@@ -28,7 +28,7 @@ uniforms {
 }
 
 buffers {
-	spheres Sphere[3];
+	spheres Sphere[3][3];
 }
 
 functions {
@@ -36,7 +36,7 @@ functions {
 		return 1.0;
 	}
 
-	getScene() Sphere[3] {
+	getScene() Sphere[3][3] {
 		return spheres;
 	}
 
@@ -46,9 +46,10 @@ functions {
 		i I = 70; // shadowing test
 
 		for (i U = 0; i < RAY_STEPS; i += 1) {
-			spheres Sphere[3] = getScene();
+			spheres Sphere[3][3] = getScene();
 
 			for (si U = 0; si < 3; si += 1) {
+				spheres[0][0];
 				if (si == 3) {
 					return false;
 				}

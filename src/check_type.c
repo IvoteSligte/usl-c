@@ -223,11 +223,7 @@ static SLType checkMember(Array* errors, const MemberExpr* member) {
             typeS, member->member.name);
         free(typeS);
         arr_push(errors, error);
-        // return element type
-        return (SLType) {
-            .def = type.def,
-            .dimensions = arr_slice(int32_t, type.dimensions, 1, type.dimensions.size),
-        };
+        return ERR_SLTYPE;
     }
     // should be non-null, otherwise we would have gotten an error in checkExpr(member->expr)
     assert(type.def.raw != NULL);
@@ -257,6 +253,31 @@ static SLType checkMember(Array* errors, const MemberExpr* member) {
         member->member.name, struc->name.name);
     arr_push(errors, error);
     return ERR_SLTYPE;
+}
+
+static SLType checkIndex(Array* errors, const IndexExpr* index) {
+    SLType type = checkExpr(errors, index->expr);
+
+    if (isErrType(type)) {
+        return ERR_SLTYPE;
+    }
+    if (!isTypeArray(type)) {
+        // TODO: array of primitive types allows .xyzw .rgb .uv (splat) access
+
+        char* typeS = typeString(type);
+        Error error = mkError(
+            index->span,
+            "Scalar indexing: cannot index non-array type '%s'.",
+            typeS);
+        free(typeS);
+        arr_push(errors, error);
+        return ERR_SLTYPE;
+    }
+    // return element type
+    return (SLType) {
+        .def = type.def,
+        .dimensions = arr_slice(int32_t, type.dimensions, 1, type.dimensions.size),
+    };
 }
 
 static SLType checkNegate(Array* errors, const Negate* negate) {
@@ -295,6 +316,8 @@ static SLType checkExpr(Array* errors, const Expr* expr) {
         return checkBinaryExpr(errors, &expr->binary);
     case exMember:
         return checkMember(errors, &expr->member);
+    case exIndex:
+        return checkIndex(errors, &expr->index);
     case exNegate:
         return checkNegate(errors, &expr->negate);
     }
