@@ -78,6 +78,7 @@
 %token MAIN
 
 %token RETURN
+%token IF
 %token FOR
 
 %token PLUS
@@ -303,8 +304,9 @@ stmt:
 	| expr ';'            { $$ = mkExprStmt(@$, $1); }
 	| assign ';'  		  { $$ = (Stmt) { .span = @$, .kind = stAssign, .assign = $1 }; }
 	| RETURN expr ';'     { $$ = mkReturn(@$, $2); }
-	| FOR '(' var_decl ';' expr ';' assign ')' '{' stmts '}' {
-			$$ = mkForLoop(@$, $3, $5, $7, $10);
+	| IF expr '{' stmts '}' { $$ = mkIfStmt(@$, $2, $4); }
+	| FOR var_decl ';' expr ';' assign '{' stmts '}' {
+			$$ = mkForLoop(@$, $2, $4, $6, $8);
 		}
 	;
 

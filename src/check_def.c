@@ -348,6 +348,20 @@ static void checkAssign(Array* errors, Env* env, Assign* assign) {
 
 static void checkStmt(Array* errors, Env* env, Stmt* stmt);
 
+static void checkIfStmt(Array* errors, Env* env, IfStmt* ifStmt) {
+    // enter temporary scope
+    LocalMap parent = env->locals;
+    env->locals = (LocalMap) { .parent = &parent, .scope = { 0 } };
+
+    checkExpr(errors, env, &ifStmt->cond);
+    arr_iter(Stmt, ifStmt->stmts, i, stmt, {
+        checkStmt(errors, env, stmt);
+    });
+    // exit temporary scope
+    var_map_free(&env->locals.scope);
+    env->locals = parent;
+}
+
 static void checkForLoop(Array* errors, Env* env, ForLoop* forLoop) {
     // enter temporary scope
     LocalMap parent = env->locals;
@@ -374,6 +388,8 @@ static void checkStmt(Array* errors, Env* env, Stmt* stmt) {
         return checkAssign(errors, env, &stmt->assign);
     case stReturn:
         return checkExpr(errors, env, &stmt->returnStmt.expr);
+    case stIfStmt:
+        return checkIfStmt(errors, env, &stmt->ifStmt);
     case stForLoop:
         return checkForLoop(errors, env, &stmt->forLoop);
     }

@@ -6,6 +6,7 @@
 #include <stdbool.h>
 
 // TODO: aliases as additional types beside structs, also allows M2=F[2][2], for example
+//     should they even be user-accessible?
 
 typedef struct {
     Span span;
@@ -191,6 +192,7 @@ typedef enum {
     stExpr,
     stAssign,
     stReturn,
+    stIfStmt,
     stForLoop,
 } StmtKind;
 
@@ -220,6 +222,17 @@ typedef struct {
 
 typedef struct {
     Span span;
+    Expr cond;
+    Array stmts;
+} IfStmt; // TODO: elif cond {} or else if cond {}, else {},
+//     or something like a mutually exclusive condition block
+// condition {
+//     x == 1 { /* action 1 */ }
+//     x == 3 { /* action 2 */ }
+// }
+
+typedef struct {
+    Span span;
     VarDecl decl;
     Expr cond;
     Assign step;
@@ -233,6 +246,7 @@ typedef struct Stmt {
         Expr expr;
         Assign assign;
         Return returnStmt;
+        IfStmt ifStmt;
         ForLoop forLoop;
     };
     StmtKind kind;

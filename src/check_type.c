@@ -329,13 +329,30 @@ static void checkReturn(Array* errors, const SLType returnType, const Return* re
 
 static void checkStmt(Array* errors, const SLType returnType, const Stmt* stmt);
 
+void checkCondition(Array* errors, const Expr* condition) {
+    SLType type = checkExpr(errors, condition);
+    if (!typeEquals(type, BOOL_SLTYPE)) {
+        Error error = mkError(
+            condition->span,
+            "Invalid condition: expected boolean, found '%s'",
+            typeString(type));
+        arr_push(errors, error);
+    }
+}
+
 static void checkForLoop(Array* errors, const SLType returnType, const ForLoop* forLoop) {
     checkVarDecl(errors, &forLoop->decl);
-
-    SLType condType = checkExpr(errors, &forLoop->cond);
+    checkCondition(errors, &forLoop->cond);
     checkAssign(errors, &forLoop->step);
     arr_iter(Stmt, forLoop->stmts, i, stmt, {
         checkStmt(errors, returnType, arr_get(Stmt, forLoop->stmts, i));
+    });
+}
+
+static void checkIfStmt(Array* errors, const SLType returnType, const IfStmt* ifStmt) {
+    checkCondition(errors, &ifStmt->cond);
+    arr_iter(Stmt, ifStmt->stmts, i, stmt, {
+        checkStmt(errors, returnType, arr_get(Stmt, ifStmt->stmts, i));
     });
 }
 
@@ -350,6 +367,8 @@ static void checkStmt(Array* errors, const SLType returnType, const Stmt* stmt) 
         return checkAssign(errors, &stmt->assign);
     case stReturn:
         return checkReturn(errors, returnType, &stmt->returnStmt);
+    case stIfStmt:
+        return checkIfStmt(errors, returnType, &stmt->ifStmt);
     case stForLoop:
         return checkForLoop(errors, returnType, &stmt->forLoop);
     }

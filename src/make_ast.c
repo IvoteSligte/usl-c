@@ -137,6 +137,14 @@ Stmt mkReturn(Span span, Expr expr) {
     };
 }
 
+Stmt mkIfStmt(Span span, Expr cond, Array stmts) {
+    return (Stmt) {
+        .span = span,
+        .kind = stIfStmt,
+        .ifStmt = (IfStmt) { .cond = cond, .stmts = stmts }
+    };
+}
+
 Stmt mkForLoop(Span span, VarDecl decl, Expr cond, Assign step, Array stmts) {
     return (Stmt) {
         .span = span,

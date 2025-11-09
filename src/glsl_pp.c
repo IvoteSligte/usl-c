@@ -98,6 +98,12 @@ void ppExpr(Expr* expr) {
 // If it has not changed, newReturnName == NULL, otherwise it is the name of the new return type.
 void ppStmt(const Struct* newReturnType, Stmt* stmt);
 
+void ppIfStmt(const Struct* newReturnType, IfStmt* ifStmt) {
+    arr_iter(Stmt, ifStmt->stmts, i, stmt, {
+        ppStmt(newReturnType, stmt);
+    });
+}
+
 void ppForLoop(const Struct* newReturnType, ForLoop* forLoop) {
     arr_iter(Stmt, forLoop->stmts, i, stmt, {
         ppStmt(newReturnType, stmt);
@@ -108,12 +114,14 @@ void ppStmt(const Struct* newReturnType, Stmt* stmt) {
     switch (stmt->kind) {
     case stExpr:
         return ppExpr(&stmt->expr);
-    case stForLoop:
-        return ppForLoop(newReturnType, &stmt->forLoop);
     case stVarDecl:
         return ppExpr(&stmt->varDecl.expr);
     case stAssign:
         return ppExpr(&stmt->assign.expr);
+    case stIfStmt:
+        return ppIfStmt(newReturnType, &stmt->ifStmt);
+    case stForLoop:
+        return ppForLoop(newReturnType, &stmt->forLoop);
     case stReturn: {
         ppExpr(&stmt->returnStmt.expr);
         if (newReturnType != NULL) {

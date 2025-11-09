@@ -325,6 +325,15 @@ char* genStmts(const Array stmts) {
     return genJoin(Stmt, stmts, "%s;\n%s");
 }
 
+char* genIfStmt(const IfStmt ifStmt) {
+    char* cond = genExpr(ifStmt.cond);
+    char* stmts = indent(genStmts(ifStmt.stmts));
+    char* output = strFormat("if (%s) {\n%s;\n}", cond, stmts);
+    free(cond);
+    free(stmts);
+    return output;
+}
+
 char* genForLoop(const ForLoop forLoop) {
     char* decl = genVarDecl(forLoop.decl);
     char* cond = genExpr(forLoop.cond);
@@ -348,6 +357,8 @@ char* genStmt(const Stmt stmt) {
         return genAssign(stmt.assign);
     case stReturn:
         return genReturn(stmt.returnStmt);
+    case stIfStmt:
+        return genIfStmt(stmt.ifStmt);
     case stForLoop:
         return genForLoop(stmt.forLoop);
     }

@@ -42,6 +42,8 @@ Assign mkAssign(Span span, Ident name, Expr expr);
 
 Stmt mkReturn(Span span, Expr expr);
 
+Stmt mkIfStmt(Span span, Expr cond, Array stmts);
+
 Stmt mkForLoop(Span span, VarDecl decl, Expr cond, Assign step, Array stmts);
 
 Import mkImport(Span span, Ident name);
