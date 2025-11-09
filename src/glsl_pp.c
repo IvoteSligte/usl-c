@@ -84,10 +84,8 @@ void ppExpr(Expr* expr) {
     if (expr->kind == exFnCall) {
         FnCall* fnCall = &expr->fnCall;
         Type type = fnCall->def.fn->returnType;
-        printf("FNCALL(%s)\n", fnCall->def.fn->name.name);
-        // printf("RETURN(%s)\n", type.def.struc->name.name);
         if (!isPrim(type.def.raw) && strEndsWith(type.def.struc->name.name, "_return_")) {
-            *expr = mkMemberExpr(NO_SPAN, *expr, mkIdent(NO_SPAN, "o"));
+            *expr = mkMemberExpr(NO_SPAN, *expr, mkIdent(NO_SPAN, strdup("o")));
         }
     }
 }
