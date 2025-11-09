@@ -58,26 +58,47 @@ typedef struct {
     &((type*)((array).data))[_index]; /* Value returned. */                  \
 })
 
+// Creates a view of a subslide of the given array.
+// This does not create a copy.
+#define arr_view(type, array, start, end) ({                                   \
+    size_t _start = (start); /* check type */                                  \
+    size_t _end = (end); /* check type */                                      \
+    if (_end < start || _end > (array).size) {                                 \
+        fprintf(                                                               \
+            stderr,                                                            \
+            "%s:%i arr_view invalid range [%zu, %zu] for array of size %zu\n", \
+            __FILE__,                                                          \
+            __LINE__,                                                          \
+            _start,                                                            \
+            _end,                                                              \
+            (array).size);                                                     \
+        fflush(stderr);                                                        \
+        abort();                                                               \
+    }                                                                          \
+    type* data = (type*)(array).data + start;                                  \
+    (const Array) { .data = data, .size = end - start };                       \
+})
+
 // Creates a shallow copy of a subslice of the given array.
 // NOTE: still mallocs for an empty array
-#define arr_slice(type, array, start, end) ({                                    \
-    size_t _start = (start); /* check type */                                    \
-    size_t _end = (end); /* check type */                                        \
-    if (_end <= start || _end > (array).size) {                                  \
-        fprintf(                                                                 \
-            stderr,                                                              \
-            "%s:%i arr_slicei invalid range [%zu, %zu] for array of size %zu\n", \
-            __FILE__,                                                            \
-            __LINE__,                                                            \
-            _start,                                                              \
-            _end,                                                                \
-            (array).size);                                                       \
-        fflush(stderr);                                                          \
-        abort();                                                                 \
-    }                                                                            \
-    type* data = malloc((_end - _start) * sizeof(type));                         \
-    memcpy(data, (array).data, (_end - _start) * sizeof(type));                  \
-    (Array) { .data = data, .size = end - start };                               \
+#define arr_slice(type, array, start, end) ({                                   \
+    size_t _start = (start); /* check type */                                   \
+    size_t _end = (end); /* check type */                                       \
+    if (_end < start || _end > (array).size) {                                  \
+        fprintf(                                                                \
+            stderr,                                                             \
+            "%s:%i arr_slice invalid range [%zu, %zu] for array of size %zu\n", \
+            __FILE__,                                                           \
+            __LINE__,                                                           \
+            _start,                                                             \
+            _end,                                                               \
+            (array).size);                                                      \
+        fflush(stderr);                                                         \
+        abort();                                                                \
+    }                                                                           \
+    type* data = malloc((_end - _start) * sizeof(type));                        \
+    memcpy(data, (array).data, (_end - _start) * sizeof(type));                 \
+    (Array) { .data = data, .size = end - start };                              \
 })
 
 // Runs BLOCK for each element in ARRAY. Element is declared with name ELEM_NAME.

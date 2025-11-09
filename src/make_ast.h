@@ -52,8 +52,6 @@ Uniform mkUniform(Span span, TypedVar var);
 
 Buffer mkBuffer(Span span, TypedVar var);
 
-Field mkField(Span span, TypedVar var);
-
 Struct mkStruct(Span span, Ident name, Array fields);
 
 Function mkFunction(Span span, Ident name, Array args, Type returnType, Array stmts);

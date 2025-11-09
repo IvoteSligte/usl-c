@@ -5,6 +5,8 @@
 #include "span.h"
 #include <stdbool.h>
 
+// TODO: aliases as additional types beside structs, also allows M2=F[2][2], for example
+
 typedef struct {
     Span span;
     // Owned string.
@@ -167,6 +169,7 @@ typedef struct {
     Expr* expr;
 } Negate;
 
+/* TODO: array indexing */
 typedef struct Expr {
     Span span;
     union {
@@ -274,6 +277,7 @@ typedef struct Function {
 
 typedef struct {
     Span span;
+    // NOTE: cannot modify array since that messes up pointers pointing to elements
     Array array;
 } Imports;
 

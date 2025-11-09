@@ -2,6 +2,7 @@
 
 #include <stdbool.h>
 
+// TODO: just use a char instead of const char* ?
 typedef struct {
     const char* name;
 } Prim;

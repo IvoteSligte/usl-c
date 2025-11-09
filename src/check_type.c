@@ -4,6 +4,8 @@
 #include "prim.h"
 #include <assert.h>
 
+// NOTE: nested arrays were only introduced in GLSL 4.10
+
 // A SpanLess Type
 typedef struct {
     TypeDef def;

@@ -36,12 +36,21 @@ functions {
 		return 1.0;
 	}
 
+	getScene() Sphere[3] {
+		return spheres;
+	}
+
 	// casts a ray, returning true on hit
 	rayCast(ray Ray) B {
 		position F[3] = ray.origin;
 		i I = 70; // shadowing test
 
-		for (i U = 0; i < 5; i = i + 1) {
+		for (i I = 0; i < 5; i = i + 1) {
+			spheres Sphere[3] = getScene();
+
+			for (si I = 0; si < 3; si = si + 1) {
+				d F = 1.0;
+			}
 			position = position + ray.direction;
 		}
 		return true;

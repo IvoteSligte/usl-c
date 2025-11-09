@@ -3,6 +3,7 @@
 #include "format.h"
 #include "glsl.h"
 #include "string.h"
+#include <assert.h>
 
 // TODO: type coersion (separate pass?)
 
@@ -81,11 +82,109 @@ const char* binaryOpToGLSL(BinaryOp binaryOp) {
     }
 }
 
+const char* primScalarName(const char* name) {
+    assert(strlen(name) == 1);
+    switch (name[0]) {
+    case 'N': // subset of float
+    case 'F':
+        return "float";
+    case 'I':
+        return "int";
+    case 'U':
+        return "uint";
+    case 'B':
+        return "bool";
+    default:
+        __builtin_unreachable();
+    }
+}
+
+char* primVectorName(const char* name, int32_t dim) {
+    assert(strlen(name) == 1);
+    assert(dim >= 2 && dim <= 4);
+    switch (name[0]) {
+    case 'N': // subset of float
+    case 'F':
+        return strFormat("vec%i", dim);
+    case 'I':
+        return strFormat("ivec%i", dim);
+    case 'U':
+        return strFormat("uvec%i", dim);
+    case 'B':
+        return strFormat("bvec%i", dim);
+    default:
+        __builtin_unreachable();
+    }
+}
+
+int32_t flattenDimensions(const Array dimensions) {
+    int32_t dim = 1;
+    arr_iter(int32_t, dimensions, i, d, dim *= *d);
+    return dim;
+}
+
+typedef struct {
+    char* name;
+    int32_t dim;
+} GLSLType;
+
+// Converts the given type to the simplest GLSL type possible.
+// Examples: F[3] -> vec3, F[2][3] -> mat2x3, I[8] -> I[8], U[2][2][3] -> uvec3[4]
+GLSLType toGLSLType(Type type) {
+    if (!isPrim(type.def.raw)) {
+        // can never simplify non-primitive types except for flattening array dimensions
+        return (GLSLType) {
+            .name = strdup(type.def.struc->name.name),
+            .dim = flattenDimensions(type.dimensions)
+        };
+    }
+    if (type.def.prim == &PRIM_NO_TYPE) {
+        printf("DIM(%zu)\n", type.dimensions.size);
+        assert(type.dimensions.size == 0);
+        return (GLSLType) { .name = strdup("void"), .dim = 0 };
+    }
+    const Prim* prim = type.def.prim;
+    assert(strlen(prim->name) == 1);
+
+    // matrix
+    if (type.dimensions.size >= 2 && prim == &PRIM_FLOAT) {
+        int32_t dim1 = *arr_get(int32_t, type.dimensions, type.dimensions.size - 2);
+        int32_t dim2 = *arr_get(int32_t, type.dimensions, type.dimensions.size - 1);
+        if ((dim1 >= 2 && dim1 <= 4) && (dim2 >= 2 && dim2 <= 4)) {
+            return (GLSLType) {
+                .name = strFormat("mat%dx%d", dim1, dim2),
+                .dim = flattenDimensions((const Array) {
+                    .size = type.dimensions.size - 2,
+                    .data = type.dimensions.data,
+                }),
+            };
+        }
+    }
+    // vector
+    if (type.dimensions.size >= 1) {
+        int32_t dim = *arr_get(int32_t, type.dimensions, type.dimensions.size - 1);
+        if (dim >= 2 && dim <= 4) {
+            return (GLSLType) {
+                .name = primVectorName(prim->name, dim),
+                .dim = flattenDimensions(arr_view(
+                    int32_t, type.dimensions, 0, type.dimensions.size - 1)),
+            };
+        }
+    }
+    // scalar
+    return (GLSLType) { .name = strdup(primScalarName(prim->name)), .dim = 0 };
+}
+
 char* typedVarToGLSL(TypedVar var) {
-    // FIXME: float f[3]; instead of float[3] f;
-    char* type = typeToGLSL(var.type);
-    char* output = strFormat("%s %s", type, var.name.name);
-    free(type);
+    GLSLType type = toGLSLType(var.type);
+    assert(type.dim >= 0);
+    char* output;
+    if (type.dim <= 1) {
+        output = strFormat("%s %s", type.name, var.name.name);
+    } else {
+        output = strFormat("%s %s[%i]", type.name, var.name.name, type.dim);
+    }
+    free(type.name);
     return output;
 }
 
@@ -116,7 +215,7 @@ char* binaryExprToGLSL(BinaryExpr binaryExpr) {
     const char* op = binaryOpToGLSL(binaryExpr.op);
     char* left = exprToGLSL(*binaryExpr.left);
     char* right = exprToGLSL(*binaryExpr.right);
-    char* output = strFormat("(%s) %s (%s)", left, op, right);
+    char* output = strFormat("%s %s %s", left, op, right);
     free(left);
     free(right);
     return output;
@@ -165,51 +264,38 @@ char* exprToGLSL(Expr expr) {
     }
 }
 
+bool isVec(Type type) {
+    if (!isPrim(type.def.raw) || type.dimensions.size != 1) {
+        return false;
+    }
+    int32_t dim = *arr_get(int32_t, type.dimensions, 0);
+    return dim >= 2 && dim <= 4;
+}
+
+const char* primToGLSL(Prim prim) {
+    assert(strlen(prim.name) == 1);
+    switch (prim.name[0]) {
+    case 'N':
+    case 'F':
+        return "float";
+    case 'I':
+        return "int";
+    case 'U':
+        return "uint";
+    case 'B':
+        return "bool";
+    }
+    __builtin_unreachable();
+}
+
 char* typeToGLSL(Type type) {
-    if (strlen(type.name.name) == 1) {
-        bool isVector = false;
-        int32_t dim;
-        if (type.dimensions.size == 1) {
-            dim = *arr_get(int32_t, type.dimensions, 0);
-            isVector = dim >= 2 && dim <= 4;
-        }
-        switch (type.name.name[0]) {
-        case 'F':
-            if (isVector)
-                return strFormat("vec%i", dim);
-            else
-                return strdup("float");
-        case 'I':
-            if (isVector)
-                return strFormat("ivec%i", dim);
-            else
-                return strdup("int");
-        case 'U':
-            if (isVector)
-                return strFormat("uvec%i", dim);
-            else
-                return strdup("uint");
-        case 'B':
-            if (isVector)
-                return strFormat("bvec%i", dim);
-            else
-                return strdup("bool");
-        }
-    }
-    if (strcmp(type.name.name, PRIM_NO_TYPE.name) == 0) {
-        return strdup("void");
-    }
-    char* s = strdup(type.name.name);
-    for (size_t i = 0; i < type.dimensions.size; i++) {
-        char* newS = strFormat("%s[%i]", s, arr_get(int32_t, type.dimensions, i));
-        free(s);
-        s = newS;
-    }
-    return s;
+    // after the preprocessing step there should be no array types left that are not
+    // part of a TypedVar (which does not use this function)
+    assert(type.dimensions.size == 0);
+    return toGLSLType(type).name;
 }
 
 char* varDeclToGLSL(VarDecl varDecl) {
-    // TODO: array [] of type after name
     char* var = typedVarToGLSL(varDecl.var);
     char* expr = exprToGLSL(varDecl.expr);
     char* output = strFormat("%s = %s", var, expr);
@@ -220,7 +306,7 @@ char* varDeclToGLSL(VarDecl varDecl) {
 
 char* assignToGLSL(Assign assign) {
     char* expr = exprToGLSL(assign.expr);
-    char* output = strFormat("%s = %s", assign.name.name, expr);
+    char* output = strFormat("%s = %s", assign.var->name.name, expr);
     free(expr);
     return output;
 }
@@ -286,7 +372,7 @@ char* uniformToGLSL(Uniform uniform) {
 
 char* bufferToGLSL(Buffer buffer) {
     char* var = typedVarToGLSL(buffer.var);
-    char* output = strFormat("buffer %sBuffer {\n\t%s;\n};", buffer.var.name, var);
+    char* output = strFormat("buffer %s_buffer_ {\n\t%s;\n};", buffer.var.name, var);
     free(var);
     return output;
 }
@@ -296,8 +382,8 @@ char* fieldToGLSL(Field field) {
 }
 
 char* structToGLSL(Struct struc) {
-    char* fields = indent(glslJoin(field, Field, struc.fields, "%s\n%s"));
-    char* output = strFormat("struct %s {\n%s\n}", struc.name.name, fields);
+    char* fields = indent(glslJoin(field, Field, struc.fields, "%s;\n%s"));
+    char* output = strFormat("struct %s {\n%s;\n}", struc.name.name, fields);
     free(fields);
     return output;
 }
@@ -323,17 +409,23 @@ char* functionToGLSL(Function function) {
 }
 
 char* fileToGLSL(File file) {
+    // preprocess
+    Array auxStructs = glslPPFile(&file);
+
+    // generate strings
     char* constants = glslJoin(constant, Constant, file.constants.array, "%s\n\n%s");
     char* structs = glslJoin(struct, Struct, file.structs.array, "%s\n\n%s");
+    char* auxStructsS = glslJoin(struct, Struct, auxStructs, "%s\n\n%s"); // append to the other structs
     char* uniforms = glslJoin(uniform, Uniform, file.uniforms.array, "%s\n\n%s");
     char* buffers = glslJoin(buffer, Buffer, file.buffers.array, "%s\n\n%s");
     char* functions = glslJoin(function, Function, file.functions.array, "%s\n\n%s");
     char* main = functionToGLSL(file.main); // FIXME: weird char at end of main
     char* output = strFormat(
         "%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n",
-        constants, structs, uniforms, buffers, functions, main);
+        constants, structs, auxStructsS, uniforms, buffers, functions, main);
     free(constants);
     free(structs);
+    free(auxStructsS);
     free(uniforms);
     free(buffers);
     free(functions);

@@ -4,6 +4,10 @@
 
 // TODO: use pointers for everything?
 
+// Preprocesses the file for GLSL emission.
+// Returns an array of additional struct definitions.
+Array glslPPFile(File* file);
+
 const char* binaryOpToGLSL(BinaryOp binaryOp);
 
 char* typedVarToGLSL(TypedVar var);
