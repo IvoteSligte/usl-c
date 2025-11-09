@@ -57,7 +57,7 @@ char* indent(char* lines) {
     return output;
 }
 
-const char* binaryOpToGLSL(BinaryOp binaryOp) {
+const char* binaryOpToGLSL(const BinaryOp binaryOp) {
     switch (binaryOp) {
     case opAdd:
         return "+";
@@ -175,7 +175,7 @@ GLSLType toGLSLType(Type type) {
     return (GLSLType) { .name = strdup(primScalarName(prim->name)), .dim = 0 };
 }
 
-char* typedVarToGLSL(TypedVar var) {
+char* typedVarToGLSL(const TypedVar var) {
     GLSLType type = toGLSLType(var.type);
     assert(type.dim >= 0);
     char* output;
@@ -188,22 +188,22 @@ char* typedVarToGLSL(TypedVar var) {
     return output;
 }
 
-char* paramToGLSL(Param param) {
+char* paramToGLSL(const Param param) {
     return exprToGLSL(*param.expr);
 }
 
-char* fnCallToGLSL(FnCall fnCall) {
+char* fnCallToGLSL(const FnCall fnCall) {
     char* params = glslJoin(param, Param, fnCall.params, "%s, %s");
     char* output = strFormat("%s(%s)", fnCall.name.name, params);
     free(params);
     return output;
 }
 
-char* propToGLSL(Prop prop) {
+char* propToGLSL(const Prop prop) {
     return exprToGLSL(*prop.expr);
 }
 
-char* constructToGLSL(Construct construct) {
+char* constructToGLSL(const Construct construct) {
     // FIXME: properly order properties
     char* params = glslJoin(prop, Prop, construct.props, "%s, %s");
     char* output = strFormat("%s(%s)", construct.struc->name, params);
@@ -211,7 +211,7 @@ char* constructToGLSL(Construct construct) {
     return output;
 }
 
-char* binaryExprToGLSL(BinaryExpr binaryExpr) {
+char* binaryExprToGLSL(const BinaryExpr binaryExpr) {
     const char* op = binaryOpToGLSL(binaryExpr.op);
     char* left = exprToGLSL(*binaryExpr.left);
     char* right = exprToGLSL(*binaryExpr.right);
@@ -221,21 +221,21 @@ char* binaryExprToGLSL(BinaryExpr binaryExpr) {
     return output;
 }
 
-char* memberExprToGLSL(MemberExpr memberExpr) {
+char* memberExprToGLSL(const MemberExpr memberExpr) {
     char* expr = exprToGLSL(*memberExpr.expr);
     char* output = strFormat("%s.%s", expr, memberExpr.member.name);
     free(expr);
     return output;
 }
 
-char* negateToGLSL(Negate negate) {
+char* negateToGLSL(const Negate negate) {
     char* expr = exprToGLSL(*negate.expr);
     char* output = strFormat("-(%s)", expr);
     free(expr);
     return output;
 }
 
-char* exprToGLSL(Expr expr) {
+char* exprToGLSL(const Expr expr) {
     switch (expr.kind) {
     case exInt:
         return strFormat("%i", expr.intLit);
@@ -272,7 +272,7 @@ bool isVec(Type type) {
     return dim >= 2 && dim <= 4;
 }
 
-const char* primToGLSL(Prim prim) {
+const char* primToGLSL(const Prim prim) {
     assert(strlen(prim.name) == 1);
     switch (prim.name[0]) {
     case 'N':
@@ -288,14 +288,14 @@ const char* primToGLSL(Prim prim) {
     __builtin_unreachable();
 }
 
-char* typeToGLSL(Type type) {
+char* typeToGLSL(const Type type) {
     // after the preprocessing step there should be no array types left that are not
     // part of a TypedVar (which does not use this function)
     assert(type.dimensions.size == 0);
     return toGLSLType(type).name;
 }
 
-char* varDeclToGLSL(VarDecl varDecl) {
+char* varDeclToGLSL(const VarDecl varDecl) {
     char* var = typedVarToGLSL(varDecl.var);
     char* expr = exprToGLSL(varDecl.expr);
     char* output = strFormat("%s = %s", var, expr);
@@ -304,25 +304,25 @@ char* varDeclToGLSL(VarDecl varDecl) {
     return output;
 }
 
-char* assignToGLSL(Assign assign) {
+char* assignToGLSL(const Assign assign) {
     char* expr = exprToGLSL(assign.expr);
     char* output = strFormat("%s = %s", assign.var->name.name, expr);
     free(expr);
     return output;
 }
 
-char* returnToGLSL(Return returnStmt) {
+char* returnToGLSL(const Return returnStmt) {
     char* expr = exprToGLSL(returnStmt.expr);
     char* output = strFormat("return %s", expr);
     free(expr);
     return output;
 }
 
-char* stmtsToGLSL(Array stmts) {
+char* stmtsToGLSL(const Array stmts) {
     return glslJoin(stmt, Stmt, stmts, "%s;\n%s");
 }
 
-char* forLoopToGLSL(ForLoop forLoop) {
+char* forLoopToGLSL(const ForLoop forLoop) {
     char* decl = varDeclToGLSL(forLoop.decl);
     char* cond = exprToGLSL(forLoop.cond);
     char* step = assignToGLSL(forLoop.step);
@@ -335,7 +335,7 @@ char* forLoopToGLSL(ForLoop forLoop) {
     return output;
 }
 
-char* stmtToGLSL(Stmt stmt) {
+char* stmtToGLSL(const Stmt stmt) {
     switch (stmt.kind) {
     case stVarDecl:
         return varDeclToGLSL(stmt.varDecl);
@@ -350,11 +350,11 @@ char* stmtToGLSL(Stmt stmt) {
     }
 }
 
-char* importToGLSL(Import import) {
+char* importToGLSL(const Import import) {
     return strFormat("// <import>");
 }
 
-char* constantToGLSL(Constant constant) {
+char* constantToGLSL(const Constant constant) {
     char* var = typedVarToGLSL(constant.var);
     char* expr = exprToGLSL(constant.expr);
     char* output = strFormat("const %s = %s;", var, expr);
@@ -363,36 +363,36 @@ char* constantToGLSL(Constant constant) {
     return output;
 }
 
-char* uniformToGLSL(Uniform uniform) {
+char* uniformToGLSL(const Uniform uniform) {
     char* var = typedVarToGLSL(uniform.var);
     char* output = strFormat("uniform %s;", var);
     free(var);
     return output;
 }
 
-char* bufferToGLSL(Buffer buffer) {
+char* bufferToGLSL(const Buffer buffer) {
     char* var = typedVarToGLSL(buffer.var);
     char* output = strFormat("buffer %s_buffer_ {\n\t%s;\n};", buffer.var.name, var);
     free(var);
     return output;
 }
 
-char* fieldToGLSL(Field field) {
+char* fieldToGLSL(const Field field) {
     return typedVarToGLSL(field);
 }
 
-char* structToGLSL(Struct struc) {
+char* structToGLSL(const Struct struc) {
     char* fields = indent(glslJoin(field, Field, struc.fields, "%s;\n%s"));
     char* output = strFormat("struct %s {\n%s;\n}", struc.name.name, fields);
     free(fields);
     return output;
 }
 
-char* argToGLSL(Arg arg) {
+char* argToGLSL(const Arg arg) {
     return typedVarToGLSL(arg);
 }
 
-char* functionToGLSL(Function function) {
+char* functionToGLSL(const Function function) {
     char* returnType = typeToGLSL(function.returnType);
     char* args = glslJoin(arg, Arg, function.args, "%s, %s");
     char* stmts = indent(stmtsToGLSL(function.stmts));
