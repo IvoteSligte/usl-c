@@ -10,20 +10,20 @@
 // TODO: type check with _Generic?
 
 #define genJoin(type, array, format) ({                        \
-    char* output;                                             \
-    if ((array).size == 0) {                                  \
-        output = strdup("");                                  \
-    } else {                                                  \
+    char* output;                                              \
+    if ((array).size == 0) {                                   \
+        output = strdup("");                                   \
+    } else {                                                   \
         output = gen##type(*arr_get(type, (array), 0));        \
-        for (size_t i = 1; i < (array).size; i++) {           \
+        for (size_t i = 1; i < (array).size; i++) {            \
             char* str = gen##type(*arr_get(type, (array), i)); \
-            char* fmt = strFormat(format, output, str);       \
-            free(output);                                     \
-            free(str);                                        \
-            output = fmt;                                     \
-        }                                                     \
-    }                                                         \
-    output;                                                   \
+            char* fmt = strFormat(format, output, str);        \
+            free(output);                                      \
+            free(str);                                         \
+            output = fmt;                                      \
+        }                                                      \
+    }                                                          \
+    output;                                                    \
 })
 
 // Counts the number of occurrences of a char in a string.
@@ -252,7 +252,7 @@ char* genExpr(const Expr expr) {
     case exBool:
         return strdup(expr.boolLit ? "true" : "false");
     case exVar:
-        return strdup(expr.var.name);
+        return strdup(expr.var.decl->name.name);
     case exFnCall:
         return genFnCall(expr.fnCall);
     case exConstruct:
