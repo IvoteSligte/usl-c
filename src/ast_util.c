@@ -1,6 +1,6 @@
 #include "ast.h"
 
-char* binaryOpString(BinaryOp value) {
+const char* binaryOpString(BinaryOp value) {
     switch (value) {
     case opAdd:
         return "+";
@@ -22,5 +22,20 @@ char* binaryOpString(BinaryOp value) {
         return "<";
     case opGt:
         return ">";
+    }
+}
+
+const char* assignOpString(AssignOp value) {
+    switch (value) {
+    case assNormal:
+        return "=";
+    case assAdd:
+        return "+=";
+    case assSub:
+        return "-=";
+    case assMul:
+        return "*=";
+    case assDiv:
+        return "/=";
     }
 }

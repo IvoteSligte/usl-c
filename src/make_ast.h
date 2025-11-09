@@ -38,7 +38,7 @@ VarDecl mkVarDecl(Span span, TypedVar var, Expr expr);
 
 Stmt mkExprStmt(Span span, Expr expr);
 
-Assign mkAssign(Span span, Ident name, Expr expr);
+Assign mkAssign(Span span, AssignOp op, Ident name, Expr expr);
 
 Stmt mkReturn(Span span, Expr expr);
 

@@ -17,10 +17,8 @@ extern const Prim PRIM_NORM;
 // Checks if a pointer points directly to a PRIM_* declaration.
 bool isPrim(const void* ptr);
 
-bool canPrimCoerceToFloat(const char* type) __attribute__((nonnull));
+bool isPrimNumeric(const Prim* type) __attribute__((nonnull));
 
-bool isPrimNumeric(const char* type) __attribute__((nonnull));
+bool isPrimSigned(const Prim* type) __attribute__((nonnull));
 
-bool isPrimSigned(const char* type) __attribute__((nonnull));
-
-bool canPrimCoerceTo(const char* sub, const char* super) __attribute__((nonnull));
+bool canPrimCoerceTo(const Prim* sub, const Prim* super) __attribute__((nonnull));

@@ -45,16 +45,18 @@ functions {
 		position F[3] = ray.origin;
 		i I = 70; // shadowing test
 
-		for i I = 0; i < 5; i = i + 1 {
+		for i I = 0; i < 5; i += 1 {
 			spheres Sphere[3] = getScene();
 
-			for si I = 0; si < 3; si = si + 1 {
+			for si I = 0; si < 3; si += 1 {
 				if si == 3 {
 					return false;
 				}
 				d F = 1.0;
 			}
-			position = position + ray.direction;
+			weight F = 1.0;
+			weight *= i;
+			position += weight * ray.direction;
 		}
 		return true;
 	}

@@ -58,7 +58,7 @@ bool canTypeCoerceTo(SLType sub, SLType super) {
     // TODO: array shape broadcasting?
     if (!isTypeArray(sub) || int32ArrayEquals(sub.dimensions, super.dimensions)) {
         if (isPrim(sub.def.raw) && isPrim(super.def.raw)) {
-            return canPrimCoerceTo(sub.def.prim->name, super.def.prim->name);
+            return canPrimCoerceTo(sub.def.prim, super.def.prim);
         } else if (sub.def.struc == super.def.struc) {
             return true;
         }
@@ -111,6 +111,12 @@ void reportInvalidOperation(Array* errors, Span span, BinaryOp op, SLType left, 
     arr_push(errors, error);
 }
 
+// Returns true if the given types support + - * / arithmetic operators.
+// This technically extends to comparison operators as well.
+bool canDoArithOnTypes(SLType left, SLType right) {
+    return canTypesCoerce(left, right) && isPrim(left.def.raw) && isPrimNumeric(left.def.prim);
+}
+
 static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
     Span span = joinSpans(binExpr->left->span, binExpr->right->span);
     SLType left = checkExpr(errors, binExpr->left);
@@ -128,7 +134,7 @@ static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
     case opSub:
     case opMul:
     case opDiv:
-        if (!error && (!canTypesCoerce(left, right) || !isPrim(left.def.raw) || !isPrimNumeric(left.def.prim->name))) {
+        if (!error && !canDoArithOnTypes(left, right)) {
             reportInvalidOperation(errors, span, binExpr->op, left, right);
         }
         if (isErrType(left)) {
@@ -140,7 +146,7 @@ static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
     case opGeq:
     case opLt:
     case opGt: {
-        if (!error && (!canTypesCoerce(left, right) || !isPrim(left.def.raw) || !isPrimNumeric(left.def.prim->name))) {
+        if (!error && !canDoArithOnTypes(left, right)) {
             reportInvalidOperation(errors, span, binExpr->op, left, right);
         }
         return BOOL_SLTYPE;
@@ -258,7 +264,7 @@ static SLType checkNegate(Array* errors, const Negate* negate) {
     if (isErrType(type)) {
         return ERR_SLTYPE;
     }
-    if (!isPrim(type.def.raw) || !isPrimSigned(type.def.prim->name)) {
+    if (!isPrim(type.def.raw) || !isPrimSigned(type.def.prim)) {
         Span span = negate->expr->span;
         char* typeS = typeString(type);
         Error error = mkError(
@@ -307,16 +313,34 @@ static void checkVarDecl(Array* errors, const VarDecl* varDecl) {
     checkTypeEquals(errors, "Variable declaration", varDecl->span, type, exprType);
 }
 
+void reportInvalidAssignment(Array* errors, Span span, AssignOp op, SLType varType, SLType exprType) {
+    char* varTypeS = typeString(varType);
+    char* exprTypeS = typeString(exprType);
+    Error error = mkError(
+        span,
+        "Invalid assignment: cannot do '%s' %s '%s'.",
+        varTypeS, assignOpString(op), exprTypeS);
+    arr_push(errors, error);
+}
+
 static void checkAssign(Array* errors, const Assign* assign) {
-    SLType type = checkExpr(errors, &assign->expr);
-    if (isErrType(type)) {
+    SLType exprType = checkExpr(errors, &assign->expr);
+    if (isErrType(exprType)) {
         return;
     }
     if (assign->var == NULL) {
         return;
     }
-    SLType exprType = typeToSLType(assign->var->type);
-    checkTypeEquals(errors, "Assignment", assign->span, type, exprType);
+    SLType varType = typeToSLType(assign->var->type);
+    if (isErrType(varType)) {
+        return;
+    }
+    if (assign->op == assNormal) {
+        checkTypeEquals(errors, "Assignment", assign->span, varType, exprType);
+    } else if (!canDoArithOnTypes(varType, exprType)) {
+        // + - * /
+        reportInvalidAssignment(errors, assign->span, assign->op, varType, exprType);
+    }
 }
 
 static void checkReturn(Array* errors, const SLType returnType, const Return* returnStmt) {

@@ -309,7 +309,7 @@ char* genVarDecl(const VarDecl varDecl) {
 
 char* genAssign(const Assign assign) {
     char* expr = genExpr(assign.expr);
-    char* output = strFormat("%s = %s", assign.var->name.name, expr);
+    char* output = strFormat("%s %s %s", assign.var->name.name, assignOpString(assign.op), expr);
     free(expr);
     return output;
 }

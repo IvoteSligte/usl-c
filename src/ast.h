@@ -147,7 +147,7 @@ typedef enum {
     // TODO: ^ (pow or xor?) & |, AND, OR, NOT, BIT INVERT (~ ?)
 } BinaryOp;
 
-char* binaryOpString(BinaryOp value);
+const char* binaryOpString(BinaryOp value);
 
 typedef struct {
     Span span;
@@ -204,8 +204,19 @@ typedef struct VarDecl {
     Expr expr;
 } VarDecl;
 
+typedef enum {
+    assNormal, // plain, normal assignment
+    assAdd,
+    assSub,
+    assMul,
+    assDiv,
+} AssignOp;
+
+const char* assignOpString(AssignOp value);
+
 typedef struct {
     Span span;
+    AssignOp op;
     union {
         // Before name resolution.
         Ident name;
@@ -213,7 +224,7 @@ typedef struct {
         const TypedVar* var;
     };
     Expr expr;
-} Assign; // TODO: += -= *= /= &= |= ^= etc
+} Assign; // TODO: &= |= ^= etc
 
 typedef struct {
     Span span;

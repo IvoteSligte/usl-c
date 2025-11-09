@@ -89,6 +89,10 @@ void env_free(Env* env) {
 // Checks for an existing definition of name NAME.name and reports an error if found.
 // Returns false on error.
 bool checkDuplicateDefinition(Array* errors, const Env* env, Ident name) {
+    // NOTE: in GLSL, functions, types, buffers and variables are defined in different namespaces
+    //     and do not clash; probably want to have blocks { } based on those instead of the current
+    //     configuration
+
     bool duplicate = env_has(env, name.name);
     if (duplicate) {
         Error error = mkError(

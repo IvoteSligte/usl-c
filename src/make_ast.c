@@ -125,8 +125,8 @@ Stmt mkExprStmt(Span span, Expr expr) {
     return (Stmt) { .span = span, .kind = stExpr, .expr = expr };
 }
 
-Assign mkAssign(Span span, Ident name, Expr expr) {
-    return (Assign) { .name = name, .expr = expr };
+Assign mkAssign(Span span, AssignOp op, Ident name, Expr expr) {
+    return (Assign) { .span = span, .name = name, .op = op, .expr = expr };
 }
 
 Stmt mkReturn(Span span, Expr expr) {

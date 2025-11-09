@@ -15,7 +15,6 @@
             yylloc->end.line = yylineno;                                  \
             yylloc->end.column = yytext + yyleng - strrchr(yytext, '\n'); \
         }
-    // TODO: lexing comments
 %}
 
 %option yylineno
@@ -95,6 +94,10 @@ IDENT      [a-zA-Z][a-zA-Z0-9_]*
 "-"          { return MINUS; }
 "*"          { return STAR; }
 "/"          { return SLASH; }
+"+="         { return PLUS_ASS; }
+"-="         { return MINUS_ASS; }
+"*="         { return STAR_ASS; }
+"/="         { return SLASH_ASS; }
 "=="         { return EQ; }
 "!="         { return NEQ; }
 "<="         { return LEQ; }

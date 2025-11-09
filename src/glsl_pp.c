@@ -5,7 +5,10 @@
 #include "span.h"
 #include <assert.h>
 
-// TODO: somehow handle arrays with dimensions that are zero or one-valued
+// NOTE: probably want to map booleans to integers when interfacing with the CPU
+//     through buffers, since their representation is implementation-specific otherwise
+
+// TODO: somehow handle arrays with dimensions that are zero or one-valued or negative
 //     probably in check_type.c? (for return type, can just may zero-valued to void)
 //     most likely zero-sized types (also empty structs) should not be allowed
 
