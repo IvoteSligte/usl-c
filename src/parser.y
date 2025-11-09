@@ -108,7 +108,7 @@
 %left MINUS
 %left STAR
 %left SLASH
-%right UMINUS
+%precedence UMINUS
 %left DOT
 
 %token INT
