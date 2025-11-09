@@ -7,7 +7,7 @@
 size_t strPrintLen(const char* restrict format, va_list argp) {
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wformat-truncation"
-    // passing NULL to vsnprintf is well-defined
+    // passing NULL to vsnprintf is well-defined in combination with 0 as length
     return vsnprintf(NULL, 0, format, argp) + 1; // +1 for \0
 #pragma GCC diagnostic pop
 }
