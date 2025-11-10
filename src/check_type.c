@@ -274,7 +274,7 @@ static SLType checkIndex(Array* errors, const IndexExpr* index) {
     // return element type
     return (SLType) {
         .def = type.def,
-        .dimensions = arr_slice(int32_t, type.dimensions, 1, type.dimensions.size),
+        .dimensions = arr_view(int32_t, type.dimensions, 1, type.dimensions.size),
     };
 }
 
