@@ -8,7 +8,12 @@ const Prim PRIM_FLOAT = (Prim) { .name = "F" };
 const Prim PRIM_NORM = (Prim) { .name = "N" };
 
 bool isPrim(const void* ptr) {
-    return ptr == &PRIM_BOOL || ptr == &PRIM_INT || ptr == &PRIM_UINT || ptr == &PRIM_FLOAT;
+    return ptr == &PRIM_NO_TYPE
+        || ptr == &PRIM_BOOL
+        || ptr == &PRIM_INT
+        || ptr == &PRIM_UINT
+        || ptr == &PRIM_FLOAT
+        || ptr == &PRIM_NORM;
 }
 
 bool isPrimNumeric(const Prim* type) {

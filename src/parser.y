@@ -311,6 +311,7 @@ stmt:
 	  var_decl ';'		  { $$ = (Stmt) { .span = @$, .kind = stVarDecl, .varDecl = $1 }; }
 	| expr ';'            { $$ = mkExprStmt(@$, $1); }
 	| assign ';'  		  { $$ = (Stmt) { .span = @$, .kind = stAssign, .assign = $1 }; }
+	| RETURN ';'          { $$ = mkEmptyReturn(@$); }
 	| RETURN expr ';'     { $$ = mkReturn(@$, $2); }
 	| IF '(' expr ')' '{' stmts '}' { $$ = mkIfStmt(@$, $3, $6); }
 	| FOR '(' var_decl ';' expr ';' assign ')' '{' stmts '}' {

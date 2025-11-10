@@ -50,6 +50,8 @@ typedef struct {
 } TypedVar;
 
 typedef enum {
+    // expression that does nothing and has type PRIM_NO_TYPE
+    exNothing,
     exInt,
     exFloat,
     exBool,
@@ -239,10 +241,10 @@ typedef struct {
     Expr expr;
 } Assign; // TODO: &= |= ^= etc
 
-// FIXME: returns can't return nothing right now (return; is illegal)
-//     so returns can't be used in functions that return nothing
 typedef struct {
     Span span;
+    // Return expression.
+    // Can be Expr with exNothing to indicate return value.
     Expr expr;
 } Return;
 

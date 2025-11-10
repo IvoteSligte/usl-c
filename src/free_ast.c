@@ -65,6 +65,7 @@ void freeNegate(Negate* negate) {
 
 void freeExpr(Expr* expr) {
     switch (expr->kind) {
+    case exNothing:
     case exInt:
     case exFloat:
     case exBool:

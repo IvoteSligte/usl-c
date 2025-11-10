@@ -268,6 +268,8 @@ char* genNegate(const Negate negate) {
 
 char* genExpr(const Expr expr) {
     switch (expr.kind) {
+    case exNothing:
+        __builtin_unreachable();
     case exInt:
         return strFormat("%i", expr.intLit);
     case exFloat:
@@ -344,6 +346,9 @@ char* genAssign(const Assign assign) {
 }
 
 char* genReturn(const Return returnStmt) {
+    if (returnStmt.expr.kind == exNothing) {
+        return strdup("return");
+    }
     char* expr = genExpr(returnStmt.expr);
     char* output = strFormat("return %s", expr);
     free(expr);

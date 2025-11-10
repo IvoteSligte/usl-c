@@ -42,6 +42,8 @@ Stmt mkExprStmt(Span span, Expr expr);
 
 Assign mkAssign(Span span, AssignOp op, Ident name, Expr expr);
 
+Stmt mkEmptyReturn(Span span);
+
 Stmt mkReturn(Span span, Expr expr);
 
 Stmt mkIfStmt(Span span, Expr cond, Array stmts);

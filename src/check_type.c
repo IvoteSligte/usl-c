@@ -13,6 +13,7 @@ typedef struct {
 } SLType;
 
 const SLType ERR_SLTYPE = { .def.raw = NULL, .dimensions = arr_empty };
+const SLType NO_TYPE_SLTYPE = { .def.prim = &PRIM_NO_TYPE, .dimensions = arr_empty };
 const SLType BOOL_SLTYPE = { .def.prim = &PRIM_BOOL, .dimensions = arr_empty };
 const SLType INT_SLTYPE = { .def.prim = &PRIM_INT, .dimensions = arr_empty };
 const SLType UINT_SLTYPE = { .def.prim = &PRIM_UINT, .dimensions = arr_empty };
@@ -53,7 +54,6 @@ bool isTypeArray(SLType type) {
 }
 
 bool canTypeCoerceTo(SLType sub, SLType super) {
-    // TODO: array shape broadcasting?
     if (!isTypeArray(sub) || int32ArrayEquals(sub.dimensions, super.dimensions)) {
         if (isPrim(sub.def.raw) && isPrim(super.def.raw)) {
             return canPrimCoerceTo(sub.def.prim, super.def.prim);
@@ -298,6 +298,8 @@ static SLType checkNegate(Array* errors, const Negate* negate) {
 
 static SLType checkExpr(Array* errors, const Expr* expr) {
     switch (expr->kind) {
+    case exNothing:
+        return NO_TYPE_SLTYPE;
     case exInt:
         return UINT_SLTYPE;
     case exFloat:
@@ -368,7 +370,8 @@ static void checkReturn(Array* errors, const SLType returnType, const Return* re
     if (isErrType(exprType)) {
         return;
     }
-    checkCanCoerceType(errors, "Return", returnStmt->expr.span, exprType, returnType);
+    Span span = returnStmt->expr.kind == exNothing ? returnStmt->span : returnStmt->expr.span;
+    checkCanCoerceType(errors, "Return", span, exprType, returnType);
 }
 
 static void checkStmt(Array* errors, const SLType returnType, const Stmt* stmt);

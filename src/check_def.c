@@ -298,6 +298,7 @@ static void checkConstruct(Array* errors, const Env* env, Construct* construct) 
 
 static void checkExpr(Array* errors, const Env* env, Expr* expr) {
     switch (expr->kind) {
+    case exNothing:
     case exInt:
     case exFloat:
     case exBool:
@@ -360,6 +361,10 @@ static void checkAssign(Array* errors, Env* env, Assign* assign) {
     }
 }
 
+static void checkReturn(Array* errors, Env* env, Return* returnStmt) {
+    return checkExpr(errors, env, &returnStmt->expr);
+}
+
 static void checkStmt(Array* errors, Env* env, Stmt* stmt);
 
 static void checkIfStmt(Array* errors, Env* env, IfStmt* ifStmt) {
@@ -401,7 +406,7 @@ static void checkStmt(Array* errors, Env* env, Stmt* stmt) {
     case stAssign:
         return checkAssign(errors, env, &stmt->assign);
     case stReturn:
-        return checkExpr(errors, env, &stmt->returnStmt.expr);
+        return checkReturn(errors, env, &stmt->returnStmt);
     case stIfStmt:
         return checkIfStmt(errors, env, &stmt->ifStmt);
     case stForLoop:
@@ -450,7 +455,7 @@ Array checkDefs(File* file) {
     // TODO: F2, F3, F4, I2, I3, I4, U2, U3, U4, B2, B3, B4, N2, N3, N4, M2, M3, M4, M2x3, M3x2, M4x2, M4x3, M2x4, M3x4
     //     make primitive Def an SLType and just add the aliases
 
-    prim_map_insert(&env.prims, PRIM_NO_TYPE.name, &PRIM_FLOAT); // float
+    prim_map_insert(&env.prims, PRIM_NO_TYPE.name, &PRIM_NO_TYPE); // no type
     prim_map_insert(&env.prims, PRIM_FLOAT.name, &PRIM_FLOAT); // float
     prim_map_insert(&env.prims, PRIM_INT.name, &PRIM_INT); // int
     prim_map_insert(&env.prims, PRIM_UINT.name, &PRIM_UINT); // uint

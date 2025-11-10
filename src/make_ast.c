@@ -101,7 +101,7 @@ Expr mkNegate(Span span, Expr expr) {
     return (Expr) {
         .span = span,
         .kind = exNegate,
-        .negate = (Negate) { .expr = alloc(expr) },
+        .negate = (Negate) { .span = span, .expr = alloc(expr) },
     };
 }
 
@@ -137,11 +137,22 @@ Assign mkAssign(Span span, AssignOp op, Ident name, Expr expr) {
     return (Assign) { .span = span, .name = name, .op = op, .expr = expr };
 }
 
+Stmt mkEmptyReturn(Span span) {
+    return (Stmt) {
+        .span = span,
+        .kind = stReturn,
+        .returnStmt = (Return) {
+            .span = span,
+            .expr = (Expr) { .span = NO_SPAN, .kind = exNothing },
+        },
+    };
+}
+
 Stmt mkReturn(Span span, Expr expr) {
     return (Stmt) {
         .span = span,
         .kind = stReturn,
-        .returnStmt = (Return) { .expr = expr },
+        .returnStmt = (Return) { .span = span, .expr = expr },
     };
 }
 
@@ -149,7 +160,7 @@ Stmt mkIfStmt(Span span, Expr cond, Array stmts) {
     return (Stmt) {
         .span = span,
         .kind = stIfStmt,
-        .ifStmt = (IfStmt) { .cond = cond, .stmts = stmts }
+        .ifStmt = (IfStmt) { .span = span, .cond = cond, .stmts = stmts }
     };
 }
 
@@ -158,6 +169,7 @@ Stmt mkForLoop(Span span, VarDecl decl, Expr cond, Assign step, Array stmts) {
         .span = span,
         .kind = stForLoop,
         .forLoop = (ForLoop) {
+            .span = span,
             .decl = decl,
             .cond = cond,
             .step = step,
