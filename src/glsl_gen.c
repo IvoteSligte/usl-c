@@ -322,6 +322,8 @@ const char* genPrim(const Prim prim) {
 }
 
 char* genType(const Type type) {
+    // all array types have been removed by the preprocessing step,
+    // except those that convert to a single GLSL primitive name
     return toGLSLType(type).name;
 }
 
