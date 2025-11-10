@@ -107,7 +107,7 @@ IDENT      [a-zA-Z][a-zA-Z0-9_]*
 "!"          { return NOT; }
 "&"          { return AMP; }
 "|"          { return BAR; }
-"^"          { return XOR; }
+"^"          { return CARAT; }
 "~"          { return TILDE; }
 "<<"         { return LSHIFT; }
 ">>"         { return RSHIFT; }

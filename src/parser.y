@@ -99,7 +99,7 @@
 %token NOT
 %token AMP
 %token BAR
-%token XOR
+%token CARAT
 %token TILDE
 %token LSHIFT
 %token RSHIFT
@@ -109,9 +109,11 @@
 %left OR
 %left AND
 %left BAR
+%left CARAT
 %left AMP
 %nonassoc EQ NEQ
 %nonassoc LT GT LEQ GEQ
+%left LSHIFT RSHIFT
 %left PLUS MINUS
 %left STAR SLASH
 %precedence UMINUS NOT TILDE
@@ -391,7 +393,7 @@ binary_expr:
 	| expr OR expr     { $$ = mkBinaryExpr(@$, opOr, $1, $3); }
 	| expr AMP expr    { $$ = mkBinaryExpr(@$, opBitAnd, $1, $3); }
 	| expr BAR expr    { $$ = mkBinaryExpr(@$, opBitOr, $1, $3); }
-	| expr XOR expr    { $$ = mkBinaryExpr(@$, opXor, $1, $3); }
+	| expr CARAT expr    { $$ = mkBinaryExpr(@$, opXor, $1, $3); }
 	| expr LSHIFT expr { $$ = mkBinaryExpr(@$, opShl, $1, $3); }
 	| expr RSHIFT expr { $$ = mkBinaryExpr(@$, opShr, $1, $3); }
 	;
