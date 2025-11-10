@@ -322,9 +322,6 @@ const char* genPrim(const Prim prim) {
 }
 
 char* genType(const Type type) {
-    // after the preprocessing step there should be no array types left that are not
-    // part of a TypedVar (which does not use this function)
-    assert(type.dimensions.size == 0);
     return toGLSLType(type).name;
 }
 

@@ -239,6 +239,8 @@ typedef struct {
     Expr expr;
 } Assign; // TODO: &= |= ^= etc
 
+// FIXME: returns can't return nothing right now (return; is illegal)
+//     so returns can't be used in functions that return nothing
 typedef struct {
     Span span;
     Expr expr;
