@@ -92,7 +92,7 @@ Expr mkMemberExpr(Span span, Expr expr, Ident member) {
 Expr mkIndexExpr(Span span, Expr expr, Expr index) {
     return (Expr) {
         .span = span,
-        .kind = exMember,
+        .kind = exIndex,
         .index = (IndexExpr) { .span = span, .expr = alloc(expr), .index = alloc(index) },
     };
 }

@@ -216,10 +216,9 @@ char* genConstruct(const Construct construct) {
     return output;
 }
 
-// TODO: put parens around expressions as-needed instead of always
-//     also in IndexExpr
-
 char* genBinaryExpr(const BinaryExpr binaryExpr) {
+    // TODO: put parens around expressions as-needed instead of always
+    //     also in IndexExpr
     const char* op = genBinaryOp(binaryExpr.op);
     char* left = genExpr(*binaryExpr.left);
     char* right = genExpr(*binaryExpr.right);

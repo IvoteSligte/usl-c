@@ -6,6 +6,11 @@
 // TODO: free memory of original string upon replacing it with the pointer to the resolved value
 //     during name resolution
 
+// TODO: builtin functions: normalize, length, sqrt, pow (binary op **)
+//     maybe provide other functions in a glsl import
+//     example: imports { glsl.uintBitsToFloat } (though this one maybe should just use a castF(raw) function)
+//     also add an attribute to restrict glsl version associated with builtins: @version(420) // for version 4.20
+
 HASHMAP_DECLARE_STRING(StructMap, struct_map, const Struct*);
 HASHMAP_DEFINE_STRING(StructMap, struct_map, const Struct*);
 HASHMAP_DECLARE_STRING(PrimMap, prim_map, const Prim*);
