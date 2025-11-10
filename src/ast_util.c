@@ -39,6 +39,17 @@ const char* binaryOpString(BinaryOp value) {
     }
 }
 
+const char* unaryOpString(UnaryOp value) {
+    switch (value) {
+    case opNeg:
+        return "-";
+    case opNot:
+        return "!";
+    case opFlip:
+        return "~";
+    }
+}
+
 const char* assignOpString(AssignOp value) {
     switch (value) {
     case assNormal:

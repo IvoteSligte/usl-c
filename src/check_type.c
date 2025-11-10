@@ -299,13 +299,14 @@ static SLType checkIndex(Array* errors, const IndexExpr* index) {
     };
 }
 
-static SLType checkNegate(Array* errors, const Negate* negate) {
-    SLType type = checkExpr(errors, negate->expr);
+static SLType checkUnaryExpr(Array* errors, const UnaryExpr* unary) {
+    SLType type = checkExpr(errors, unary->expr);
     if (isErrType(type)) {
         return ERR_SLTYPE;
     }
+    // FIXME: also check types for ! and ~ and discern them from -
     if (!isPrim(type.def.raw) || !isPrimSigned(type.def.prim)) {
-        Span span = negate->expr->span;
+        Span span = unary->expr->span;
         char* typeS = typeString(type);
         Error error = mkError(
             span,
@@ -339,8 +340,8 @@ static SLType checkExpr(Array* errors, const Expr* expr) {
         return checkMember(errors, &expr->member);
     case exIndex:
         return checkIndex(errors, &expr->index);
-    case exNegate:
-        return checkNegate(errors, &expr->negate);
+    case exUnary:
+        return checkUnaryExpr(errors, &expr->unary);
     }
 }
 

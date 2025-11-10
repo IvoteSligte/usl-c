@@ -234,9 +234,9 @@ char* genIndexExpr(const IndexExpr* index) {
     return output;
 }
 
-char* genNegate(const Negate negate) {
-    char* expr = genExpr(*negate.expr);
-    char* output = strFormat("-(%s)", expr);
+char* genUnaryExpr(const UnaryExpr unary) {
+    char* expr = genExpr(*unary.expr);
+    char* output = strFormat("%s(%s)", unaryOpString(unary.op), expr);
     free(expr);
     return output;
 }
@@ -268,8 +268,8 @@ char* genExpr(const Expr expr) {
         return genMemberExpr(expr.member);
     case exIndex:
         return genIndexExpr(&expr.index);
-    case exNegate:
-        return genNegate(expr.negate);
+    case exUnary:
+        return genUnaryExpr(expr.unary);
         break;
     }
 }

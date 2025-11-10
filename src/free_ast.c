@@ -38,11 +38,11 @@ void freeConstruct(Construct* construct) {
     arr_free(Prop, construct->props, freeProp);
 }
 
-void freeBinaryExpr(BinaryExpr* binaryExpr) {
-    freeExpr(binaryExpr->left);
-    freeExpr(binaryExpr->right);
-    free(binaryExpr->left); // dealloc box
-    free(binaryExpr->right); // dealloc box
+void freeBinaryExpr(BinaryExpr* binary) {
+    freeExpr(binary->left);
+    freeExpr(binary->right);
+    free(binary->left); // dealloc box
+    free(binary->right); // dealloc box
 }
 
 void freeMemberExpr(MemberExpr* member) {
@@ -58,9 +58,9 @@ void freeIndexExpr(IndexExpr* index) {
     free(index->index); // dealloc box
 }
 
-void freeNegate(Negate* negate) {
-    freeExpr(negate->expr);
-    free(negate->expr); // dealloc box
+void freeUnaryExpr(UnaryExpr* unary) {
+    freeExpr(unary->expr);
+    free(unary->expr); // dealloc box
 }
 
 void freeExpr(Expr* expr) {
@@ -82,8 +82,8 @@ void freeExpr(Expr* expr) {
         return freeMemberExpr(&expr->member);
     case exIndex:
         return freeIndexExpr(&expr->index);
-    case exNegate:
-        return freeNegate(&expr->negate);
+    case exUnary:
+        return freeUnaryExpr(&expr->unary);
     }
 }
 

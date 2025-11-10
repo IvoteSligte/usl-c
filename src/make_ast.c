@@ -97,11 +97,11 @@ Expr mkIndexExpr(Span span, Expr expr, Expr index) {
     };
 }
 
-Expr mkNegate(Span span, Expr expr) {
+Expr mkUnaryExpr(Span span, UnaryOp op, Expr expr) {
     return (Expr) {
         .span = span,
-        .kind = exNegate,
-        .negate = (Negate) { .span = span, .expr = alloc(expr) },
+        .kind = exUnary,
+        .unary = (UnaryExpr) { .span = span, .op = op, .expr = alloc(expr) },
     };
 }
 

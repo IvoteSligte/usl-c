@@ -61,7 +61,7 @@ typedef enum {
     exBinary,
     exMember,
     exIndex,
-    exNegate,
+    exUnary,
 } ExprKind;
 
 typedef struct {
@@ -187,11 +187,19 @@ typedef struct {
     Expr* index;
 } IndexExpr;
 
-// TODO: ! and ~ operators
+typedef enum {
+    opNeg,
+    opNot,
+    opFlip,
+} UnaryOp;
+
+const char* unaryOpString(UnaryOp value);
+
 typedef struct {
     Span span;
+    UnaryOp op;
     Expr* expr;
-} Negate;
+} UnaryExpr;
 
 typedef struct Expr {
     Span span;
@@ -205,7 +213,7 @@ typedef struct Expr {
         BinaryExpr binary;
         MemberExpr member;
         IndexExpr index;
-        Negate negate;
+        UnaryExpr unary;
     };
     ExprKind kind;
 } Expr;
