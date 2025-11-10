@@ -112,6 +112,7 @@
 %left STAR
 %left SLASH
 %precedence UMINUS
+%precedence '['
 %left DOT
 
 %token INT
