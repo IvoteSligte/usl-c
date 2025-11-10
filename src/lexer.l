@@ -15,6 +15,8 @@
             yylloc->end.line = yylineno;                                  \
             yylloc->end.column = yytext + yyleng - strrchr(yytext, '\n'); \
         }
+
+    // TODO: binary and hex integer representations
 %}
 
 %option yylineno
@@ -41,7 +43,6 @@ IDENT      [a-zA-Z][a-zA-Z0-9_]*
 {WHITESPACE} ;
 
 {ZERO_FLOAT} {
-            // TODO: boolean literals
             yylval_param->flt = 0.0;
             return FLOAT;
           }
@@ -74,10 +75,6 @@ IDENT      [a-zA-Z][a-zA-Z0-9_]*
             return BOOL;
           }
 
-{SYMBOL} {
-            return yytext[0];
-          }
-
 "imports"    { return IMPORTS; }
 "constants"  { return CONSTANTS; }
 "uniforms"   { return UNIFORMS; }
@@ -105,6 +102,19 @@ IDENT      [a-zA-Z][a-zA-Z0-9_]*
 "<"          { return LT; }
 ">"          { return GT; }
 "."          { return DOT; }
+"&&"         { return AND; }
+"||"         { return OR; }
+"!"          { return NOT; }
+"&"          { return AMP; }
+"|"          { return BAR; }
+"^"          { return XOR; }
+"~"          { return TILDE; }
+"<<"         { return LSHIFT; }
+">>"         { return RSHIFT; }
+
+{SYMBOL} {
+            return yytext[0];
+          }
 
 {IDENT} {
             yylval_param->str = strdup(yytext);

@@ -2,7 +2,7 @@
 
 #include <stdbool.h>
 
-// TODO: just use a char instead of const char* ?
+// NOTE: just use a char instead of const char* ?
 typedef struct {
     const char* name;
 } Prim;
@@ -15,9 +15,11 @@ extern const Prim PRIM_FLOAT;
 extern const Prim PRIM_NORM;
 
 // Checks if a pointer points directly to a PRIM_* declaration.
-bool isPrim(const void* ptr);
+bool isPrim(const void* ptr) __attribute__((nonnull));
 
 bool isPrimNumeric(const Prim* type) __attribute__((nonnull));
+
+bool isPrimInteger(const Prim* type) __attribute__((nonnull));
 
 bool isPrimSigned(const Prim* type) __attribute__((nonnull));
 

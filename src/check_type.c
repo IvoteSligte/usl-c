@@ -112,7 +112,7 @@ void reportInvalidOperation(Array* errors, Span span, BinaryOp op, SLType left, 
 // Returns true if the given types support + - * / arithmetic operators.
 // This technically extends to comparison operators as well.
 bool canDoArithOnTypes(SLType left, SLType right) {
-    return canTypesCoerce(left, right) && isPrim(left.def.raw) && isPrimNumeric(left.def.prim);
+    return canTypesCoerce(left, right) && isPrimNumeric(left.def.raw);
 }
 
 static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
@@ -136,6 +136,27 @@ static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
             reportInvalidOperation(errors, span, binExpr->op, left, right);
         }
         if (isErrType(left)) {
+            return right;
+        } else {
+            return left;
+        }
+    case opAnd:
+    case opOr:
+        if (!error && (left.def.raw != &PRIM_BOOL || right.def.raw != &PRIM_BOOL)) {
+            reportInvalidOperation(errors, span, binExpr->op, left, right);
+        }
+        return BOOL_SLTYPE;
+    case opBitAnd:
+    case opBitOr:
+    case opXor:
+    case opShl:
+    case opShr:
+        if (!error && (!isPrimInteger(left.def.raw) || !isPrimInteger(right.def.raw) || (left.def.raw != right.def.raw))) {
+            reportInvalidOperation(errors, span, binExpr->op, left, right);
+        }
+        if (isErrType(left) && isErrType(right)) {
+            return UINT_SLTYPE;
+        } else if (isErrType(left)) {
             return right;
         } else {
             return left;

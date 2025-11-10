@@ -20,6 +20,10 @@ bool isPrimNumeric(const Prim* type) {
     return type == &PRIM_UINT || type == &PRIM_INT || type == &PRIM_NORM || type == &PRIM_FLOAT;
 }
 
+bool isPrimInteger(const Prim* type) {
+    return type == &PRIM_UINT || type == &PRIM_INT;
+}
+
 bool isPrimSigned(const Prim* type) {
     return type == &PRIM_INT || type == &PRIM_NORM || type == &PRIM_FLOAT;
 }

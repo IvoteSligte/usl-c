@@ -59,31 +59,6 @@ char* indent(char* lines) {
     return output;
 }
 
-const char* genBinaryOp(const BinaryOp binaryOp) {
-    switch (binaryOp) {
-    case opAdd:
-        return "+";
-    case opSub:
-        return "-";
-    case opMul:
-        return "*";
-    case opDiv:
-        return "/";
-    case opEq:
-        return "==";
-    case opNeq:
-        return "!=";
-    case opLeq:
-        return "<=";
-    case opGeq:
-        return ">=";
-    case opLt:
-        return "<";
-    case opGt:
-        return ">";
-    }
-}
-
 const char* primScalarName(const char* name) {
     assert(strlen(name) == 1);
     switch (name[0]) {
@@ -219,7 +194,7 @@ char* genConstruct(const Construct construct) {
 char* genBinaryExpr(const BinaryExpr binaryExpr) {
     // TODO: put parens around expressions as-needed instead of always
     //     also in IndexExpr
-    const char* op = genBinaryOp(binaryExpr.op);
+    const char* op = binaryOpString(binaryExpr.op);
     char* left = genExpr(*binaryExpr.left);
     char* right = genExpr(*binaryExpr.right);
     char* output = strFormat("(%s) %s (%s)", left, op, right);

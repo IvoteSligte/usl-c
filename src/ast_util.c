@@ -22,6 +22,20 @@ const char* binaryOpString(BinaryOp value) {
         return "<";
     case opGt:
         return ">";
+    case opAnd:
+        return "&&";
+    case opOr:
+        return "||";
+    case opBitAnd:
+        return "&";
+    case opBitOr:
+        return "|";
+    case opXor:
+        return "^";
+    case opShl:
+        return "<<";
+    case opShr:
+        return ">>";
     }
 }
 

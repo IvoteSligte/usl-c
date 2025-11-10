@@ -150,7 +150,14 @@ typedef enum {
     opGeq,
     opLt,
     opGt,
-    // TODO: ^ (pow or xor?) & |, AND, OR, NOT, BIT INVERT (~ ?)
+    opAnd,
+    opOr,
+    opBitAnd,
+    opBitOr,
+    opXor,
+    opShl,
+    opShr,
+    // TODO: pow(a, b) == a**b
 } BinaryOp;
 
 const char* binaryOpString(BinaryOp value);
@@ -180,6 +187,7 @@ typedef struct {
     Expr* index;
 } IndexExpr;
 
+// TODO: ! and ~ operators
 typedef struct {
     Span span;
     Expr* expr;

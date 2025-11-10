@@ -16,9 +16,6 @@
 	      (Cur).begin = (Cur).end = YYRHSLOC(Rhs, 0).end;     \
 	    }                                                     \
 	}
-
-	// TODO: get rid of the ambiguity in constructors with blocks
-	// e.g. "if Struct{}" can be parsed as "(if Struct) {}" or "if (Struct {})"
 %}
 
 %code requires {
@@ -97,21 +94,27 @@
 %token GEQ
 %token LT
 %token GT
-
+%token AND
+%token OR
+%token NOT
+%token AMP
+%token BAR
+%token XOR
+%token TILDE
+%token LSHIFT
+%token RSHIFT
 
 %token UMINUS
 
-%nonassoc EQ
-%nonassoc NEQ
-%nonassoc LEQ
-%nonassoc GEQ
-%nonassoc LT
-%nonassoc GT
-%left PLUS
-%left MINUS
-%left STAR
-%left SLASH
-%precedence UMINUS
+%left OR
+%left AND
+%left BAR
+%left AMP
+%nonassoc EQ NEQ
+%nonassoc LT GT LEQ GEQ
+%left PLUS MINUS
+%left STAR SLASH
+%precedence UMINUS NOT TILDE
 %precedence '['
 %left DOT
 
@@ -374,16 +377,23 @@ construct_prop:
 	;
 
 binary_expr:
-	  expr PLUS expr  { $$ = mkBinaryExpr(@$, opAdd, $1, $3); }
-	| expr MINUS expr { $$ = mkBinaryExpr(@$, opSub, $1, $3); }
-	| expr STAR expr  { $$ = mkBinaryExpr(@$, opMul, $1, $3); }
-	| expr SLASH expr { $$ = mkBinaryExpr(@$, opDiv, $1, $3); }
-	| expr EQ expr    { $$ = mkBinaryExpr(@$, opEq, $1, $3); }
-	| expr NEQ expr   { $$ = mkBinaryExpr(@$, opNeq, $1, $3); }
-	| expr LEQ expr   { $$ = mkBinaryExpr(@$, opLeq, $1, $3); }
-	| expr GEQ expr   { $$ = mkBinaryExpr(@$, opGeq, $1, $3); }
-	| expr LT expr    { $$ = mkBinaryExpr(@$, opLt, $1, $3); }
-	| expr GT expr    { $$ = mkBinaryExpr(@$, opGt, $1, $3); }
+	  expr PLUS expr   { $$ = mkBinaryExpr(@$, opAdd, $1, $3); }
+	| expr MINUS expr  { $$ = mkBinaryExpr(@$, opSub, $1, $3); }
+	| expr STAR expr   { $$ = mkBinaryExpr(@$, opMul, $1, $3); }
+	| expr SLASH expr  { $$ = mkBinaryExpr(@$, opDiv, $1, $3); }
+	| expr EQ expr     { $$ = mkBinaryExpr(@$, opEq, $1, $3); }
+	| expr NEQ expr    { $$ = mkBinaryExpr(@$, opNeq, $1, $3); }
+	| expr LEQ expr    { $$ = mkBinaryExpr(@$, opLeq, $1, $3); }
+	| expr GEQ expr    { $$ = mkBinaryExpr(@$, opGeq, $1, $3); }
+	| expr LT expr     { $$ = mkBinaryExpr(@$, opLt, $1, $3); }
+	| expr GT expr     { $$ = mkBinaryExpr(@$, opGt, $1, $3); }
+	| expr AND expr    { $$ = mkBinaryExpr(@$, opAnd, $1, $3); }
+	| expr OR expr     { $$ = mkBinaryExpr(@$, opOr, $1, $3); }
+	| expr AMP expr    { $$ = mkBinaryExpr(@$, opBitAnd, $1, $3); }
+	| expr BAR expr    { $$ = mkBinaryExpr(@$, opBitOr, $1, $3); }
+	| expr XOR expr    { $$ = mkBinaryExpr(@$, opXor, $1, $3); }
+	| expr LSHIFT expr { $$ = mkBinaryExpr(@$, opShl, $1, $3); }
+	| expr RSHIFT expr { $$ = mkBinaryExpr(@$, opShr, $1, $3); }
 	;
 
 main:
