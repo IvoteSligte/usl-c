@@ -238,6 +238,13 @@ char* genMemberExpr(const MemberExpr member) {
 char* genIndexExpr(const IndexExpr* index) {
     char* indexExpr = genExpr(*index->index);
 
+    // FIXME: multiplying indices directly does not work,
+    //     `arr U[4][3]; arr[2][1]` -> `arr[2 * 3 + 1]` would be correct
+    //     this also breaks for arrays that are not fully flattened, for example
+    //     matrices and arrays of vectors: F[3][3] -> mat3x3 cannot be indexed by a single value
+    //     determining the correct flattening requires type info for the expression
+    //     so either this needs to be done in check_type, or the AST needs to be fully type-annotated
+
     while (index->expr->kind == exIndex) {
         index = &index->expr->index;
         char* indexExpr2 = genExpr(*index->index);
