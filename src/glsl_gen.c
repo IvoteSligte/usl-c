@@ -116,7 +116,6 @@ GLSLType toGLSLType(Type type) {
         };
     }
     if (type.def.prim == &PRIM_NO_TYPE) {
-        printf("DIM(%zu)\n", type.dimensions.size);
         assert(type.dimensions.size == 0);
         return (GLSLType) { .name = strdup("void"), .dim = 0 };
     }
@@ -176,6 +175,16 @@ char* genFnCall(const FnCall fnCall) {
     char* params = genJoin(Param, fnCall.params, "%s, %s");
     char* output = strFormat("%s(%s)", fnCall.def.fn->name.name, params);
     free(params);
+    return output;
+}
+
+char* genArrayCall(const ArrayCall arrCall) {
+    GLSLType glslType = toGLSLType(arrCall.type);
+    assert(glslType.dim <= 1); // TODO: for-loop for types that are not glsl primitive types
+    char* exprs = genJoin(Expr, arrCall.exprs, "%s, %s");
+    char* output = strFormat("%s(%s)", glslType.name, exprs);
+    free(glslType.name);
+    free(exprs);
     return output;
 }
 
@@ -260,6 +269,8 @@ char* genExpr(const Expr expr) {
         return strdup(expr.var.decl->name.name);
     case exFnCall:
         return genFnCall(expr.fnCall);
+    case exArrCall:
+        return genArrayCall(expr.arrCall);
     case exConstruct:
         return genConstruct(expr.construct);
     case exBinary:
@@ -270,8 +281,8 @@ char* genExpr(const Expr expr) {
         return genIndexExpr(&expr.index);
     case exUnary:
         return genUnaryExpr(expr.unary);
-        break;
     }
+    __builtin_unreachable();
 }
 
 bool isVec(Type type) {

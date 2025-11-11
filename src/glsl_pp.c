@@ -26,6 +26,8 @@ bool strEndsWith(const char* str, const char* suffix) {
     }
 }
 
+// TODO: map operations on types that are not glsl primitives to loops
+
 // Returns false if TYPE is not convertable to a GLSL primitive type.
 bool isGLSLPrim(Type type) {
     if (!isPrim(type.def.raw)) {

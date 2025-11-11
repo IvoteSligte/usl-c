@@ -16,6 +16,7 @@
 	      (Cur).begin = (Cur).end = YYRHSLOC(Rhs, 0).end;     \
 	    }                                                     \
 	}
+	// TODO: get rid of F[3]() reduce-reduce conflict with F[3] due to lack of multi-token lookahead
 %}
 
 %code requires {
@@ -133,7 +134,6 @@
 %type<str> IDENT
 
 %type<ident> ident
-%type<type> type
 
 %type<array> import_decls
              constant_decls
@@ -141,6 +141,7 @@
              uniform_decls
              buffer_decls
              function_decls opt_function_args function_args
+			 array_call_exprs
              stmts
              opt_function_params function_params
 			 opt_construct_props construct_props
@@ -151,7 +152,7 @@
 %type<stmt> stmt
 %type<param> function_param
 %type<prop> construct_prop
-%type<type> return_type
+%type<type> array_type type return_type
 %type<var> field_decl typed_var
 %type<import> import_decl
 %type<constant> constant_decl
@@ -187,13 +188,17 @@ ident:
 	  IDENT { $$ = mkIdent(@1, $<str>1); }
 	;
 
-type:
-	  ident { $$ = mkType(@$, $1); }
-	| type '[' INT ']' {
+array_type:
+	  type '[' INT ']' {
 			// TODO: allow arbitrary (constant) expressions as array dims
 			int32_t dim = $3; // checks type
 			$$ = mkArrayType(@$, $1.name, arr_add($1.dimensions, dim));
 		}
+	;
+
+type:
+	  ident { $$ = mkType(@$, $1); }
+	| array_type { $$ = $1; }
 	;
 
 typed_var:
@@ -318,7 +323,9 @@ stmt:
 	| assign ';'  		  { $$ = (Stmt) { .span = @$, .kind = stAssign, .assign = $1 }; }
 	| RETURN ';'          { $$ = mkEmptyReturn(@$); }
 	| RETURN expr ';'     { $$ = mkReturn(@$, $2); }
-	| IF '(' expr ')' '{' stmts '}' { $$ = mkIfStmt(@$, $3, $6); }
+	| IF '(' expr ')' '{' stmts '}' {
+			$$ = mkIfStmt(@$, $3, $6);
+		}
 	| FOR '(' var_decl ';' expr ';' assign ')' '{' stmts '}' {
 			$$ = mkForLoop(@$, $3, $5, $7, $10);
 		}
@@ -343,6 +350,9 @@ expr:
 	| ident { $$ = mkVarExpr($1); }
 	| '(' expr ')' { $$ = $2; }
 	| ident '(' opt_function_params ')' { $$ = mkFnCall(@$, $1, $3); }
+	| array_type '(' array_call_exprs ')' {
+			$$ = mkArrayCall(@$, $1, $3);
+		}
 	| ident '{' opt_construct_props '}' { $$ = mkConstruct(@$, $1, $3); }
 	| binary_expr { $$ = $1; }
 	| expr DOT ident { $$ = mkMemberExpr(@$, $1, $3); }
@@ -364,6 +374,11 @@ function_params:
 
 function_param:
 	  expr { $$ = mkParam(@$, $1); }
+	;
+
+array_call_exprs:
+	  expr { $$ = arr_one($1); }
+	| array_call_exprs ',' expr { $$ = arr_add($1, $3); }
 	;
 
 opt_construct_props:

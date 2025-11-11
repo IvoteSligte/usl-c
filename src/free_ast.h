@@ -6,6 +6,7 @@ void freeIdent(Ident* ident);
 void freeType(Type* type);
 void freeTypedVar(TypedVar* var);
 void freeParam(Param* param);
+void freeArrCall(ArrayCall* arrCall);
 void freeFnCall(FnCall* fnCall);
 void freeProp(Prop* prop);
 void freeConstruct(Construct* construct);

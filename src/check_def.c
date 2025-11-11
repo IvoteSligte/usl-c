@@ -243,6 +243,11 @@ static void checkFnCall(Array* errors, const Env* env, FnCall* fnCall) {
     });
 }
 
+static void checkArrayCall(Array* errors, const Env* env, ArrayCall* arrCall) {
+    checkUndefinedType(errors, env, &arrCall->type);
+    arr_iter(Expr, arrCall->exprs, i, expr, checkExpr(errors, env, expr));
+}
+
 static void checkConstruct(Array* errors, const Env* env, Construct* construct) {
     const Struct* struc;
     if (!struct_map_get(&env->structs, construct->name.name, &struc)) {
@@ -307,6 +312,8 @@ static void checkExpr(Array* errors, const Env* env, Expr* expr) {
         return checkVar(errors, env, &expr->var);
     case exFnCall:
         return checkFnCall(errors, env, &expr->fnCall);
+    case exArrCall:
+        return checkArrayCall(errors, env, &expr->arrCall);
     case exConstruct:
         return checkConstruct(errors, env, &expr->construct);
     case exBinary: {

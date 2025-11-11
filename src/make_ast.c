@@ -1,5 +1,6 @@
 #include "alloc.h"
 #include "ast.h"
+#include <assert.h>
 
 Ident mkIdent(Span span, char* name) {
     return (Ident) {
@@ -47,14 +48,24 @@ Expr mkFnCall(Span span, Ident name, Array params) {
     return (Expr) {
         .span = span,
         .kind = exFnCall,
-        .fnCall = (FnCall) { .name = name, .params = params },
+        .fnCall = (FnCall) { .span = span, .name = name, .params = params },
     };
 }
+
+Expr mkArrayCall(Span span, Type type, Array exprs) {
+    assert(type.dimensions.size > 0);
+    return (Expr) {
+        .span = span,
+        .kind = exArrCall,
+        .arrCall = (ArrayCall) { .span = span, .type = type, .exprs = exprs },
+    };
+}
+
 Expr mkConstruct(Span span, Ident name, Array props) {
     return (Expr) {
         .span = span,
         .kind = exConstruct,
-        .construct = (Construct) { .name = name, .props = props },
+        .construct = (Construct) { .span = span, .name = name, .props = props },
     };
 }
 

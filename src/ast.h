@@ -57,6 +57,7 @@ typedef enum {
     exBool,
     exVar,
     exFnCall,
+    exArrCall,
     exConstruct,
     exBinary,
     exMember,
@@ -98,6 +99,14 @@ typedef struct {
     };
     Array params;
 } FnCall;
+
+// Function call that constructs an array type.
+// Example: F[3](1.0, 0.0, 2.0)
+typedef struct {
+    Span span;
+    Type type;
+    Array exprs;
+} ArrayCall;
 
 typedef TypedVar Arg;
 
@@ -209,6 +218,7 @@ typedef struct Expr {
         bool boolLit;
         Var var;
         FnCall fnCall;
+        ArrayCall arrCall;
         Construct construct;
         BinaryExpr binary;
         MemberExpr member;

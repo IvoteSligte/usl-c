@@ -28,6 +28,11 @@ void freeFnCall(FnCall* fnCall) {
     arr_free(Param, fnCall->params, freeParam);
 }
 
+void freeArrCall(ArrayCall* arrCall) {
+    freeType(&arrCall->type);
+    arr_free(Expr, arrCall->exprs, freeExpr);
+}
+
 void freeProp(Prop* prop) {
     freeExpr(prop->expr);
     free(prop->expr); // dealloc box

@@ -108,7 +108,6 @@ static SLType checkVar(Array* errors, const Var* var) {
 
 static SLType checkFnCall(Array* errors, const FnCall* fnCall) {
     arr_iter(Param, fnCall->params, i, param, {
-        Param* param = arr_get(Param, fnCall->params, i);
         SLType exprType = checkExpr(errors, param->expr);
         if (param->arg == NULL) {
             continue;
@@ -129,6 +128,39 @@ static SLType checkFnCall(Array* errors, const FnCall* fnCall) {
     } else {
         return typeToSLType(fnCall->def.fn->returnType);
     }
+}
+
+size_t typeFlatSize(Array dimensions) {
+    size_t dim = 1;
+    arr_iter(int32_t, dimensions, i, d, dim *= *d);
+    return dim;
+}
+
+static SLType checkArrCall(Array* errors, const ArrayCall* arrCall) {
+    SLType arrType = typeToSLType(arrCall->type);
+    SLType elemType = { .def = arrType.def, .dimensions = arr_empty };
+    size_t expectedElemCount = typeFlatSize(arrCall->type.dimensions);
+    size_t elemCount = 0;
+    bool error = false;
+
+    arr_iter(Expr, arrCall->exprs, i, expr, {
+        SLType exprType = checkExpr(errors, expr);
+        SLType exprElemType = ((SLType) { .def = exprType.def, .dimensions = arr_empty });
+        if (!isErrType(exprType)
+            && checkTypeEquals(errors, "Array parameter", expr->span, exprElemType, elemType)) {
+            elemCount += typeFlatSize(exprType.dimensions);
+        } else {
+            error = true;
+        }
+    });
+    if (!error && elemCount > 1 && elemCount != expectedElemCount) {
+        Error error = mkError(
+            arrCall->span,
+            "Array parameter count mismatch: expected %zu parameters, found %zu",
+            expectedElemCount, elemCount);
+        arr_push(errors, error);
+    }
+    return arrType;
 }
 
 static SLType checkConstruct(Array* errors, const Construct* construct) {
@@ -275,6 +307,8 @@ static SLType checkExpr(Array* errors, const Expr* expr) {
         return checkVar(errors, &expr->var);
     case exFnCall:
         return checkFnCall(errors, &expr->fnCall);
+    case exArrCall:
+        return checkArrCall(errors, &expr->arrCall);
     case exConstruct:
         return checkConstruct(errors, &expr->construct);
     case exBinary:
