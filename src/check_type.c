@@ -69,7 +69,6 @@ static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
         return left;
     case opAnd:
     case opOr:
-
         if (!error && (left.def.raw != &PRIM_BOOL || right.def.raw != &PRIM_BOOL)) {
             reportInvalidBinaryOp(errors, span, binExpr->op, left, right);
         }
@@ -84,6 +83,7 @@ static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
         }
         if (!canBitManipTypes(left, right)) {
             reportInvalidBinaryOp(errors, span, binExpr->op, left, right);
+            return ERR_SLTYPE;
         }
         return left;
     case opLeq:
