@@ -116,3 +116,11 @@ typedef struct {
         arr_iter(type, array, i, value, (callback)(value)); \
         free((array).data);                                 \
     }
+
+// Compares the bytes in two arrays of type TYPE
+#define arr_memcmp(type, array1, array2) (                                         \
+    (array1).size == (array2).size                                                 \
+        ? (array1).data == NULL                                                    \
+            || (array2).data == NULL                                               \
+            || memcmp(array1.data, array2.data, (array1).size * sizeof(type)) == 0 \
+        : false)

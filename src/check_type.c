@@ -1,88 +1,13 @@
 #include "check.h"
 #include "error.h"
-#include "format.h"
 #include "prim.h"
+#include "sltype.h"
 #include <assert.h>
 
-// A SpanLess Type
-typedef struct {
-    TypeDef def;
-    // Array of int32_t
-    // dimensions.size == 0 for a scalar
-    Array dimensions;
-} SLType;
-
-const SLType ERR_SLTYPE = { .def.raw = NULL, .dimensions = arr_empty };
-const SLType NO_TYPE_SLTYPE = { .def.prim = &PRIM_NO_TYPE, .dimensions = arr_empty };
-const SLType BOOL_SLTYPE = { .def.prim = &PRIM_BOOL, .dimensions = arr_empty };
-const SLType INT_SLTYPE = { .def.prim = &PRIM_INT, .dimensions = arr_empty };
-const SLType UINT_SLTYPE = { .def.prim = &PRIM_UINT, .dimensions = arr_empty };
-const SLType FLOAT_SLTYPE = { .def.prim = &PRIM_FLOAT, .dimensions = arr_empty };
-
-SLType typeToSLType(Type type) {
-    return (SLType) {
-        .def = type.def,
-        .dimensions = type.dimensions,
-    };
-}
-
-bool isErrType(SLType type) {
-    return type.def.raw == NULL;
-}
-
-bool int32ArrayEquals(Array left, Array right) {
-    if (left.size != right.size) {
-        return false;
-    }
-    for (size_t i = 0; i < left.size; i++) {
-        int32_t ldim = *arr_get(int32_t, left, i);
-        int32_t rdim = *arr_get(int32_t, right, i);
-        if (ldim != rdim) {
-            return false;
-        }
-    }
-    return true;
-}
-
-bool typeEquals(SLType left, SLType right) {
-    // name resolution in check_def.c has made all equal scalar types point to the same parent
-    return (left.def.raw == right.def.raw) && int32ArrayEquals(left.dimensions, right.dimensions);
-}
-
-bool isTypeArray(SLType type) {
-    return type.dimensions.size > 0;
-}
-
-bool canTypeCoerceTo(SLType sub, SLType super) {
-    if (!isTypeArray(sub) || int32ArrayEquals(sub.dimensions, super.dimensions)) {
-        if (isPrim(sub.def.raw) && isPrim(super.def.raw)) {
-            return canPrimCoerceTo(sub.def.prim, super.def.prim);
-        } else if (sub.def.struc == super.def.struc) {
-            return true;
-        }
-    }
-    return false;
-}
-
-// Returns true if one of the types can be coerced to the other.
-bool canTypesCoerce(SLType left, SLType right) {
-    return canTypeCoerceTo(left, right) || canTypeCoerceTo(right, left);
-}
-
-// Returns a string representation of this type.
-char* typeString(SLType type) {
-    char* s = strdup(isPrim(type.def.raw) ? type.def.prim->name : type.def.struc->name.name);
-
-    for (size_t i = 0; i < type.dimensions.size; i++) {
-        char* newS = strFormat("%s[%i]", s, arr_get(int32_t, type.dimensions, i));
-        free(s);
-        s = newS;
-    }
-    return s;
-}
-
-bool checkCanCoerceType(Array* errors, const char* errPrefix, Span span, SLType srcType, SLType dstType) {
-    bool valid = canTypeCoerceTo(srcType, dstType);
+// TODO: allow implicit coersion of U -> I, U -> F, I -> F
+//     for assignment and such
+bool checkTypeEquals(Array* errors, const char* errPrefix, Span span, SLType srcType, SLType dstType) {
+    bool valid = typeEquals(srcType, dstType);
     if (!valid) {
         char* src = typeString(srcType);
         char* dst = typeString(dstType);
@@ -109,12 +34,6 @@ void reportInvalidBinaryOp(Array* errors, Span span, BinaryOp op, SLType left, S
     arr_push(errors, error);
 }
 
-// Returns true if the given types support + - * / arithmetic operators.
-// This technically extends to comparison operators as well.
-bool canDoArithOnTypes(SLType left, SLType right) {
-    return canTypesCoerce(left, right) && isPrimNumeric(left.def.raw);
-}
-
 static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
     Span span = joinSpans(binExpr->left->span, binExpr->right->span);
     SLType left = checkExpr(errors, binExpr->left);
@@ -124,22 +43,22 @@ static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
     switch (binExpr->op) {
     case opEq:
     case opNeq:
-        if (!error && !canTypesCoerce(left, right)) {
+        if (!error && !typeEquals(left, right)) {
             reportInvalidBinaryOp(errors, span, binExpr->op, left, right);
         }
         return BOOL_SLTYPE;
     case opAdd:
     case opSub:
-    case opMul:
-    case opDiv:
-        if (!error && !canDoArithOnTypes(left, right)) {
+        if (!error && !canAddTypes(left, right)) {
             reportInvalidBinaryOp(errors, span, binExpr->op, left, right);
         }
-        if (isErrType(left)) {
-            return right;
-        } else {
-            return left;
+        return isErrType(left) ? right : left;
+    case opMul:
+    case opDiv:
+        if (!error && !canMulTypes(left, right)) {
+            reportInvalidBinaryOp(errors, span, binExpr->op, left, right);
         }
+        return isErrType(left) ? right : left;
     case opAnd:
     case opOr:
         if (!error && (left.def.raw != &PRIM_BOOL || right.def.raw != &PRIM_BOOL)) {
@@ -151,7 +70,7 @@ static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
     case opXor:
     case opShl:
     case opShr:
-        if (!error && (!isPrimInteger(left.def.raw) || !isPrimInteger(right.def.raw) || (left.def.raw != right.def.raw))) {
+        if (!error && !canBitManipTypes(left, right)) {
             reportInvalidBinaryOp(errors, span, binExpr->op, left, right);
         }
         if (isErrType(left) && isErrType(right)) {
@@ -165,7 +84,7 @@ static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
     case opGeq:
     case opLt:
     case opGt: {
-        if (!error && !canDoArithOnTypes(left, right)) {
+        if (!error && !canOrderTypes(left, right)) {
             reportInvalidBinaryOp(errors, span, binExpr->op, left, right);
         }
         return BOOL_SLTYPE;
@@ -190,7 +109,7 @@ static SLType checkFnCall(Array* errors, const FnCall* fnCall) {
         }
         SLType argType = typeToSLType(param->arg->type);
         if (!isErrType(argType)) {
-            checkCanCoerceType(errors, "Parameter", param->expr->span, exprType, argType);
+            checkTypeEquals(errors, "Parameter", param->expr->span, exprType, argType);
         }
     });
     if (fnCall->def.raw == NULL) {
@@ -214,7 +133,7 @@ static SLType checkConstruct(Array* errors, const Construct* construct) {
         }
         SLType argType = typeToSLType(prop->field->type);
         if (!isErrType(argType)) {
-            checkCanCoerceType(errors, "Property", prop->expr->span, exprType, argType);
+            checkTypeEquals(errors, "Property", prop->expr->span, exprType, argType);
         }
     });
     if (construct->struc == NULL) {
@@ -372,7 +291,7 @@ static void checkVarDecl(Array* errors, const VarDecl* varDecl) {
     if (isErrType(exprType)) {
         return;
     }
-    checkCanCoerceType(errors, "Variable declaration", varDecl->span, exprType, varType);
+    checkTypeEquals(errors, "Variable declaration", varDecl->span, exprType, varType);
 }
 
 void reportInvalidAssignment(Array* errors, Span span, AssignOp op, SLType varType, SLType exprType) {
@@ -397,11 +316,22 @@ static void checkAssign(Array* errors, const Assign* assign) {
     if (isErrType(varType)) {
         return;
     }
-    if (assign->op == assNormal) {
-        checkCanCoerceType(errors, "Assignment", assign->span, exprType, varType);
-    } else if (!canDoArithOnTypes(varType, exprType)) {
-        // + - * /
-        reportInvalidAssignment(errors, assign->span, assign->op, varType, exprType);
+    switch (assign->op) {
+    case assNormal:
+        checkTypeEquals(errors, "Assignment", assign->span, exprType, varType);
+        return;
+    case assAdd:
+    case assSub:
+        if (!canAddTypes(exprType, varType)) {
+            reportInvalidAssignment(errors, assign->span, assign->op, varType, exprType);
+        }
+        return;
+    case assMul:
+    case assDiv:
+        if (!canMulTypes(exprType, varType)) {
+            reportInvalidAssignment(errors, assign->span, assign->op, varType, exprType);
+        }
+        return;
     }
 }
 
@@ -411,14 +341,14 @@ static void checkReturn(Array* errors, const SLType returnType, const Return* re
         return;
     }
     Span span = returnStmt->expr.kind == exNothing ? returnStmt->span : returnStmt->expr.span;
-    checkCanCoerceType(errors, "Return", span, exprType, returnType);
+    checkTypeEquals(errors, "Return", span, exprType, returnType);
 }
 
 static void checkStmt(Array* errors, const SLType returnType, const Stmt* stmt);
 
 void checkCondition(Array* errors, const Expr* condition) {
     SLType type = checkExpr(errors, condition);
-    if (!typeEquals(type, BOOL_SLTYPE)) {
+    if (type.def.raw != &PRIM_BOOL) {
         Error error = mkError(
             condition->span,
             "Invalid condition: expected boolean, found '%s'",
