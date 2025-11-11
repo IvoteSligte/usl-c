@@ -1,4 +1,5 @@
 #include "format.h"
+#include "prim.h"
 #include "sltype.h"
 
 const SLType ERR_SLTYPE = { .def.raw = NULL, .dimensions = arr_empty };
@@ -27,26 +28,15 @@ bool isTypeScalar(SLType type) {
     return type.dimensions.size == 0;
 }
 
-bool canTypeCoerceTo(SLType sub, SLType super) {
-    if (!arr_memcmp(int32_t, sub.dimensions, super.dimensions)) {
-        return false;
-    }
-    if (sub.def.raw == super.def.raw) {
-        return true;
-    } else if (isPrim(sub.def.raw) && isPrim(super.def.raw)) {
-        return canPrimCoerceTo(sub.def.prim, super.def.prim);
-    } else {
-        return false;
-    }
-}
-
-// Returns true if one of the types can be coerced to the other.
-bool canTypesCoerce(SLType left, SLType right) {
-    return canTypeCoerceTo(left, right) || canTypeCoerceTo(right, left);
-}
-
 bool typeBaseEquals(SLType left, SLType right) {
-    return left.def.raw == right.def.raw;
+    if (left.def.raw == right.def.raw) {
+        return true;
+    }
+    if (isPrim(left.def.raw) && isPrim(right.def.raw)) {
+        return canPrimCoerceTo(left.def.prim, right.def.prim)
+            || canPrimCoerceTo(right.def.prim, left.def.prim);
+    }
+    return false;
 }
 
 bool typeDimEquals(SLType left, SLType right) {

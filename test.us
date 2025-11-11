@@ -46,7 +46,7 @@ functions {
 		return spheres;
 	}
 
-	dot(u F[3], v F[3]) F[3] {
+	dot(u F[3], v F[3]) F {
 		// builtin
 		return 0.0;
 	}

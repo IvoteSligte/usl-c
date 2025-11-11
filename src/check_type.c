@@ -49,18 +49,27 @@ static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
         return BOOL_SLTYPE;
     case opAdd:
     case opSub:
-        if (!error && !canAddTypes(left, right)) {
-            reportInvalidBinaryOp(errors, span, binExpr->op, left, right);
+        if (error) {
+            return ERR_SLTYPE;
         }
-        return isErrType(left) ? right : left;
+        if (!canAddTypes(left, right)) {
+            reportInvalidBinaryOp(errors, span, binExpr->op, left, right);
+            return ERR_SLTYPE;
+        }
+        return left;
     case opMul:
     case opDiv:
-        if (!error && !canMulTypes(left, right)) {
-            reportInvalidBinaryOp(errors, span, binExpr->op, left, right);
+        if (error) {
+            return ERR_SLTYPE;
         }
-        return isErrType(left) ? right : left;
+        if (!canMulTypes(left, right)) {
+            reportInvalidBinaryOp(errors, span, binExpr->op, left, right);
+            return ERR_SLTYPE;
+        }
+        return left;
     case opAnd:
     case opOr:
+
         if (!error && (left.def.raw != &PRIM_BOOL || right.def.raw != &PRIM_BOOL)) {
             reportInvalidBinaryOp(errors, span, binExpr->op, left, right);
         }
@@ -70,16 +79,13 @@ static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
     case opXor:
     case opShl:
     case opShr:
-        if (!error && !canBitManipTypes(left, right)) {
+        if (error) {
+            return ERR_SLTYPE;
+        }
+        if (!canBitManipTypes(left, right)) {
             reportInvalidBinaryOp(errors, span, binExpr->op, left, right);
         }
-        if (isErrType(left) && isErrType(right)) {
-            return UINT_SLTYPE;
-        } else if (isErrType(left)) {
-            return right;
-        } else {
-            return left;
-        }
+        return left;
     case opLeq:
     case opGeq:
     case opLt:
