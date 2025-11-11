@@ -12,9 +12,6 @@
 //     probably in check_type.c? (for return type, can just may zero-valued to void)
 //     most likely zero-sized types (also empty structs) should not be allowed
 
-// TODO: disallow trailing underscores in identifiers so that generated names can use
-//     trailing underscores and be sure there will be no name collisions
-
 bool strEndsWith(const char* str, const char* suffix) {
     size_t strLen = strlen(str);
     size_t suffixLen = strlen(suffix);

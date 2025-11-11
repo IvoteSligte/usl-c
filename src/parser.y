@@ -16,7 +16,6 @@
 	      (Cur).begin = (Cur).end = YYRHSLOC(Rhs, 0).end;     \
 	    }                                                     \
 	}
-	// TODO: get rid of F[3]() reduce-reduce conflict with F[3] due to lack of multi-token lookahead
 %}
 
 %code requires {

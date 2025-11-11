@@ -17,6 +17,7 @@
         }
 
     // TODO: binary and hex integer representations
+    // TODO: restrict types to PascalCase, variables/buffers to camelCase
 %}
 
 %option yylineno
@@ -35,7 +36,7 @@ FLOAT      {DIGIT}+\.{DIGIT}+
 COMMENT    "//".*\n
 WHITESPACE [ \n\t\r]
 SYMBOL     [()[\]{};,=]
-IDENT      [a-zA-Z][a-zA-Z0-9_]*
+IDENT      [a-zA-Z]|[a-zA-Z_][a-zA-Z0-9_]*[a-zA-Z0-9]
 
 %%
 {COMMENT}  ;
