@@ -99,12 +99,12 @@ bool checkCanCoerceType(Array* errors, const char* errPrefix, Span span, SLType 
 
 static SLType checkExpr(Array* errors, const Expr* expr);
 
-void reportInvalidOperation(Array* errors, Span span, BinaryOp op, SLType left, SLType right) {
+void reportInvalidBinaryOp(Array* errors, Span span, BinaryOp op, SLType left, SLType right) {
     char* leftS = typeString(left);
     char* rightS = typeString(right);
     Error error = mkError(
         span,
-        "Invalid operation: '%s' %s '%s' is not a legal operation.",
+        "Invalid binary operation: '%s' %s '%s' is not a legal operation.",
         leftS, binaryOpString(op), rightS);
     arr_push(errors, error);
 }
@@ -125,7 +125,7 @@ static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
     case opEq:
     case opNeq:
         if (!error && !canTypesCoerce(left, right)) {
-            reportInvalidOperation(errors, span, binExpr->op, left, right);
+            reportInvalidBinaryOp(errors, span, binExpr->op, left, right);
         }
         return BOOL_SLTYPE;
     case opAdd:
@@ -133,7 +133,7 @@ static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
     case opMul:
     case opDiv:
         if (!error && !canDoArithOnTypes(left, right)) {
-            reportInvalidOperation(errors, span, binExpr->op, left, right);
+            reportInvalidBinaryOp(errors, span, binExpr->op, left, right);
         }
         if (isErrType(left)) {
             return right;
@@ -143,7 +143,7 @@ static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
     case opAnd:
     case opOr:
         if (!error && (left.def.raw != &PRIM_BOOL || right.def.raw != &PRIM_BOOL)) {
-            reportInvalidOperation(errors, span, binExpr->op, left, right);
+            reportInvalidBinaryOp(errors, span, binExpr->op, left, right);
         }
         return BOOL_SLTYPE;
     case opBitAnd:
@@ -152,7 +152,7 @@ static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
     case opShl:
     case opShr:
         if (!error && (!isPrimInteger(left.def.raw) || !isPrimInteger(right.def.raw) || (left.def.raw != right.def.raw))) {
-            reportInvalidOperation(errors, span, binExpr->op, left, right);
+            reportInvalidBinaryOp(errors, span, binExpr->op, left, right);
         }
         if (isErrType(left) && isErrType(right)) {
             return UINT_SLTYPE;
@@ -166,7 +166,7 @@ static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
     case opLt:
     case opGt: {
         if (!error && !canDoArithOnTypes(left, right)) {
-            reportInvalidOperation(errors, span, binExpr->op, left, right);
+            reportInvalidBinaryOp(errors, span, binExpr->op, left, right);
         }
         return BOOL_SLTYPE;
     }
@@ -299,23 +299,41 @@ static SLType checkIndex(Array* errors, const IndexExpr* index) {
     };
 }
 
+void reportInvalidUnaryOp(Array* errors, Span span, UnaryOp op, SLType type) {
+    char* typeS = typeString(type);
+    Error error = mkError(
+        span,
+        "Invalid unary operation: %s'%s' is not a legal operation.",
+        unaryOpString(op),
+        typeS);
+    free(typeS);
+    arr_push(errors, error);
+}
+
 static SLType checkUnaryExpr(Array* errors, const UnaryExpr* unary) {
     SLType type = checkExpr(errors, unary->expr);
     if (isErrType(type)) {
         return ERR_SLTYPE;
     }
-    // FIXME: also check types for ! and ~ and discern them from -
-    if (!isPrim(type.def.raw) || !isPrimSigned(type.def.prim)) {
-        Span span = unary->expr->span;
-        char* typeS = typeString(type);
-        Error error = mkError(
-            span,
-            "Invalid negation: -'%s' is invalid.",
-            typeS);
-        free(typeS);
-        arr_push(errors, error);
+    switch (unary->op) {
+    case opNeg:
+        if (!isPrimSigned(type.def.raw)) {
+            reportInvalidUnaryOp(errors, unary->span, unary->op, type);
+            return ERR_SLTYPE;
+        }
+        return type;
+    case opNot:
+        if (type.def.raw != &PRIM_BOOL) {
+            reportInvalidUnaryOp(errors, unary->span, unary->op, type);
+        }
+        return BOOL_SLTYPE;
+    case opFlip:
+        if (!isPrimInteger(type.def.raw)) {
+            reportInvalidUnaryOp(errors, unary->span, unary->op, type);
+            return ERR_SLTYPE;
+        }
+        return type;
     }
-    return type;
 }
 
 static SLType checkExpr(Array* errors, const Expr* expr) {

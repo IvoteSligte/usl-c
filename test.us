@@ -56,8 +56,10 @@ functions {
 		3 & 5;
 		219 ^ 21;
 		5 | 0;
+		!true == false;
+		~0;
 		// builtin
-		return 0.0;
+		return -0.0;
 	}
 
 	intersect(ray Ray, sphere Sphere) RayHit {
