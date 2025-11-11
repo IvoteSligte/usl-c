@@ -21,6 +21,7 @@ bool isErrType(SLType type);
 bool isTypeArray(SLType type);
 bool isTypeScalar(SLType type);
 
+// returns true if the base types are equivalent, which includes implicit coersion
 bool typeBaseEquals(SLType left, SLType right);
 bool typeDimEquals(SLType left, SLType right);
 bool typeEquals(SLType left, SLType right);
