@@ -59,9 +59,9 @@ char* indent(char* lines) {
     return output;
 }
 
-const char* primScalarName(const char* name) {
-    assert(strlen(name) == 1);
-    switch (name[0]) {
+const char* primScalarName(const Prim* prim) {
+    assert(strlen(prim->name) == 1);
+    switch (prim->name[0]) {
     case 'N': // subset of float
     case 'F':
         return "float";
@@ -148,7 +148,7 @@ GLSLType toGLSLType(Type type) {
         }
     }
     // scalar
-    return (GLSLType) { .name = strdup(primScalarName(prim->name)), .dim = 0 };
+    return (GLSLType) { .name = strdup(primScalarName(prim)), .dim = 0 };
 }
 
 char* genExpr(const Expr expr);
@@ -173,12 +173,16 @@ char* genParam(const Param param) {
 
 char* genFnCall(const FnCall fnCall) {
     char* params = genJoin(Param, fnCall.params, "%s, %s");
-    char* output = strFormat("%s(%s)", fnCall.def.fn->name.name, params);
+    char* output;
+    if (isPrim(fnCall.def.raw)) {
+        // FIXME: map F(a, b, c) to vec3(a, b, c) and such (needs result type of expression)
+        output = strFormat("%s(%s)", primScalarName(fnCall.def.prim), params);
+    } else {
+        output = strFormat("%s(%s)", fnCall.def.fn->name.name, params);
+    }
     free(params);
     return output;
 }
-
-
 
 char* genProp(const Prop prop) {
     return genExpr(*prop.expr);

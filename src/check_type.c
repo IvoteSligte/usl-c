@@ -4,8 +4,6 @@
 #include "sltype.h"
 #include <assert.h>
 
-// TODO: allow implicit coersion of U -> I, U -> F, I -> F
-//     for assignment and such
 bool checkTypeEquals(Array* errors, const char* errPrefix, Span span, SLType srcType, SLType dstType) {
     bool valid = typeEquals(srcType, dstType);
     if (!valid) {
@@ -106,34 +104,70 @@ static SLType checkVar(Array* errors, const Var* var) {
     }
 }
 
+int32_t typeFlatSize(Array dimensions) {
+    size_t dim = 1;
+    arr_iter(int32_t, dimensions, i, d, dim *= *d);
+    assert(dim < (1ul << 31)); // int32_t max
+    return dim;
+}
+
 static SLType checkFnCall(Array* errors, const FnCall* fnCall) {
-    arr_iter(Param, fnCall->params, i, param, {
-        SLType exprType = checkExpr(errors, param->expr);
-        if (param->arg == NULL) {
-            continue;
-        }
-        SLType argType = typeToSLType(param->arg->type);
-        if (!isErrType(argType)) {
-            checkTypeEquals(errors, "Parameter", param->expr->span, exprType, argType);
-        }
-    });
     if (fnCall->def.raw == NULL) {
         return ERR_SLTYPE;
     }
     if (isPrim(fnCall->def.raw)) {
-        return (SLType) {
-            .def = fnCall->def.prim,
-            .dimensions = arr_empty,
+        SLType primType = (SLType) {
+            .def.prim = fnCall->def.prim,
+            .dimensions = arr_empty
+        };
+        // since typeof(size) == int32_t is the type of the dimensions array, do not change.
+        int32_t size = 0;
+        bool paramError = false;
+
+        arr_iter(Param, fnCall->params, i, param, {
+            SLType exprType = checkExpr(errors, param->expr);
+            if (isErrType(exprType)) {
+                paramError = true;
+                continue;
+            }
+            SLType elemType = ((SLType) {
+                .def = exprType.def,
+                .dimensions = arr_empty,
+            });
+            if (!typeEquals(elemType, primType)) {
+                char* elem = typeString(elemType);
+                char* prim = typeString(primType);
+                Error error = mkError(
+                    param->span,
+                    "Array function parameter mismatch: expected '%s' or array of '%s', found '%s'.",
+                    prim, elem);
+                free(elem);
+                free(prim);
+                arr_push(errors, error);
+            }
+            size += typeFlatSize(exprType.dimensions);
+        });
+        // TODO: also allow returning matrices (maybe restrict syntax to T[](arg1, arg2, arg3)
+        //     and T[][N](arg1, arg2, arg3) for vector and matrix respectively?)
+        //     currently even matrices are flattened.
+        return paramError ? ERR_SLTYPE : (SLType) {
+            .def.prim = fnCall->def.prim,
+            // FIXME: this array (from arr_one) is never freed since SLType.dimensions is assumed to be non-owned
+            .dimensions = size > 1 ? arr_one(size) : arr_empty,
         };
     } else {
+        arr_iter(Param, fnCall->params, i, param, {
+            SLType exprType = checkExpr(errors, param->expr);
+            if (param->arg == NULL) {
+                continue;
+            }
+            SLType argType = typeToSLType(param->arg->type);
+            if (!isErrType(argType)) {
+                checkTypeEquals(errors, "Parameter", param->expr->span, exprType, argType);
+            }
+        });
         return typeToSLType(fnCall->def.fn->returnType);
     }
-}
-
-size_t typeFlatSize(Array dimensions) {
-    size_t dim = 1;
-    arr_iter(int32_t, dimensions, i, d, dim *= *d);
-    return dim;
 }
 
 static SLType checkConstruct(Array* errors, const Construct* construct) {

@@ -90,7 +90,7 @@ void ppFunctionHeader(Array* auxStructs, Function* function) {
 void ppExpr(Expr* expr) {
     if (expr->kind == exFnCall) {
         FnCall* fnCall = &expr->fnCall;
-        if (fnReturnChanged(fnCall->def.fn)) {
+        if (!isPrim(fnCall->def.raw) && fnReturnChanged(fnCall->def.fn)) {
             *expr = mkMemberExpr(NO_SPAN, *expr, mkIdent(NO_SPAN, strdup("o")));
         }
     }

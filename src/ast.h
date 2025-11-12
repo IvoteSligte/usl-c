@@ -104,6 +104,7 @@ typedef TypedVar Arg;
 // Parameter used in a function call.
 typedef struct Param {
     Span span;
+    // TODO: get rid of this union completely since it was only relevant for named parameters
     union {
         // Before name resolution.
         Ident name;
