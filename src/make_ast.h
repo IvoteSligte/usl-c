@@ -14,8 +14,6 @@ Expr mkVarExpr(Ident name);
 
 Expr mkFnCall(Span span, Ident name, Array params);
 
-Expr mkArrayCall(Span span, Type type, Array params);
-
 Expr mkConstruct(Span span, Ident name, Array props);
 
 Param mkParam(Span span, Expr expr);

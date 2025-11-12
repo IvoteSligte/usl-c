@@ -178,15 +178,7 @@ char* genFnCall(const FnCall fnCall) {
     return output;
 }
 
-char* genArrayCall(const ArrayCall arrCall) {
-    GLSLType glslType = toGLSLType(arrCall.type);
-    assert(glslType.dim <= 1); // TODO: for-loop for types that are not glsl primitive types
-    char* exprs = genJoin(Expr, arrCall.exprs, "%s, %s");
-    char* output = strFormat("%s(%s)", glslType.name, exprs);
-    free(glslType.name);
-    free(exprs);
-    return output;
-}
+
 
 char* genProp(const Prop prop) {
     return genExpr(*prop.expr);
@@ -269,8 +261,6 @@ char* genExpr(const Expr expr) {
         return strdup(expr.var.decl->name.name);
     case exFnCall:
         return genFnCall(expr.fnCall);
-    case exArrCall:
-        return genArrayCall(expr.arrCall);
     case exConstruct:
         return genConstruct(expr.construct);
     case exBinary:

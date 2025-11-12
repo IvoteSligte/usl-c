@@ -140,7 +140,6 @@
              uniform_decls
              buffer_decls
              function_decls opt_function_args function_args
-			 array_call_exprs
              stmts
              opt_function_params function_params
 			 opt_construct_props construct_props
@@ -349,9 +348,6 @@ expr:
 	| ident { $$ = mkVarExpr($1); }
 	| '(' expr ')' { $$ = $2; }
 	| ident '(' opt_function_params ')' { $$ = mkFnCall(@$, $1, $3); }
-	| array_type '(' array_call_exprs ')' {
-			$$ = mkArrayCall(@$, $1, $3);
-		}
 	| ident '{' opt_construct_props '}' { $$ = mkConstruct(@$, $1, $3); }
 	| binary_expr { $$ = $1; }
 	| expr DOT ident { $$ = mkMemberExpr(@$, $1, $3); }
@@ -373,11 +369,6 @@ function_params:
 
 function_param:
 	  expr { $$ = mkParam(@$, $1); }
-	;
-
-array_call_exprs:
-	  expr { $$ = arr_one($1); }
-	| array_call_exprs ',' expr { $$ = arr_add($1, $3); }
 	;
 
 opt_construct_props:

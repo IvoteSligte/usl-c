@@ -136,33 +136,6 @@ size_t typeFlatSize(Array dimensions) {
     return dim;
 }
 
-static SLType checkArrCall(Array* errors, const ArrayCall* arrCall) {
-    SLType arrType = typeToSLType(arrCall->type);
-    SLType elemType = { .def = arrType.def, .dimensions = arr_empty };
-    size_t expectedElemCount = typeFlatSize(arrCall->type.dimensions);
-    size_t elemCount = 0;
-    bool error = false;
-
-    arr_iter(Expr, arrCall->exprs, i, expr, {
-        SLType exprType = checkExpr(errors, expr);
-        SLType exprElemType = ((SLType) { .def = exprType.def, .dimensions = arr_empty });
-        if (!isErrType(exprType)
-            && checkTypeEquals(errors, "Array parameter", expr->span, exprElemType, elemType)) {
-            elemCount += typeFlatSize(exprType.dimensions);
-        } else {
-            error = true;
-        }
-    });
-    if (!error && elemCount > 1 && elemCount != expectedElemCount) {
-        Error error = mkError(
-            arrCall->span,
-            "Array parameter count mismatch: expected %zu parameters, found %zu",
-            expectedElemCount, elemCount);
-        arr_push(errors, error);
-    }
-    return arrType;
-}
-
 static SLType checkConstruct(Array* errors, const Construct* construct) {
     arr_iter(Prop, construct->props, i, prop, {
         SLType exprType = checkExpr(errors, prop->expr);
@@ -307,8 +280,6 @@ static SLType checkExpr(Array* errors, const Expr* expr) {
         return checkVar(errors, &expr->var);
     case exFnCall:
         return checkFnCall(errors, &expr->fnCall);
-    case exArrCall:
-        return checkArrCall(errors, &expr->arrCall);
     case exConstruct:
         return checkConstruct(errors, &expr->construct);
     case exBinary:

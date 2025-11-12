@@ -52,15 +52,6 @@ Expr mkFnCall(Span span, Ident name, Array params) {
     };
 }
 
-Expr mkArrayCall(Span span, Type type, Array exprs) {
-    assert(type.dimensions.size > 0);
-    return (Expr) {
-        .span = span,
-        .kind = exArrCall,
-        .arrCall = (ArrayCall) { .span = span, .type = type, .exprs = exprs },
-    };
-}
-
 Expr mkConstruct(Span span, Ident name, Array props) {
     return (Expr) {
         .span = span,
