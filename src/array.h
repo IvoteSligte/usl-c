@@ -50,7 +50,7 @@ typedef struct {
         fflush(stderr);                                                              \
         abort();                                                                     \
     }                                                                                \
-    memcpy(data + 1, data, (array).size);                                            \
+    memmove(data + 1, data, sizeof(value) * (array).size);                           \
     data[0] = value;                                                                 \
     (Array) { .size = (array).size + 1, .data = data }; /* Value returned. */        \
 })
@@ -138,7 +138,8 @@ typedef struct {
             || memcmp(array1.data, array2.data, (array1).size * sizeof(type)) == 0 \
         : false)
 
-#define arr_copy(type, array) ({                      \
-    void* data = malloc(sizeof(type) * (array).size); \
-    (Array) { .size = (array).size, .data = data };   \
+#define arr_copy(type, array) ({                             \
+    void* data = malloc(sizeof(type) * (array).size);        \
+    memcpy(data, (array).data, sizeof(type) * (array).size); \
+    (Array) { .size = (array).size, .data = data };          \
 })
