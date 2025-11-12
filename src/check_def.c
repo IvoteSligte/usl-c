@@ -193,12 +193,12 @@ static void checkVar(Array* errors, const Env* env, Var* var) {
         var->decl = decl;
         return;
     }
-    free(var->name);
-    var->decl = NULL;
     Error error = mkError(
         var->span,
         "Undefined variable: '%s' is not defined.",
         var->name);
+    free(var->name);
+    var->decl = NULL;
     arr_push(errors, error);
 }
 

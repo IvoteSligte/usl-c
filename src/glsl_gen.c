@@ -236,6 +236,7 @@ char* genIndexExpr(const IndexExpr* index) {
     char* expr = genExpr(*index->expr);
     char* output = strFormat("%s[%s]", expr, indexExpr);
     free(expr);
+    free(indexExpr);
     return output;
 }
 
