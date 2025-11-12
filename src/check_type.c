@@ -116,13 +116,10 @@ static SLType checkFnCall(Array* errors, const FnCall* fnCall) {
         return ERR_SLTYPE;
     }
     if (isPrim(fnCall->def.raw)) {
-        SLType primType = (SLType) {
-            .def.prim = fnCall->def.prim,
-            .dimensions = arr_empty
-        };
         // since typeof(size) == int32_t is the type of the dimensions array, do not change.
         int32_t size = 0;
         bool paramError = false;
+        TypeDef typeDef = (TypeDef) { .prim = fnCall->def.prim };
 
         arr_iter(Param, fnCall->params, i, param, {
             SLType exprType = checkExpr(errors, param->expr);
@@ -130,19 +127,11 @@ static SLType checkFnCall(Array* errors, const FnCall* fnCall) {
                 paramError = true;
                 continue;
             }
-            SLType elemType = ((SLType) {
-                .def = exprType.def,
-                .dimensions = arr_empty,
-            });
-            if (!typeEquals(elemType, primType)) {
-                char* elem = typeString(elemType);
-                char* prim = typeString(primType);
+            if (!typeBaseEquals(exprType.def, typeDef)) {
                 Error error = mkError(
                     param->span,
                     "Array function parameter mismatch: expected '%s' or array of '%s', found '%s'.",
-                    prim, elem);
-                free(elem);
-                free(prim);
+                    fnCall->def.prim->name, typeBaseString(exprType.def));
                 arr_push(errors, error);
             }
             size += typeFlatSize(exprType.dimensions);

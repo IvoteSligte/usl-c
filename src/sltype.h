@@ -22,7 +22,7 @@ bool isTypeArray(SLType type);
 bool isTypeScalar(SLType type);
 
 // returns true if the base types are equivalent, which includes implicit coersion
-bool typeBaseEquals(SLType left, SLType right);
+bool typeBaseEquals(TypeDef left, TypeDef right);
 bool typeDimEquals(SLType left, SLType right);
 bool typeEquals(SLType left, SLType right);
 
@@ -38,4 +38,5 @@ bool canOrderTypes(SLType left, SLType right);
 // bit manipulation: << >> ^ & |
 bool canBitManipTypes(SLType left, SLType right);
 
+const char* typeBaseString(TypeDef type);
 char* typeString(SLType type);
