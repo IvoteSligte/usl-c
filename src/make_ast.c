@@ -99,6 +99,14 @@ Expr mkIndexExpr(Span span, Expr expr, Expr index) {
     };
 }
 
+Expr mkRepeat(Span span, int32_t count, Expr expr) {
+    return (Expr) {
+        .span = span,
+        .kind = exRepeat,
+        .repeat = (Repeat) { .span = span, .count = count, .expr = alloc(expr) },
+    };
+}
+
 Expr mkUnaryExpr(Span span, UnaryOp op, Expr expr) {
     return (Expr) {
         .span = span,

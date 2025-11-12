@@ -26,6 +26,8 @@ Expr mkMemberExpr(Span span, Expr expr, Ident member);
 
 Expr mkIndexExpr(Span span, Expr expr, Expr index);
 
+Expr mkRepeat(Span span, int32_t count, Expr expr);
+
 Expr mkUnaryExpr(Span span, UnaryOp op, Expr expr);
 
 Type mkNoType();

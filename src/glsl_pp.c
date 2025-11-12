@@ -88,11 +88,37 @@ void ppFunctionHeader(Array* auxStructs, Function* function) {
 }
 
 void ppExpr(Expr* expr) {
-    if (expr->kind == exFnCall) {
+    switch (expr->kind) {
+    case exNothing:
+    case exInt:
+    case exFloat:
+    case exBool:
+    case exVar:
+        return;
+    case exFnCall: {
         FnCall* fnCall = &expr->fnCall;
         if (!isPrim(fnCall->def.raw) && fnReturnChanged(fnCall->def.fn)) {
             *expr = mkMemberExpr(NO_SPAN, *expr, mkIdent(NO_SPAN, strdup("o")));
         }
+        return;
+    }
+    case exConstruct: {
+        arr_iter(Prop, expr->construct.props, i, prop, ppExpr(prop->expr));
+        return;
+    }
+    case exBinary: {
+        ppExpr(expr->binary.left);
+        ppExpr(expr->binary.right);
+        return;
+    }
+    case exMember:
+        return ppExpr(expr->member.expr);
+    case exIndex:
+        return ppExpr(expr->index.expr);
+    case exRepeat:
+        return ppExpr(expr->repeat.expr);
+    case exUnary:
+        return ppExpr(expr->unary.expr);
     }
 }
 

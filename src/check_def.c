@@ -321,6 +321,8 @@ static void checkExpr(Array* errors, const Env* env, Expr* expr) {
         checkExpr(errors, env, expr->index.index);
         return;
     }
+    case exRepeat:
+        return checkExpr(errors, env, expr->repeat.expr);
     case exUnary:
         return checkExpr(errors, env, expr->unary.expr);
     }

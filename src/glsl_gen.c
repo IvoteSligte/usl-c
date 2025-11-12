@@ -239,6 +239,14 @@ char* genIndexExpr(const IndexExpr* index) {
     return output;
 }
 
+char* genRepeat(const Repeat repeat) {
+    char* expr = genExpr(*repeat.expr);
+    // TODO: use loop when necessary, and replace with vecN(expr) or similar when possible
+    char* output = strFormat("repeat(%s, %i)", expr, repeat.count);
+    free(expr);
+    return output;
+}
+
 char* genUnaryExpr(const UnaryExpr unary) {
     char* expr = genExpr(*unary.expr);
     char* output = strFormat("%s(%s)", unaryOpString(unary.op), expr);
@@ -273,6 +281,8 @@ char* genExpr(const Expr expr) {
         return genMemberExpr(expr.member);
     case exIndex:
         return genIndexExpr(&expr.index);
+    case exRepeat:
+        return genRepeat(expr.repeat);
     case exUnary:
         return genUnaryExpr(expr.unary);
     }

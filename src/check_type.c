@@ -274,6 +274,18 @@ void reportInvalidUnaryOp(Array* errors, Span span, UnaryOp op, SLType type) {
     arr_push(errors, error);
 }
 
+static SLType checkRepeat(Array* errors, const Repeat* repeat) {
+    SLType type = checkExpr(errors, repeat->expr);
+    if (isErrType(type)) {
+        return ERR_SLTYPE;
+    }
+    int32_t count = repeat->count;
+    return (SLType) {
+        .def = type.def,
+        .dimensions = arr_add_front(arr_copy(int32_t, type.dimensions), count),
+    };
+}
+
 static SLType checkUnaryExpr(Array* errors, const UnaryExpr* unary) {
     SLType type = checkExpr(errors, unary->expr);
     if (isErrType(type)) {
@@ -322,6 +334,8 @@ static SLType checkExpr(Array* errors, const Expr* expr) {
         return checkMember(errors, &expr->member);
     case exIndex:
         return checkIndex(errors, &expr->index);
+    case exRepeat:
+        return checkRepeat(errors, &expr->repeat);
     case exUnary:
         return checkUnaryExpr(errors, &expr->unary);
     }

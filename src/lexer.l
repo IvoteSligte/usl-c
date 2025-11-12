@@ -35,7 +35,7 @@ ZERO_FLOAT [0]+\.[0]+
 FLOAT      {DIGIT}+\.{DIGIT}+
 COMMENT    "//".*\n
 WHITESPACE [ \n\t\r]
-SYMBOL     [()[\]{};,=]
+SYMBOL     [()[\]{};,=#]
 IDENT      [a-zA-Z]|[a-zA-Z_][a-zA-Z0-9_]*[a-zA-Z0-9]
 
 %%

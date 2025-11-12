@@ -116,6 +116,7 @@
 %left LSHIFT RSHIFT
 %left PLUS MINUS
 %left STAR SLASH
+%right '#'
 %precedence UMINUS NOT TILDE
 %precedence '['
 %left DOT
@@ -352,6 +353,7 @@ expr:
 	| binary_expr { $$ = $1; }
 	| expr DOT ident { $$ = mkMemberExpr(@$, $1, $3); }
 	| expr '[' expr ']' { $$ = mkIndexExpr(@$, $1, $3); }
+	| INT '#' expr { $$ = mkRepeat(@$, $1, $3); }
 	| MINUS expr %prec UMINUS { $$ = mkUnaryExpr(@$, opNeg, $2); }
 	| NOT expr { $$ = mkUnaryExpr(@$, opNot, $2); }
 	| TILDE expr { $$ = mkUnaryExpr(@$, opFlip, $2); }

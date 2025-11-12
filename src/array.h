@@ -36,11 +36,24 @@ typedef struct {
     (Array) { .size = (array).size + 1, .data = data }; /* Value returned. */        \
 })
 
-// Adds a value to the array but does not return the new array.
+// Adds a value to the array passed by pointer. Does not return the new array.
 #define arr_push(array, value)               \
     {                                        \
         *(array) = arr_add(*(array), value); \
     }
+
+// Adds a value to the front of the array and returns the new array.
+#define arr_add_front(array, value) ({                                               \
+    typeof(value)* data = realloc((array).data, sizeof(value) * ((array).size + 1)); \
+    if (data == NULL) {                                                              \
+        fprintf(stderr, "realloc failed in arr_preadd\n");                           \
+        fflush(stderr);                                                              \
+        abort();                                                                     \
+    }                                                                                \
+    memcpy(data + 1, data, (array).size);                                            \
+    data[0] = value;                                                                 \
+    (Array) { .size = (array).size + 1, .data = data }; /* Value returned. */        \
+})
 
 #define arr_get(type, array, index) ({                                       \
     size_t _index = (index); /* check type */                                \
@@ -124,3 +137,8 @@ typedef struct {
             || (array2).data == NULL                                               \
             || memcmp(array1.data, array2.data, (array1).size * sizeof(type)) == 0 \
         : false)
+
+#define arr_copy(type, array) ({                      \
+    void* data = malloc(sizeof(type) * (array).size); \
+    (Array) { .size = (array).size, .data = data };   \
+})

@@ -58,6 +58,11 @@ void freeIndexExpr(IndexExpr* index) {
     free(index->index); // dealloc box
 }
 
+void freeRepeat(Repeat* repeat) {
+    freeExpr(repeat->expr);
+    free(repeat->expr); // dealloc box
+}
+
 void freeUnaryExpr(UnaryExpr* unary) {
     freeExpr(unary->expr);
     free(unary->expr); // dealloc box
@@ -82,6 +87,8 @@ void freeExpr(Expr* expr) {
         return freeMemberExpr(&expr->member);
     case exIndex:
         return freeIndexExpr(&expr->index);
+    case exRepeat:
+        return freeRepeat(&expr->repeat);
     case exUnary:
         return freeUnaryExpr(&expr->unary);
     }

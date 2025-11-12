@@ -68,7 +68,7 @@ functions {
 
 	intersect(ray Ray, sphere Sphere) RayHit {
 		v F[3] = ray.origin - sphere.center;
-		dSum F = dot(ray.direction, F(1.0, 1.0, 1.0));
+		dSum F = dot(ray.direction, 3#1.0);
 		dSqLen F = dot(ray.direction, ray.direction);
 		rSq F = sphere.radius * sphere.radius;
 		numer F = -dSum + sqrt(dSum * dSum + rSq * dSqLen * dot(v, v));

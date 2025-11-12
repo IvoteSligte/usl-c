@@ -61,6 +61,7 @@ typedef enum {
     exBinary,
     exMember,
     exIndex,
+    exRepeat,
     exUnary,
 } ExprKind;
 
@@ -188,6 +189,13 @@ typedef struct {
     Expr* index;
 } IndexExpr;
 
+// 3#0.0 creates an array of 3 floats
+typedef struct {
+    Span span;
+    int32_t count;
+    Expr* expr;
+} Repeat;
+
 typedef enum {
     opNeg,
     opNot,
@@ -214,6 +222,7 @@ typedef struct Expr {
         BinaryExpr binary;
         MemberExpr member;
         IndexExpr index;
+        Repeat repeat;
         UnaryExpr unary;
     };
     ExprKind kind;
