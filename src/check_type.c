@@ -46,18 +46,17 @@ static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
     case opNeq:
         if (!typeEquals(left, right)) {
             reportInvalidBinaryOp(errors, span, binExpr->op, left, right);
-            freeSLType(left);
-            freeSLType(right);
         }
+        freeSLType(left);
+        freeSLType(right);
         return BOOL_SLTYPE;
     case opAdd:
     case opSub:
         if (!canAddTypes(left, right)) {
             reportInvalidBinaryOp(errors, span, binExpr->op, left, right);
-            freeSLType(left);
-            freeSLType(right);
-            return ERR_SLTYPE;
+            goto err;
         }
+        freeSLType(right);
         return left;
     case opMul:
     case opDiv:
@@ -65,6 +64,7 @@ static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
             reportInvalidBinaryOp(errors, span, binExpr->op, left, right);
             goto err;
         }
+        freeSLType(right);
         return left;
     case opAnd:
     case opOr:
@@ -72,6 +72,7 @@ static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
             reportInvalidBinaryOp(errors, span, binExpr->op, left, right);
             goto err;
         }
+        freeSLType(right);
         return left;
     case opBitAnd:
     case opBitOr:
@@ -82,6 +83,7 @@ static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
             reportInvalidBinaryOp(errors, span, binExpr->op, left, right);
             goto err;
         }
+        freeSLType(right);
         return left;
     case opLeq:
     case opGeq:
@@ -91,6 +93,8 @@ static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
             reportInvalidBinaryOp(errors, span, binExpr->op, left, right);
             goto err;
         }
+        freeSLType(left);
+        freeSLType(right);
         return BOOL_SLTYPE;
     }
     }
@@ -158,9 +162,11 @@ static SLType checkFnCall(Array* errors, const FnCall* fnCall) {
                 continue;
             }
             SLType argType = typeToSLType(param->arg->type);
-            if (!isErrType(argType)) {
-                checkTypeEquals(errors, "Parameter", param->expr->span, exprType, argType);
+            if (isErrType(argType)) {
+                freeSLType(exprType);
+                continue;
             }
+            checkTypeEquals(errors, "Parameter", param->expr->span, exprType, argType);
             freeSLType(exprType);
             freeSLType(argType);
         });
