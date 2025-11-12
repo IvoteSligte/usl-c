@@ -46,6 +46,8 @@ static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
     case opNeq:
         if (!typeEquals(left, right)) {
             reportInvalidBinaryOp(errors, span, binExpr->op, left, right);
+            freeSLType(left);
+            freeSLType(right);
         }
         return BOOL_SLTYPE;
     case opAdd:
@@ -152,12 +154,14 @@ static SLType checkFnCall(Array* errors, const FnCall* fnCall) {
         arr_iter(Param, fnCall->params, i, param, {
             SLType exprType = checkExpr(errors, param->expr);
             if (param->arg == NULL) {
+                freeSLType(exprType);
                 continue;
             }
             SLType argType = typeToSLType(param->arg->type);
             if (!isErrType(argType)) {
                 checkTypeEquals(errors, "Parameter", param->expr->span, exprType, argType);
             }
+            freeSLType(exprType);
             freeSLType(argType);
         });
         return typeToSLType(fnCall->def.fn->returnType);
