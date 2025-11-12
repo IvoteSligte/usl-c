@@ -12,6 +12,13 @@ const SLType FLOAT_SLTYPE = { .def.prim = &PRIM_FLOAT, .dimensions = arr_empty }
 SLType typeToSLType(Type type) {
     return (SLType) {
         .def = type.def,
+        .dimensions = arr_copy(int32_t, type.dimensions),
+    };
+}
+
+SLType typeToSLTypeView(Type type) {
+    return (SLType) {
+        .def = type.def,
         .dimensions = type.dimensions,
     };
 }
@@ -83,4 +90,8 @@ char* typeString(SLType type) {
         s = newS;
     }
     return s;
+}
+
+void freeSLType(SLType type) {
+    free(type.dimensions.data);
 }

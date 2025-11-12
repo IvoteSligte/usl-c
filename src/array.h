@@ -138,8 +138,15 @@ typedef struct {
             || memcmp(array1.data, array2.data, (array1).size * sizeof(type)) == 0 \
         : false)
 
-#define arr_copy(type, array) ({                             \
-    void* data = malloc(sizeof(type) * (array).size);        \
-    memcpy(data, (array).data, sizeof(type) * (array).size); \
-    (Array) { .size = (array).size, .data = data };          \
+#define arr_copy(type, array) ({                                 \
+    void* data = NULL;                                           \
+    if ((array).size > 0) {                                      \
+        data = malloc(sizeof(type) * (array).size);              \
+        memcpy(data, (array).data, sizeof(type) * (array).size); \
+    }                                                            \
+    (Array) { .size = (array).size, .data = data };              \
 })
+
+// Extracts a range of elements from the array. Returns a new array.
+#define arr_extract(type, array, start, end) ( \
+    arr_copy(type, arr_view(type, array, start, end)))
