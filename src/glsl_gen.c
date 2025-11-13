@@ -5,10 +5,6 @@
 #include "string.h"
 #include <assert.h>
 
-// TODO: use pointers for everything
-
-// TODO: type coersion (separate pass?)
-
 // TODO: type check with _Generic?
 
 #define genJoin(type, array, format) ({                        \

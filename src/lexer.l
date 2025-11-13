@@ -17,7 +17,6 @@
         }
 
     // TODO: binary and hex integer representations
-    // TODO: restrict types to PascalCase, variables/buffers to camelCase
 %}
 
 %option yylineno
@@ -51,7 +50,7 @@ IDENT      [a-zA-Z]|[a-zA-Z_][a-zA-Z0-9_]*[a-zA-Z0-9]
 {FLOAT}   {
             yylval_param->flt = atof(yytext);
             // TODO: handle error
-            if (yylval_param->flt == 0.0) { printf("ERROR(0.0-valued float).\n"); }
+            if (yylval_param->flt == 0.0) { printf("ERROR(failed to parse float).\n"); }
             return FLOAT;
           }
 
@@ -63,7 +62,7 @@ IDENT      [a-zA-Z]|[a-zA-Z_][a-zA-Z0-9_]*[a-zA-Z0-9]
 {INT}     {
             yylval_param->sint = atoi(yytext);
             // TODO: handle error
-            if (yylval_param->sint == 0) { printf("ERROR(0-valued int).\n"); }
+            if (yylval_param->sint == 0) { printf("ERROR(failed to parse int).\n"); }
             return INT;
           }
 

@@ -3,8 +3,6 @@
 #include "array.h"
 #include "ast.h"
 
-// TODO: check that struct has at least one field
-
 // Checks the definitions in the given file, performs name resolution,
 // and returns an array of errors.
 Array checkDefs(File* file);

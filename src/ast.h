@@ -5,9 +5,6 @@
 #include "span.h"
 #include <stdbool.h>
 
-// TODO: aliases as additional types beside structs, also allows M2=F[2][2], for example.
-//     sidenote: should they be user-accessible?
-
 // TODO: functions should be differentiated based on signature (name + params) instead of
 //     just the name
 
@@ -105,13 +102,6 @@ typedef TypedVar Arg;
 // Parameter used in a function call.
 typedef struct Param {
     Span span;
-    // TODO: get rid of this union completely since it was only relevant for named parameters
-    union {
-        // Before name resolution.
-        Ident name;
-        // After name resolution. NULL on error.
-        const Arg* arg;
-    };
     Expr* expr;
 } Param;
 

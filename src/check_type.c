@@ -154,20 +154,18 @@ static SLType checkFnCall(Array* errors, const FnCall* fnCall) {
             .dimensions = size > 1 ? arr_one(size) : arr_empty,
         };
     } else {
+        const Function* fn = fnCall->def.fn;
+
         arr_iter(Param, fnCall->params, i, param, {
             SLType exprType = checkExpr(errors, param->expr);
-            if (param->arg == NULL) {
+
+            if (i >= fn->args.size) {
                 freeSLType(exprType);
                 continue;
             }
-            SLType argType = typeToSLType(param->arg->type);
-            if (isErrType(argType)) {
-                freeSLType(exprType);
-                continue;
-            }
+            SLType argType = typeToSLTypeView(arr_get(Arg, fn->args, i)->type);
             checkTypeEquals(errors, "Parameter", param->expr->span, exprType, argType);
             freeSLType(exprType);
-            freeSLType(argType);
         });
         return typeToSLType(fnCall->def.fn->returnType);
     }

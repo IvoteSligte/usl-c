@@ -3,9 +3,6 @@
 #include "error.h"
 #include "hashmap.h"
 
-// TODO: free memory of original string upon replacing it with the pointer to the resolved value
-//     during name resolution
-
 // TODO: builtin functions: normalize, length, sqrt, pow (binary op **)
 //     maybe provide other functions in a glsl import
 //     example: imports { glsl.uintBitsToFloat } (though this one maybe should just use a castF(raw) function)
@@ -210,12 +207,6 @@ static void checkFnCall(Array* errors, const Env* env, FnCall* fnCall) {
         checkParamCount(errors, fnCall->span, def.fn->args.size, fnCall->params.size);
         arr_iter(Param, fnCall->params, i, param, {
             checkExpr(errors, env, param->expr);
-            if (i < def.fn->args.size) {
-                param->arg = arr_get(Arg, def.fn->args, i);
-            } else {
-                // too many args provided to function
-                param->arg = NULL;
-            }
         });
         return;
     }
@@ -226,7 +217,6 @@ static void checkFnCall(Array* errors, const Env* env, FnCall* fnCall) {
 
         arr_iter(Param, fnCall->params, i, param, {
             checkExpr(errors, env, param->expr);
-            param->arg = NULL;
         });
         return;
     }
@@ -239,7 +229,6 @@ static void checkFnCall(Array* errors, const Env* env, FnCall* fnCall) {
     fnCall->def.raw = NULL;
     arr_iter(Param, fnCall->params, i, param, {
         checkExpr(errors, env, param->expr);
-        param->arg = NULL;
     });
 }
 
@@ -434,7 +423,6 @@ static void checkFunction(Array* errors, Env* env, Function* function) {
         var_map_insert(&scope, arg->name.name, arg);
     }
     checkUndefinedType(errors, env, &function->returnType);
-    // NOTE: early exit if there are arg / returnType errors?
 
     env->locals = (LocalMap) { .parent = NULL, .scope = scope };
 
@@ -453,9 +441,6 @@ Array checkDefs(File* file) {
     Env env = { 0 };
 
     fn_map_insert(&env.fns, "main", &file->main);
-
-    // TODO: F2, F3, F4, I2, I3, I4, U2, U3, U4, B2, B3, B4, N2, N3, N4, M2, M3, M4, M2x3, M3x2, M4x2, M4x3, M2x4, M3x4
-    //     make primitive Def an SLType and just add the aliases
 
     prim_map_insert(&env.prims, PRIM_NO_TYPE.name, &PRIM_NO_TYPE); // no type
     prim_map_insert(&env.prims, PRIM_FLOAT.name, &PRIM_FLOAT); // float
