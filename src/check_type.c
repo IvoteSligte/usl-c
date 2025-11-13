@@ -151,7 +151,6 @@ static SLType checkFnCall(Array* errors, const FnCall* fnCall) {
         //     currently even matrices are flattened.
         return paramError ? ERR_SLTYPE : (SLType) {
             .def.prim = fnCall->def.prim,
-            // FIXME: this array (from arr_one) is never freed since SLType.dimensions is assumed to be non-owned
             .dimensions = size > 1 ? arr_one(size) : arr_empty,
         };
     } else {
