@@ -164,7 +164,9 @@ static SLType checkFnCall(Array* errors, const FnCall* fnCall) {
                 continue;
             }
             SLType argType = typeToSLTypeView(arr_get(Arg, fn->args, i)->type);
-            checkTypeEquals(errors, "Parameter", param->expr->span, exprType, argType);
+            if (!isErrType(argType)) {
+                checkTypeEquals(errors, "Parameter", param->expr->span, exprType, argType);
+            }
             freeSLType(exprType);
         });
         return typeToSLType(fnCall->def.fn->returnType);
