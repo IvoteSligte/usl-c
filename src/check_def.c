@@ -10,12 +10,114 @@
 
 HASHMAP_DECLARE_STRING(StructMap, struct_map, const Struct*);
 HASHMAP_DEFINE_STRING(StructMap, struct_map, const Struct*);
-HASHMAP_DECLARE_STRING(PrimMap, prim_map, const Prim*);
-HASHMAP_DEFINE_STRING(PrimMap, prim_map, const Prim*);
 HASHMAP_DECLARE_STRING(FnMap, fn_map, const Function*);
 HASHMAP_DEFINE_STRING(FnMap, fn_map, const Function*);
 HASHMAP_DECLARE_STRING(VarMap, var_map, const TypedVar*);
 HASHMAP_DEFINE_STRING(VarMap, var_map, const TypedVar*);
+
+// Alias of a primitive vector (1D array) type.
+typedef struct {
+    const Prim* prim;
+    const int32_t dimension;
+} VectorAlias;
+
+typedef struct {
+    const char* name;
+    VectorAlias alias;
+} VectorAliasEntry;
+
+// Alias of a primitive matrix (2D array) type.
+// The base type is always float (F).
+typedef struct {
+    const int32_t dimensions[2];
+} MatrixAlias;
+
+typedef struct {
+    const char* name;
+    MatrixAlias alias;
+} MatrixAliasEntry;
+
+// TODO: inline PRIM_* and just have pointers of types point to values in the array
+static const Prim* const PRIMITIVES[] = {
+    &PRIM_NO_TYPE,
+    &PRIM_FLOAT,
+    &PRIM_INT,
+    &PRIM_UINT,
+    &PRIM_BOOL,
+    &PRIM_NORM,
+};
+
+#define NUM_PRIMITIVES (sizeof(PRIMITIVES) / sizeof(PRIMITIVES[0]))
+
+// Get the primitive type with the given name, or return NULL if no such primitive exists.
+const Prim* getPrim(const char* name) {
+    for (size_t i = 0; i < NUM_PRIMITIVES; i++) {
+        if (strcmp(name, PRIMITIVES[i]->name) == 0) {
+            return PRIMITIVES[i];
+        }
+    }
+    return NULL;
+}
+
+static const VectorAliasEntry VECTOR_ALIASES[] = {
+    { .name = "F2", .alias = { .prim = &PRIM_FLOAT, .dimension = 2 } },
+    { .name = "F3", .alias = { .prim = &PRIM_FLOAT, .dimension = 3 } },
+    { .name = "F4", .alias = { .prim = &PRIM_FLOAT, .dimension = 4 } },
+    { .name = "I2", .alias = { .prim = &PRIM_INT, .dimension = 2 } },
+    { .name = "I3", .alias = { .prim = &PRIM_INT, .dimension = 3 } },
+    { .name = "I4", .alias = { .prim = &PRIM_INT, .dimension = 4 } },
+    { .name = "U2", .alias = { .prim = &PRIM_UINT, .dimension = 2 } },
+    { .name = "U3", .alias = { .prim = &PRIM_UINT, .dimension = 3 } },
+    { .name = "U4", .alias = { .prim = &PRIM_UINT, .dimension = 4 } },
+    { .name = "B2", .alias = { .prim = &PRIM_BOOL, .dimension = 2 } },
+    { .name = "B3", .alias = { .prim = &PRIM_BOOL, .dimension = 3 } },
+    { .name = "B4", .alias = { .prim = &PRIM_BOOL, .dimension = 4 } },
+    { .name = "N2", .alias = { .prim = &PRIM_NORM, .dimension = 2 } },
+    { .name = "N3", .alias = { .prim = &PRIM_NORM, .dimension = 3 } },
+    { .name = "N4", .alias = { .prim = &PRIM_NORM, .dimension = 4 } },
+};
+#define NUM_VECTOR_ALIASES (sizeof(VECTOR_ALIASES) / sizeof(VECTOR_ALIASES[0]))
+
+static const MatrixAliasEntry MATRIX_ALIASES[] = {
+    { .name = "M2", .alias = { .dimensions = { 2, 2 } } },
+    { .name = "M3", .alias = { .dimensions = { 3, 3 } } },
+    { .name = "M4", .alias = { .dimensions = { 4, 4 } } },
+    { .name = "M2x3", .alias = { .dimensions = { 2, 3 } } },
+    { .name = "M3x2", .alias = { .dimensions = { 3, 2 } } },
+    { .name = "M4x2", .alias = { .dimensions = { 4, 2 } } },
+    { .name = "M4x3", .alias = { .dimensions = { 4, 3 } } },
+    { .name = "M2x4", .alias = { .dimensions = { 2, 4 } } },
+    { .name = "M3x4", .alias = { .dimensions = { 3, 4 } } },
+};
+#define NUM_MATRIX_ALIASES (sizeof(MATRIX_ALIASES) / sizeof(MATRIX_ALIASES[0]))
+
+// Get the type of the builtin alias with the given name, returning true if it exists.
+// Modifies OUT.prim and OUT.dimensions according to the alias.
+bool useAlias(const char* name, Type* out) {
+    for (size_t i = 0; i < NUM_VECTOR_ALIASES; i++) {
+        if (strcmp(name, VECTOR_ALIASES[i].name) == 0) {
+            free(out->name.name);
+            out->def.prim = VECTOR_ALIASES[i].alias.prim;
+            int32_t dimension = VECTOR_ALIASES[i].alias.dimension;
+            arr_push_front(&out->dimensions, dimension);
+            return true;
+        }
+    }
+    for (size_t i = 0; i < NUM_MATRIX_ALIASES; i++) {
+        if (strcmp(name, MATRIX_ALIASES[i].name) == 0) {
+            free(out->name.name);
+            out->def.prim = &PRIM_FLOAT;
+            // create variables so the macro does not complain about const-to-non-const
+            int32_t dimension0 = MATRIX_ALIASES[i].alias.dimensions[0];
+            int32_t dimension1 = MATRIX_ALIASES[i].alias.dimensions[1];
+            // push in reverse
+            arr_push_front(&out->dimensions, dimension1);
+            arr_push_front(&out->dimensions, dimension0);
+            return true;
+        }
+    }
+    return false;
+}
 
 typedef struct LocalMap {
     // Map of the surrounding scope, may be NULL.
@@ -57,7 +159,6 @@ void local_map_free(LocalMap* map) {
 
 typedef struct {
     StructMap structs;
-    PrimMap prims;
     FnMap fns;
     VarMap constants;
     VarMap buffers;
@@ -70,7 +171,7 @@ bool env_has(const Env* env, const char* name)
 
 bool env_has(const Env* env, const char* name) {
     return struct_map_has(&env->structs, name)
-        || prim_map_has(&env->prims, name)
+        || getPrim(name) != NULL
         || fn_map_has(&env->fns, name)
         || var_map_has(&env->constants, name)
         || var_map_has(&env->buffers, name)
@@ -80,7 +181,6 @@ bool env_has(const Env* env, const char* name) {
 
 void env_free(Env* env) {
     struct_map_free(&env->structs);
-    prim_map_free(&env->prims);
     fn_map_free(&env->fns);
     var_map_free(&env->constants);
     var_map_free(&env->buffers);
@@ -113,9 +213,12 @@ void checkUndefinedType(Array* errors, const Env* env, Type* type) {
         type->def = def;
         return;
     }
-    if (prim_map_get(&env->prims, type->name.name, &def.prim)) {
+    if ((def.prim = getPrim(type->name.name)) != NULL) {
         free(type->name.name);
         type->def = def;
+        return;
+    }
+    if (useAlias(type->name.name, type)) {
         return;
     }
     Error error = mkError(
@@ -210,7 +313,7 @@ static void checkFnCall(Array* errors, const Env* env, FnCall* fnCall) {
         });
         return;
     }
-    if (prim_map_get(&env->prims, fnCall->name.name, &def.prim)) {
+    if ((def.prim = getPrim(fnCall->name.name)) != NULL) {
         free(fnCall->name.name);
         fnCall->def = def;
         // TODO: check against prim signature (in check_type.c)
@@ -441,13 +544,6 @@ Array checkDefs(File* file) {
     Env env = { 0 };
 
     fn_map_insert(&env.fns, "main", &file->main);
-
-    prim_map_insert(&env.prims, PRIM_NO_TYPE.name, &PRIM_NO_TYPE); // no type
-    prim_map_insert(&env.prims, PRIM_FLOAT.name, &PRIM_FLOAT); // float
-    prim_map_insert(&env.prims, PRIM_INT.name, &PRIM_INT); // int
-    prim_map_insert(&env.prims, PRIM_UINT.name, &PRIM_UINT); // uint
-    prim_map_insert(&env.prims, PRIM_BOOL.name, &PRIM_BOOL); // bool
-    prim_map_insert(&env.prims, PRIM_NORM.name, &PRIM_NORM); // normalized float
 
     if (file->imports.array.size > 0) {
         Array* errs = &errors;

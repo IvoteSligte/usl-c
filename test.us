@@ -8,17 +8,17 @@ constants {
 
 structs {
 	Camera {
-		position F[3];
-		direction F[3];
+		position F3;
+		direction F3;
 	}
 
 	Ray {
-		origin F[3];
-		direction F[3];
+		origin F3;
+		direction F3;
 	}
 
 	Sphere {
-		center F[3];
+		center F3;
 		radius F;
 	}
 
@@ -38,7 +38,7 @@ buffers {
 }
 
 functions {
-	sphereSDF(sphere Sphere, position F[3]) F {
+	sphereSDF(sphere Sphere, position F3) F {
 		return 1.0;
 	}
 
@@ -50,7 +50,7 @@ functions {
 		return 8#8#8#0.0;
 	}
 
-	dot(u F[3], v F[3]) F {
+	dot(u F3, v F3) F {
 		// builtin
 		return 0.0;
 	}
@@ -66,12 +66,12 @@ functions {
 		return -0.0;
 	}
 
-	add(a I[4], b I[4]) F[4] {
+	add(a I4, b I4) F4 {
 		return F(a + b);
 	}
 
 	intersect(ray Ray, sphere Sphere) RayHit {
-		v F[3] = ray.origin - sphere.center;
+		v F3 = ray.origin - sphere.center;
 		dSum F = dot(ray.direction, 3#1.0);
 		dSqLen F = dot(ray.direction, ray.direction);
 		rSq F = sphere.radius * sphere.radius;
@@ -89,7 +89,7 @@ functions {
 	}
 
 	rayCast(ray Ray) RayHit {
-		position F[3] = ray.origin;
+		position F3 = ray.origin;
 		i I = 70; // shadowing test
 
 		for (i U = 0; i < 3; i += 1) {

@@ -55,6 +55,11 @@ typedef struct {
     (Array) { .size = (array).size + 1, .data = data }; /* Value returned. */        \
 })
 
+#define arr_push_front(array, value)               \
+    {                                              \
+        *(array) = arr_add_front(*(array), value); \
+    }
+
 #define arr_get(type, array, index) ({                                       \
     size_t _index = (index); /* check type */                                \
     if (_index >= (array).size) {                                            \
