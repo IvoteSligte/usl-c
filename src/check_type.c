@@ -50,7 +50,7 @@ static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
         }
         freeSLType(left);
         freeSLType(right);
-        return BOOL_SLTYPE;
+        return SLTYPE_BOOL;
     case opAdd:
     case opSub:
         if (!canAddTypes(left, right)) {
@@ -96,19 +96,19 @@ static SLType checkBinaryExpr(Array* errors, const BinaryExpr* binExpr) {
         }
         freeSLType(left);
         freeSLType(right);
-        return BOOL_SLTYPE;
+        return SLTYPE_BOOL;
     }
     }
     __builtin_unreachable();
 err:
     freeSLType(left);
     freeSLType(right);
-    return ERR_SLTYPE;
+    return SLTYPE_ERR;
 }
 
 static SLType checkVar(Array* errors, const Var* var) {
     if (var->decl == NULL) {
-        return ERR_SLTYPE;
+        return SLTYPE_ERR;
     } else {
         return typeToSLType(var->decl->type);
     }
@@ -123,7 +123,7 @@ int32_t typeFlatSize(Array dimensions) {
 
 static SLType checkFnCall(Array* errors, const FnCall* fnCall) {
     if (fnCall->def.raw == NULL) {
-        return ERR_SLTYPE;
+        return SLTYPE_ERR;
     }
     if (isPrimPtr(fnCall->def.raw)) {
         // since typeof(size) == int32_t is the type of the dimensions array, do not change.
@@ -150,7 +150,7 @@ static SLType checkFnCall(Array* errors, const FnCall* fnCall) {
         // TODO: also allow returning matrices (maybe restrict syntax to T[](arg1, arg2, arg3)
         //     and T[][N](arg1, arg2, arg3) for vector and matrix respectively?)
         //     currently even matrices are flattened.
-        return paramError ? ERR_SLTYPE : (SLType) {
+        return paramError ? SLTYPE_ERR : (SLType) {
             .def.prim = fnCall->def.prim,
             .dimensions = size > 1 ? arr_one(size) : arr_empty,
         };
@@ -187,7 +187,7 @@ static SLType checkConstruct(Array* errors, const Construct* construct) {
         freeSLType(exprType);
     });
     if (construct->struc == NULL) {
-        return ERR_SLTYPE;
+        return SLTYPE_ERR;
     }
     return (SLType) {
         .def.struc = construct->struc,
@@ -199,7 +199,7 @@ static SLType checkMember(Array* errors, const MemberExpr* member) {
     SLType type = checkExpr(errors, member->expr);
 
     if (isErrType(type)) {
-        return ERR_SLTYPE;
+        return SLTYPE_ERR;
     }
     if (isTypeArray(type)) {
         // TODO: array of primitive types allows .xyzw .rgb .uv (splat) access
@@ -242,14 +242,14 @@ static SLType checkMember(Array* errors, const MemberExpr* member) {
     arr_push(errors, error);
 err:
     freeSLType(type);
-    return ERR_SLTYPE;
+    return SLTYPE_ERR;
 }
 
 static SLType checkIndex(Array* errors, const IndexExpr* index) {
     SLType type = checkExpr(errors, index->expr);
 
     if (isErrType(type)) {
-        return ERR_SLTYPE;
+        return SLTYPE_ERR;
     }
     if (!isTypeArray(type)) {
         // TODO: array of primitive types allows .xyzw .rgb .uv (splat) access
@@ -262,7 +262,7 @@ static SLType checkIndex(Array* errors, const IndexExpr* index) {
         free(typeS);
         arr_push(errors, error);
         freeSLType(type);
-        return ERR_SLTYPE;
+        return SLTYPE_ERR;
     }
     // return element type
     Array dimensions = arr_extract(int32_t, type.dimensions, 1, type.dimensions.size);
@@ -285,7 +285,7 @@ void reportInvalidUnaryOp(Array* errors, Span span, UnaryOp op, SLType type) {
 static SLType checkRepeat(Array* errors, const Repeat* repeat) {
     SLType type = checkExpr(errors, repeat->expr);
     if (isErrType(type)) {
-        return ERR_SLTYPE;
+        return SLTYPE_ERR;
     }
     int32_t count = repeat->count;
     return (SLType) {
@@ -297,7 +297,7 @@ static SLType checkRepeat(Array* errors, const Repeat* repeat) {
 static SLType checkUnaryExpr(Array* errors, const UnaryExpr* unary) {
     SLType type = checkExpr(errors, unary->expr);
     if (isErrType(type)) {
-        return ERR_SLTYPE;
+        return SLTYPE_ERR;
     }
     switch (unary->op) {
     case opNeg:
@@ -323,19 +323,19 @@ static SLType checkUnaryExpr(Array* errors, const UnaryExpr* unary) {
     __builtin_unreachable();
 err:
     freeSLType(type);
-    return ERR_SLTYPE;
+    return SLTYPE_ERR;
 }
 
 static SLType checkExpr(Array* errors, const Expr* expr) {
     switch (expr->kind) {
     case exNothing:
-        return NO_TYPE_SLTYPE;
+        return SLTYPE_NO_TYPE;
     case exInt:
-        return UINT_SLTYPE;
+        return SLTYPE_UINT;
     case exFloat:
-        return FLOAT_SLTYPE;
+        return SLTYPE_FLOAT;
     case exBool:
-        return BOOL_SLTYPE;
+        return SLTYPE_BOOL;
     case exVar:
         return checkVar(errors, &expr->var);
     case exFnCall:

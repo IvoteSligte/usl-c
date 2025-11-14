@@ -9,12 +9,12 @@ typedef struct {
     Array dimensions;
 } SLType;
 
-extern const SLType ERR_SLTYPE;
-extern const SLType NO_TYPE_SLTYPE;
-extern const SLType BOOL_SLTYPE;
-extern const SLType INT_SLTYPE;
-extern const SLType UINT_SLTYPE;
-extern const SLType FLOAT_SLTYPE;
+extern const SLType SLTYPE_ERR;
+extern const SLType SLTYPE_NO_TYPE;
+extern const SLType SLTYPE_BOOL;
+extern const SLType SLTYPE_INT;
+extern const SLType SLTYPE_UINT;
+extern const SLType SLTYPE_FLOAT;
 
 // Returns an SLType copy of TYPE;
 SLType typeToSLType(Type type);

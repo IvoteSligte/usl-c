@@ -2,12 +2,12 @@
 #include "prim.h"
 #include "sltype.h"
 
-const SLType ERR_SLTYPE = { .def.raw = NULL, .dimensions = arr_empty };
-const SLType NO_TYPE_SLTYPE = { .def.prim = &PRIM_NO_TYPE, .dimensions = arr_empty };
-const SLType BOOL_SLTYPE = { .def.prim = &PRIM_BOOL, .dimensions = arr_empty };
-const SLType INT_SLTYPE = { .def.prim = &PRIM_INT, .dimensions = arr_empty };
-const SLType UINT_SLTYPE = { .def.prim = &PRIM_UINT, .dimensions = arr_empty };
-const SLType FLOAT_SLTYPE = { .def.prim = &PRIM_FLOAT, .dimensions = arr_empty };
+const SLType SLTYPE_ERR = { .def.raw = NULL, .dimensions = arr_empty };
+const SLType SLTYPE_NO_TYPE = { .def.prim = &PRIM_NO_TYPE, .dimensions = arr_empty };
+const SLType SLTYPE_BOOL = { .def.prim = &PRIM_BOOL, .dimensions = arr_empty };
+const SLType SLTYPE_INT = { .def.prim = &PRIM_INT, .dimensions = arr_empty };
+const SLType SLTYPE_UINT = { .def.prim = &PRIM_UINT, .dimensions = arr_empty };
+const SLType SLTYPE_FLOAT = { .def.prim = &PRIM_FLOAT, .dimensions = arr_empty };
 
 SLType typeToSLType(Type type) {
     return (SLType) {
