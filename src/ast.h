@@ -33,6 +33,8 @@ typedef union {
 typedef struct Type {
     Span span;
     Ident name;
+    // Pointer to the definition of this type.
+    TypeDef def;
     // Array of int32_t
     // dimensions.size == 0 for a scalar
     Array dimensions;

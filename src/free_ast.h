@@ -3,7 +3,7 @@
 #include "ast.h"
 
 void freeIdent(Ident* ident);
-void freeSLType(Type* type);
+void freeType(Type* type);
 void freeTypedVar(TypedVar* var);
 void freeParam(Param* param);
 void freeFnCall(FnCall* fnCall);

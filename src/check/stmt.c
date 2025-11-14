@@ -1,5 +1,5 @@
-#include "../error.h"
 #include "../check.h"
+#include "../error.h"
 #include "env.h"
 
 void checkVarDecl(Array* errors, Env* env, VarDecl* varDecl) {
@@ -102,7 +102,7 @@ void checkIfStmt(Array* errors, Env* env, const SLType returnType, IfStmt* ifStm
 
     checkCondition(errors, env, &ifStmt->cond);
     arr_iter(Stmt, ifStmt->stmts, i, stmt, {
-        checkStmt(errors, env, stmt);
+        checkStmt(errors, env, returnType, stmt);
     });
     // exit temporary scope
     var_map_free(&env->locals.scope);
@@ -118,7 +118,7 @@ void checkForLoop(Array* errors, Env* env, const SLType returnType, ForLoop* for
     checkExpr(errors, env, &forLoop->cond);
     checkAssign(errors, env, &forLoop->step);
     arr_iter(Stmt, forLoop->stmts, i, stmt, {
-        checkStmt(errors, env, stmt);
+        checkStmt(errors, env, returnType, stmt);
     });
     // exit temporary scope
     var_map_free(&env->locals.scope);
