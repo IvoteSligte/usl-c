@@ -1,5 +1,5 @@
+#include "../check.h"
 #include "../error.h"
-#include "check.h"
 #include "env.h"
 
 // Checks for an existing definition of name NAME.name and reports an error if found.
@@ -32,6 +32,6 @@ void checkStruct(Array* errors, Env* env, Struct* struc) {
                 arr_push(errors, error);
             }
         }
-        checkType(errors, env, &field->type);
+        freeSLType(checkType(errors, env, &field->type));
     }
 }

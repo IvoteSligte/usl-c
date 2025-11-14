@@ -1,13 +1,6 @@
+#include "../check.h"
 #include "../error.h"
-#include "check.h"
 #include "env.h"
-
-// imports
-// constants
-// structs
-// buffers
-// functions
-// main
 
 // Checks for an existing definition of name NAME.name and reports an error if found.
 // Returns false on error.
@@ -27,12 +20,11 @@ void checkFunction(Array* errors, Env* env, Function* function) {
     if (checkDuplicateDefinition(errors, env, function->name)) {
         fn_map_insert(&env->fns, function->name.name, function);
     }
-
     VarMap scope = { 0 };
 
     for (size_t i = 0; i < function->args.size; i++) {
         Arg* arg = arr_get(Arg, function->args, i);
-        checkType(errors, env, &arg->type);
+        freeSLType(checkType(errors, env, &arg->type));
 
         if (var_map_has(&scope, arg->name.name)) {
             Error error = mkError(
@@ -44,15 +36,17 @@ void checkFunction(Array* errors, Env* env, Function* function) {
         }
         var_map_insert(&scope, arg->name.name, arg);
     }
-    checkType(errors, env, &function->returnType);
+    SLType returnType = checkType(errors, env, &function->returnType);
+    // NOTE: early exit if there are arg / returnType errors?
 
     env->locals = (LocalMap) { .parent = NULL, .scope = scope };
 
     for (size_t i = 0; i < function->stmts.size; i++) {
         Stmt* stmt = arr_get(Stmt, function->stmts, i);
-        checkStmt(errors, env, stmt);
+        checkStmt(errors, env, returnType, stmt);
     }
     // TODO: check if function always returns (= last stmt always returns?)
     // TODO: check for dead code after statement that always returns (checkStmt -> bool ?)
     local_map_free(&env->locals);
+    freeSLType(returnType);
 }

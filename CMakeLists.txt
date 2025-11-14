@@ -43,15 +43,23 @@ add_executable(main
   src/make_ast.c
   src/free_ast.c
   src/ast_util.c
-  src/check_def.c
-  src/check_type.c
   src/error.c
   src/format.c
   src/glsl.c
   src/glsl_pp.c
   src/glsl_gen.c
   src/prim.c
-  src/sltype.c
+  src/check.c
+  src/check/buffer.c
+  src/check/constant.c
+  src/check/env.c
+  src/check/expr.c
+  src/check/function.c
+  src/check/import.c
+  src/check/sltype.c
+  src/check/stmt.c
+  src/check/struct.c
+  src/check/type.c
   ${FLEX_Lexer_OUTPUTS}
   ${BISON_Parser_OUTPUTS}
 )

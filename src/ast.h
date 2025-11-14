@@ -5,6 +5,9 @@
 #include "span.h"
 #include <stdbool.h>
 
+// TODO: free all the names that are resolved during type resolution
+//     do it in free_ast.c
+
 // TODO: functions should be differentiated based on signature (name + params) instead of
 //     just the name
 
@@ -29,12 +32,7 @@ typedef union {
 
 typedef struct Type {
     Span span;
-    union {
-        // Before name resolution.
-        Ident name;
-        // After name resolution. NULL on error.
-        TypeDef def;
-    };
+    Ident name;
     // Array of int32_t
     // dimensions.size == 0 for a scalar
     Array dimensions;
@@ -64,12 +62,7 @@ typedef enum {
 
 typedef struct {
     Span span;
-    union {
-        // Before name resolution.
-        char* name;
-        // After name resolution. NULL on error.
-        const TypedVar* decl;
-    };
+    char* name;
 } Var;
 
 typedef struct Expr Expr;
@@ -88,12 +81,7 @@ typedef union {
 
 typedef struct {
     Span span;
-    union {
-        // Before name resolution.
-        Ident name;
-        // After name resolution. NULL on error.
-        FnDef def;
-    };
+    Ident name;
     Array params;
 } FnCall;
 
@@ -108,12 +96,7 @@ typedef struct Param {
 // Constructs a struct.
 typedef struct {
     Span span;
-    union {
-        // Before name resolution.
-        Ident name;
-        // After name resolution. NULL on error.
-        const Struct* struc;
-    };
+    Ident name;
     Array props;
 } Construct;
 
@@ -122,12 +105,7 @@ typedef TypedVar Field;
 // Assignment to a struct field (property).
 typedef struct Prop {
     Span span;
-    union {
-        // Before name resolution.
-        Ident name;
-        // After name resolution. NULL on error.
-        const Field* field;
-    };
+    Ident name;
     Expr* expr;
 } Prop;
 
@@ -248,12 +226,7 @@ const char* assignOpString(AssignOp value);
 typedef struct {
     Span span;
     AssignOp op;
-    union {
-        // Before name resolution.
-        Ident name;
-        // After name resolution. NULL on error.
-        const TypedVar* var;
-    };
+    Ident name; // NOTE: maybe this should be Var? or Expr once array element assignment and field assignment are implemented
     Expr expr;
 } Assign; // TODO: &= |= ^= etc
 
@@ -323,7 +296,7 @@ typedef struct Function {
     Span span;
     Ident name;
     Array args;
-    // strdup(returnType.name.name, "") == 0 implies that there is no return type.
+    // strdup(returnType.name.name, PRIM_NO_NAME.name) == 0 implies that there is no return type.
     // mkNoType() creates such a type.
     Type returnType;
     Array stmts;

@@ -1,4 +1,21 @@
 #include "check.h"
+#include "error.h"
+
+bool checkTypeEquals(Array* errors, const char* errPrefix, Span span, SLType srcType, SLType dstType) {
+    bool valid = typeEquals(srcType, dstType);
+    if (!valid) {
+        char* src = typeString(srcType);
+        char* dst = typeString(dstType);
+        Error error = mkError(
+            span,
+            "%s type mismatch: expected '%s', found '%s'.",
+            errPrefix, dst, src);
+        free(src);
+        free(dst);
+        arr_push(errors, error);
+    }
+    return valid;
+}
 
 // TODO: builtin functions: normalize, length, sqrt, pow (binary op **)
 //     maybe provide other functions in a glsl import

@@ -1,5 +1,5 @@
+#include "../check.h"
 #include "../error.h"
-#include "check.h"
 #include "env.h"
 
 // Checks for an existing definition of name NAME.name and reports an error if found.
@@ -20,5 +20,5 @@ void checkBuffer(Array* errors, Env* env, Buffer* buffer) {
     if (checkDuplicateDefinition(errors, env, buffer->var.name)) {
         var_map_insert(&env->buffers, buffer->var.name.name, &buffer->var);
     }
-    checkType(errors, env, &buffer->var.type);
+    freeSLType(checkType(errors, env, &buffer->var.type));
 }

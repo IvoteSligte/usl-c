@@ -1,5 +1,5 @@
+#include "../check.h"
 #include "../error.h"
-#include "check.h"
 #include "env.h"
 
 // Checks for an existing definition of name NAME.name and reports an error if found.
@@ -16,9 +16,10 @@ bool checkDuplicateDefinition(Array* errors, const Env* env, Ident name) {
     return !duplicate;
 }
 
+// TODO: check that constant.expr is evaluatable at compile-time
 void checkConstant(Array* errors, Env* env, Constant* constant) {
     if (checkDuplicateDefinition(errors, env, constant->var.name)) {
         var_map_insert(&env->constants, constant->var.name.name, &constant->var);
     }
-    checkType(errors, env, &constant->var.type);
+    freeSLType(checkType(errors, env, &constant->var.type));
 }
