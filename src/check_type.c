@@ -124,7 +124,7 @@ static SLType checkFnCall(Array* errors, const FnCall* fnCall) {
     if (fnCall->def.raw == NULL) {
         return ERR_SLTYPE;
     }
-    if (isPrim(fnCall->def.raw)) {
+    if (isPrimPtr(fnCall->def.raw)) {
         // since typeof(size) == int32_t is the type of the dimensions array, do not change.
         int32_t size = 0;
         bool paramError = false;
@@ -216,7 +216,7 @@ static SLType checkMember(Array* errors, const MemberExpr* member) {
     assert(type.def.raw != NULL);
 
     // NOTE: do primitive types float and int allow .xxxx splatting?
-    if (isPrim(type.def.raw)) {
+    if (isPrimPtr(type.def.raw)) {
         Span span = member->expr->span;
         Error error = mkError(
             span,

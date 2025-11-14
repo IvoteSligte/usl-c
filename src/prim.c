@@ -35,7 +35,7 @@ const Prim* getPrim(const char* name) {
     return NULL;
 }
 
-bool isPrim(const void* ptr) {
+bool isPrimPtr(const void* ptr) {
     for (size_t i = 0; i < NUM_PRIMITIVES; i++) {
         if (ptr == PRIMITIVES[i]) {
             return true;

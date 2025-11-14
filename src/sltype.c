@@ -39,7 +39,7 @@ bool typeBaseEquals(TypeDef left, TypeDef right) {
     if (left.raw == right.raw) {
         return true;
     }
-    if (isPrim(left.raw) && isPrim(right.raw)) {
+    if (isPrimPtr(left.raw) && isPrimPtr(right.raw)) {
         return canPrimCoerceTo(left.prim, right.prim)
             || canPrimCoerceTo(right.prim, left.prim);
     }
@@ -77,7 +77,7 @@ bool canBitManipTypes(SLType left, SLType right) {
 }
 
 const char* typeBaseString(TypeDef type) {
-    return isPrim(type.raw) ? type.prim->name : type.struc->name.name;
+    return isPrimPtr(type.raw) ? type.prim->name : type.struc->name.name;
 }
 
 // Returns a string representation of this type.

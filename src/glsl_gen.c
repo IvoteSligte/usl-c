@@ -104,7 +104,7 @@ typedef struct {
 // Converts the given type to the simplest GLSL type possible.
 // Examples: F[3] -> vec3, F[2][3] -> mat2x3, I[8] -> I[8], U[2][2][3] -> uvec3[4]
 GLSLType toGLSLType(Type type) {
-    if (!isPrim(type.def.raw)) {
+    if (!isPrimPtr(type.def.raw)) {
         // can never simplify non-primitive types except for flattening array dimensions
         return (GLSLType) {
             .name = strdup(type.def.struc->name.name),
@@ -170,7 +170,7 @@ char* genParam(const Param param) {
 char* genFnCall(const FnCall fnCall) {
     char* params = genJoin(Param, fnCall.params, "%s, %s");
     char* output;
-    if (isPrim(fnCall.def.raw)) {
+    if (isPrimPtr(fnCall.def.raw)) {
         // FIXME: map F(a, b, c) to vec3(a, b, c) and such (needs result type of expression)
         output = strFormat("%s(%s)", primScalarName(fnCall.def.prim), params);
     } else {
@@ -287,7 +287,7 @@ char* genExpr(const Expr expr) {
 }
 
 bool isVec(Type type) {
-    if (!isPrim(type.def.raw) || type.dimensions.size != 1) {
+    if (!isPrimPtr(type.def.raw) || type.dimensions.size != 1) {
         return false;
     }
     int32_t dim = *arr_get(int32_t, type.dimensions, 0);

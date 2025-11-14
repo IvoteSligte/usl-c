@@ -27,7 +27,7 @@ bool strEndsWith(const char* str, const char* suffix) {
 
 // Returns false if TYPE is not convertable to a GLSL primitive type.
 bool isGLSLPrim(Type type) {
-    if (!isPrim(type.def.raw)) {
+    if (!isPrimPtr(type.def.raw)) {
         return NULL;
     }
     if (strcmp(type.def.prim->name, PRIM_NO_TYPE.name)) {
@@ -62,7 +62,7 @@ bool isArray(Type type) {
 
 bool fnReturnChanged(const Function* function) {
     Type type = function->returnType;
-    return !isPrim(type.def.raw) && strEndsWith(type.def.struc->name.name, "_return_");
+    return !isPrimPtr(type.def.raw) && strEndsWith(type.def.struc->name.name, "_return_");
 }
 
 void ppFunctionHeader(Array* auxStructs, Function* function) {
@@ -97,7 +97,7 @@ void ppExpr(Expr* expr) {
         return;
     case exFnCall: {
         FnCall* fnCall = &expr->fnCall;
-        if (!isPrim(fnCall->def.raw) && fnReturnChanged(fnCall->def.fn)) {
+        if (!isPrimPtr(fnCall->def.raw) && fnReturnChanged(fnCall->def.fn)) {
             *expr = mkMemberExpr(NO_SPAN, *expr, mkIdent(NO_SPAN, strdup("o")));
         }
         return;
