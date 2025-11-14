@@ -3,9 +3,12 @@
 #include "../sltype.h"
 #include "env.h"
 
+// TODO: make checkDuplicateDefinition respect namespaces (structs, buffers, functions, variables)
+//     in each check/*.c file
+
 // Checks for an existing definition of name NAME.name and reports an error if found.
 // Returns false on error.
-bool checkDuplicateDefinition(Array* errors, const Env* env, Ident name) {
+static bool checkDuplicateDefinition(Array* errors, const Env* env, Ident name) {
     bool duplicate = env_has(env, name.name);
     if (duplicate) {
         Error error = mkError(

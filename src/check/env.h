@@ -3,13 +3,14 @@
 #include "ast.h"
 #include <hashmap.h>
 
+// <hashmap.h> uses inline functions, but this does not work when functions are split across
+// header and implementation files
+#undef HASHMAP_INLINE
+#define HASHMAP_INLINE
+
 HASHMAP_DECLARE_STRING(StructMap, struct_map, const Struct*);
 HASHMAP_DECLARE_STRING(FnMap, fn_map, const Function*);
 HASHMAP_DECLARE_STRING(VarMap, var_map, const TypedVar*);
-
-HASHMAP_DEFINE_STRING(StructMap, struct_map, const Struct*);
-HASHMAP_DEFINE_STRING(FnMap, fn_map, const Function*);
-HASHMAP_DEFINE_STRING(VarMap, var_map, const TypedVar*);
 
 typedef struct LocalMap {
     // Map of the surrounding scope, may be NULL.

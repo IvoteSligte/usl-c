@@ -1,5 +1,8 @@
 #include "env.h"
 
+HASHMAP_DEFINE_STRING(StructMap, struct_map, const Struct*);
+HASHMAP_DEFINE_STRING(FnMap, fn_map, const Function*);
+HASHMAP_DEFINE_STRING(VarMap, var_map, const TypedVar*);
 
 bool local_map_has(const LocalMap* restrict map, const char* key) {
     if (var_map_has(&map->scope, key)) {
