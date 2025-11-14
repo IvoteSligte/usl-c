@@ -40,6 +40,14 @@ typedef struct Type {
     Array dimensions;
 } Type;
 
+// A SpanLess Type
+typedef struct {
+    TypeDef def;
+    // Array of int32_t
+    // dimensions.size == 0 for a scalar
+    Array dimensions;
+} SLType;
+
 typedef struct {
     Span span;
     Ident name;
@@ -86,6 +94,8 @@ typedef struct {
     Span span;
     Ident name;
     Array params;
+    // Set after the type checking stage.
+    SLType type;
 } FnCall;
 
 typedef TypedVar Arg;
@@ -198,6 +208,10 @@ typedef struct Expr {
     };
     ExprKind kind;
 } Expr;
+
+static inline Span getExprSpan(void* exprLike) {
+    return *(Span*)(exprLike - sizeof(Span));
+}
 
 typedef enum {
     stVarDecl,

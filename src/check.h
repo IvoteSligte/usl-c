@@ -2,7 +2,6 @@
 
 #include "ast.h"
 #include "check/env.h"
-#include "check/sltype.h"
 
 // TODO: assimilate this file into ../check.h
 bool checkTypeEquals(Array* errors, const char* errPrefix, Span span, SLType srcType, SLType dstType);

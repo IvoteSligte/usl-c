@@ -1,5 +1,6 @@
 #include "../check.h"
 #include "../error.h"
+#include "../sltype.h"
 #include "env.h"
 
 SLType checkType(Array* errors, const Env* env, Type* type) {

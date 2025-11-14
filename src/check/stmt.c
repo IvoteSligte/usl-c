@@ -1,5 +1,6 @@
 #include "../check.h"
 #include "../error.h"
+#include "../sltype.h"
 #include "env.h"
 
 void checkVarDecl(Array* errors, Env* env, VarDecl* varDecl) {

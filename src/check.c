@@ -1,5 +1,6 @@
 #include "check.h"
 #include "error.h"
+#include "sltype.h"
 
 bool checkTypeEquals(Array* errors, const char* errPrefix, Span span, SLType srcType, SLType dstType) {
     bool valid = typeEquals(srcType, dstType);

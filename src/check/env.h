@@ -4,10 +4,11 @@
 #include <hashmap.h>
 
 HASHMAP_DECLARE_STRING(StructMap, struct_map, const Struct*);
-HASHMAP_DEFINE_STRING(StructMap, struct_map, const Struct*);
 HASHMAP_DECLARE_STRING(FnMap, fn_map, const Function*);
-HASHMAP_DEFINE_STRING(FnMap, fn_map, const Function*);
 HASHMAP_DECLARE_STRING(VarMap, var_map, const TypedVar*);
+
+HASHMAP_DEFINE_STRING(StructMap, struct_map, const Struct*);
+HASHMAP_DEFINE_STRING(FnMap, fn_map, const Function*);
 HASHMAP_DEFINE_STRING(VarMap, var_map, const TypedVar*);
 
 typedef struct LocalMap {
@@ -42,19 +43,8 @@ typedef struct {
 bool env_has(const Env* env, const char* name)
     __attribute__((nonnull));
 
-bool env_has(const Env* env, const char* name) {
-    return struct_map_has(&env->structs, name)
-        || getPrim(name) != NULL
-        || fn_map_has(&env->fns, name)
-        || var_map_has(&env->constants, name)
-        || var_map_has(&env->buffers, name)
-        || local_map_has(&env->locals, name);
-}
+bool env_has(const Env* env, const char* name)
+    __attribute__((nonnull));
 
-void env_free(Env* env) {
-    struct_map_free(&env->structs);
-    fn_map_free(&env->fns);
-    var_map_free(&env->constants);
-    var_map_free(&env->buffers);
-    local_map_free(&env->locals);
-}
+void env_free(Env* env)
+    __attribute__((nonnull));

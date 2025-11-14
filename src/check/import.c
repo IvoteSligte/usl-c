@@ -1,5 +1,6 @@
-#include "../error.h"
 #include "../check.h"
+#include "../error.h"
+#include "../sltype.h"
 #include "env.h"
 
 // Checks for an existing definition of name NAME.name and reports an error if found.

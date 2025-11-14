@@ -1,13 +1,4 @@
-#include "array.h"
 #include "ast.h"
-
-// A SpanLess Type
-typedef struct {
-    TypeDef def;
-    // Array of int32_t
-    // dimensions.size == 0 for a scalar
-    Array dimensions;
-} SLType;
 
 extern const SLType SLTYPE_ERR;
 extern const SLType SLTYPE_NO_TYPE;

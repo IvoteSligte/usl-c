@@ -49,6 +49,7 @@ add_executable(main
   src/glsl_pp.c
   src/glsl_gen.c
   src/prim.c
+  src/sltype.c
   src/check.c
   src/check/buffer.c
   src/check/constant.c
@@ -56,7 +57,6 @@ add_executable(main
   src/check/expr.c
   src/check/function.c
   src/check/import.c
-  src/check/sltype.c
   src/check/stmt.c
   src/check/struct.c
   src/check/type.c

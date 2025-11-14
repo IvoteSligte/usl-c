@@ -1,5 +1,6 @@
 #include "env.h"
 
+
 bool local_map_has(const LocalMap* restrict map, const char* key) {
     if (var_map_has(&map->scope, key)) {
         return true;
@@ -23,4 +24,24 @@ bool local_map_get(const LocalMap* restrict map, const char* key, const TypedVar
 void local_map_free(LocalMap* map) {
     var_map_free(&map->scope);
     local_map_free(map->parent);
+}
+
+bool env_has(const Env* env, const char* name)
+    __attribute__((nonnull));
+
+bool env_has(const Env* env, const char* name) {
+    return struct_map_has(&env->structs, name)
+        || getPrim(name) != NULL
+        || fn_map_has(&env->fns, name)
+        || var_map_has(&env->constants, name)
+        || var_map_has(&env->buffers, name)
+        || local_map_has(&env->locals, name);
+}
+
+void env_free(Env* env) {
+    struct_map_free(&env->structs);
+    fn_map_free(&env->fns);
+    var_map_free(&env->constants);
+    var_map_free(&env->buffers);
+    local_map_free(&env->locals);
 }

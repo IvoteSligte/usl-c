@@ -58,9 +58,8 @@ bool isArray(Type type) {
     return type.dimensions.size > 0;
 }
 
-bool fnReturnChanged(const Function* function) {
-    Type type = function->returnType;
-    return !isPrimPtr(type.def.raw) && strEndsWith(type.def.struc->name.name, "_return_");
+bool isSpecialReturnType(TypeDef def) {
+    return !isPrimPtr(def.raw) && strEndsWith(def.struc->name.name, "_return_");
 }
 
 void ppFunctionHeader(Array* auxStructs, Function* function) {
@@ -95,7 +94,7 @@ void ppExpr(Expr* expr) {
         return;
     case exFnCall: {
         FnCall* fnCall = &expr->fnCall;
-        if (!isPrim(fnCall->name.name) && fnReturnChanged(fnCall->def.fn)) {
+        if (isSpecialReturnType(fnCall->type.def)) {
             *expr = mkMemberExpr(NO_SPAN, *expr, mkIdent(NO_SPAN, strdup("o")));
         }
         return;
@@ -161,7 +160,7 @@ void ppStmt(const Struct* newReturnType, Stmt* stmt) {
 }
 
 void ppFunctionBody(Function* function) {
-    const Struct* newReturnType = fnReturnChanged(function)
+    const Struct* newReturnType = isSpecialReturnType(function->returnType.def)
         ? function->returnType.def.struc
         : NULL;
     // update all function calls that depend on newly added structs
