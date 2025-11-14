@@ -165,11 +165,12 @@ char* genParam(const Param param) {
 char* genFnCall(const FnCall fnCall) {
     char* params = genJoin(Param, fnCall.params, "%s, %s");
     char* output;
-    if (isPrimPtr(fnCall.def.raw)) {
+    const Prim* prim;
+    if ((prim = getPrim(fnCall.name.name)) != NULL) {
         // FIXME: map F(a, b, c) to vec3(a, b, c) and such (needs result type of expression)
-        output = strFormat("%s(%s)", primScalarName(fnCall.def.prim), params);
+        output = strFormat("%s(%s)", primScalarName(prim), params);
     } else {
-        output = strFormat("%s(%s)", fnCall.def.fn->name.name, params);
+        output = strFormat("%s(%s)", fnCall.name.name, params);
     }
     free(params);
     return output;
@@ -182,7 +183,7 @@ char* genProp(const Prop prop) {
 char* genConstruct(const Construct construct) {
     // FIXME: properly order properties
     char* params = genJoin(Prop, construct.props, "%s, %s");
-    char* output = strFormat("%s(%s)", construct.struc->name.name, params);
+    char* output = strFormat("%s(%s)", construct.name.name, params);
     free(params);
     return output;
 }
@@ -262,7 +263,7 @@ char* genExpr(const Expr expr) {
     case exBool:
         return strdup(expr.boolLit ? "true" : "false");
     case exVar:
-        return strdup(expr.var.decl->name.name);
+        return strdup(expr.var.name);
     case exFnCall:
         return genFnCall(expr.fnCall);
     case exConstruct:
@@ -322,7 +323,7 @@ char* genVarDecl(const VarDecl varDecl) {
 
 char* genAssign(const Assign assign) {
     char* expr = genExpr(assign.expr);
-    char* output = strFormat("%s %s %s", assign.var->name.name, assignOpString(assign.op), expr);
+    char* output = strFormat("%s %s %s", assign.name.name, assignOpString(assign.op), expr);
     free(expr);
     return output;
 }

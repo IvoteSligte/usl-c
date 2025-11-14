@@ -95,7 +95,7 @@ void ppExpr(Expr* expr) {
         return;
     case exFnCall: {
         FnCall* fnCall = &expr->fnCall;
-        if (!isPrimPtr(fnCall->def.raw) && fnReturnChanged(fnCall->def.fn)) {
+        if (!isPrim(fnCall->name.name) && fnReturnChanged(fnCall->def.fn)) {
             *expr = mkMemberExpr(NO_SPAN, *expr, mkIdent(NO_SPAN, strdup("o")));
         }
         return;
@@ -152,9 +152,7 @@ void ppStmt(const Struct* newReturnType, Stmt* stmt) {
         ppExpr(&stmt->returnStmt.expr);
         if (newReturnType != NULL) {
             Prop prop = mkProp(NO_SPAN, (Ident) {}, stmt->returnStmt.expr);
-            prop.field = NULL; // glsl does not access .field
             Expr expr = mkConstruct(NO_SPAN, (Ident) {}, arr_one(prop));
-            expr.construct.struc = newReturnType; // name has already been resolved at this stage
             stmt->returnStmt.expr = expr;
         }
         return;
