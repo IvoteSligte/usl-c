@@ -3,7 +3,6 @@
 #include "glsl.h"
 #include "make_ast.h"
 #include "span.h"
-#include <assert.h>
 
 // NOTE: probably want to map booleans to integers when interfacing with the CPU
 //     through buffers, since their representation is implementation-specific otherwise
@@ -34,7 +33,6 @@ bool isGLSLPrim(Type type) {
         return true;
     }
     Prim prim = *type.def.prim;
-    assert(strlen(prim.name) == 1);
 
     // scalar
     if (type.dimensions.size == 0) {

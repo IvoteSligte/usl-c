@@ -56,38 +56,36 @@ char* indent(char* lines) {
 }
 
 const char* primScalarName(const Prim* prim) {
-    assert(strlen(prim->name) == 1);
-    switch (prim->name[0]) {
-    case 'N': // subset of float
-    case 'F':
+    if (prim == &PRIM_NORM || prim == &PRIM_FLOAT) {
         return "float";
-    case 'I':
-        return "int";
-    case 'U':
-        return "uint";
-    case 'B':
-        return "bool";
-    default:
-        __builtin_unreachable();
     }
+    if (prim == &PRIM_INT) {
+        return "int";
+    }
+    if (prim == &PRIM_UINT) {
+        return "uint";
+    }
+    if (prim == &PRIM_BOOL) {
+        return "bool";
+    }
+    __builtin_unreachable();
 }
 
-char* primVectorName(const char* name, int32_t dim) {
-    assert(strlen(name) == 1);
+char* primVectorName(const Prim* prim, int32_t dim) {
     assert(dim >= 2 && dim <= 4);
-    switch (name[0]) {
-    case 'N': // subset of float
-    case 'F':
+    if (prim == &PRIM_NORM || prim == &PRIM_FLOAT) {
         return strFormat("vec%i", dim);
-    case 'I':
-        return strFormat("ivec%i", dim);
-    case 'U':
-        return strFormat("uvec%i", dim);
-    case 'B':
-        return strFormat("bvec%i", dim);
-    default:
-        __builtin_unreachable();
     }
+    if (prim == &PRIM_INT) {
+        return strFormat("ivec%i", dim);
+    }
+    if (prim == &PRIM_UINT) {
+        return strFormat("uvec%i", dim);
+    }
+    if (prim == &PRIM_BOOL) {
+        return strFormat("bvec%i", dim);
+    }
+    __builtin_unreachable();
 }
 
 int32_t flattenDimensions(const Array dimensions) {
@@ -115,11 +113,8 @@ GLSLType toGLSLType(Type type) {
         assert(type.dimensions.size == 0);
         return (GLSLType) { .name = strdup("void"), .dim = 0 };
     }
-    const Prim* prim = type.def.prim;
-    assert(strlen(prim->name) == 1);
-
     // matrix
-    if (type.dimensions.size >= 2 && prim == &PRIM_FLOAT) {
+    if (type.dimensions.size >= 2 && type.def.prim == &PRIM_FLOAT) {
         int32_t dim1 = *arr_get(int32_t, type.dimensions, type.dimensions.size - 2);
         int32_t dim2 = *arr_get(int32_t, type.dimensions, type.dimensions.size - 1);
         if ((dim1 >= 2 && dim1 <= 4) && (dim2 >= 2 && dim2 <= 4)) {
@@ -137,14 +132,14 @@ GLSLType toGLSLType(Type type) {
         int32_t dim = *arr_get(int32_t, type.dimensions, type.dimensions.size - 1);
         if (dim >= 2 && dim <= 4) {
             return (GLSLType) {
-                .name = primVectorName(prim->name, dim),
+                .name = primVectorName(type.def.prim, dim),
                 .dim = flattenDimensions(arr_view(
                     int32_t, type.dimensions, 0, type.dimensions.size - 1)),
             };
         }
     }
     // scalar
-    return (GLSLType) { .name = strdup(primScalarName(prim)), .dim = 0 };
+    return (GLSLType) { .name = strdup(primScalarName(type.def.prim)), .dim = 0 };
 }
 
 char* genExpr(const Expr expr);

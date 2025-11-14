@@ -3,6 +3,7 @@
 #include "prim.h"
 #include "sltype.h"
 #include <assert.h>
+#include <stdint.h>
 
 bool checkTypeEquals(Array* errors, const char* errPrefix, Span span, SLType srcType, SLType dstType) {
     bool valid = typeEquals(srcType, dstType);
@@ -116,7 +117,7 @@ static SLType checkVar(Array* errors, const Var* var) {
 int32_t typeFlatSize(Array dimensions) {
     size_t dim = 1;
     arr_iter(int32_t, dimensions, i, d, dim *= *d);
-    assert(dim < (1ul << 31)); // int32_t max
+    assert(dim <= INT32_MAX);
     return dim;
 }
 

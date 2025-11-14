@@ -55,6 +55,10 @@ functions {
 		return 0.0;
 	}
 
+	stretch(normal NF[3], amount F) F[3] {
+		return normal * amount;
+	}
+
 	sqrt(f F) F {
 		1 << 2;
 		3 & 5;

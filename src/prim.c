@@ -13,7 +13,7 @@ const Prim PRIM_BOOL = (Prim) { .name = "B" };
 const Prim PRIM_INT = (Prim) { .name = "I" };
 const Prim PRIM_UINT = (Prim) { .name = "U" };
 const Prim PRIM_FLOAT = (Prim) { .name = "F" };
-const Prim PRIM_NORM = (Prim) { .name = "N" };
+const Prim PRIM_NORM = (Prim) { .name = "NF" };
 
 static const Prim* const PRIMITIVES[] = {
     &PRIM_NO_TYPE,
