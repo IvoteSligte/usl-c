@@ -58,7 +58,6 @@ typedef struct {
     FnMap fns;
     VarMap constants;
     VarMap buffers;
-    VarMap uniforms;
     LocalMap locals;
 } Env;
 
@@ -71,7 +70,6 @@ bool env_has(const Env* env, const char* name) {
         || fn_map_has(&env->fns, name)
         || var_map_has(&env->constants, name)
         || var_map_has(&env->buffers, name)
-        || var_map_has(&env->uniforms, name)
         || local_map_has(&env->locals, name);
 }
 
@@ -80,7 +78,6 @@ void env_free(Env* env) {
     fn_map_free(&env->fns);
     var_map_free(&env->constants);
     var_map_free(&env->buffers);
-    var_map_free(&env->uniforms);
     local_map_free(&env->locals);
 }
 
@@ -177,11 +174,6 @@ static void checkVar(Array* errors, const Env* env, Var* var) {
         return;
     }
     if (var_map_get(&env->buffers, var->name, &decl)) {
-        free(var->name);
-        var->decl = decl;
-        return;
-    }
-    if (var_map_get(&env->uniforms, var->name, &decl)) {
         free(var->name);
         var->decl = decl;
         return;
@@ -329,7 +321,7 @@ static void checkVarDecl(Array* errors, Env* env, VarDecl* varDecl) {
 }
 
 static void checkAssign(Array* errors, Env* env, Assign* assign) {
-    // TODO: check for assignment to constants and uniforms since they are readonly
+    // TODO: check for assignment to constants since they are readonly
     // TODO: also allow assignment to buffers, arrays and fields
 
     checkExpr(errors, env, &assign->expr);
@@ -453,12 +445,6 @@ Array checkDefs(File* file) {
             struct_map_insert(&env.structs, struc->name.name, struc);
         }
         checkStruct(&errors, &env, struc);
-    });
-    arr_iter(Uniform, file->uniforms.array, i, uniform, {
-        if (checkDuplicateDefinition(&errors, &env, uniform->var.name)) {
-            var_map_insert(&env.uniforms, uniform->var.name.name, &uniform->var);
-        }
-        checkUndefinedType(&errors, &env, &uniform->var.type);
     });
     arr_iter(Buffer, file->buffers.array, i, buffer, {
         if (checkDuplicateDefinition(&errors, &env, buffer->var.name)) {

@@ -15,7 +15,6 @@ void freeUnaryExpr(UnaryExpr* unary);
 void freeExpr(Expr* expr);
 void freeImport(Import* import);
 void freeConstant(Constant* constant);
-void freeUniform(Uniform* uniform);
 void freeBuffer(Buffer* buffer);
 void freeField(Field* field);
 void freeStruct(Struct* struc);

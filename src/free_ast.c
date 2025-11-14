@@ -103,9 +103,7 @@ void freeConstant(Constant* constant) {
     freeExpr(&constant->expr);
 }
 
-void freeUniform(Uniform* uniform) {
-    freeTypedVar(&uniform->var);
-}
+
 
 void freeBuffer(Buffer* buffer) {
     freeTypedVar(&buffer->var);
@@ -179,7 +177,6 @@ void freeFile(File file) {
     arr_free(Import, file.imports.array, freeImport);
     arr_free(Constant, file.constants.array, freeConstant);
     arr_free(Struct, file.structs.array, freeStruct);
-    arr_free(Uniform, file.uniforms.array, freeUniform);
     arr_free(Buffer, file.buffers.array, freeBuffer);
     arr_free(Function, file.functions.array, freeFunction);
     freeFunction(&file.main);

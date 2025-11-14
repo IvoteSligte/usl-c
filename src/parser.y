@@ -55,7 +55,6 @@
 	Import import;
 	Constant constant;
 	Struct struc;
-	Uniform uniform;
 	Buffer buffer;
 	Param param;
 	Prop prop;
@@ -63,14 +62,12 @@
     Imports imports;
     Constants constants;
     Structs structs;
-    Uniforms uniforms;
     Buffers buffers;
     Functions functions;
 }
 
 %token IMPORTS
 %token CONSTANTS
-%token UNIFORMS
 %token BUFFERS
 %token STRUCTS
 %token FUNCTIONS
@@ -138,7 +135,6 @@
 %type<array> import_decls
              constant_decls
              struct_decls field_decls
-             uniform_decls
              buffer_decls
              function_decls opt_function_args function_args
              stmts
@@ -156,13 +152,11 @@
 %type<import> import_decl
 %type<constant> constant_decl
 %type<struc> struct_decl
-%type<uniform> uniform_decl
 %type<buffer> buffer_decl
 %type<func> function_decl main
 %type<imports> imports
 %type<constants> constants
 %type<structs> structs
-%type<uniforms> uniforms
 %type<buffers> buffers
 %type<functions> functions
 
@@ -170,15 +164,14 @@
 %%
 
 input:
-	  imports constants structs uniforms buffers functions main {
+	  imports constants structs buffers functions main {
 			*output = (File) {
 				.imports = $1,
 				.constants = $2,
 				.structs = $3,
-				.uniforms = $4,
-				.buffers = $5,
-				.functions = $6,
-				.main = $7,
+				.buffers = $4,
+				.functions = $5,
+				.main = $6,
 			};
 		}
 	;
@@ -252,19 +245,6 @@ field_decls:
 
 field_decl:
 	  typed_var ';' { $$ = $1; }
-	;
-
-uniforms:
-	  UNIFORMS '{' uniform_decls '}'  { $$ = mkUniforms(@$, $3); }
-	;
-
-uniform_decls:
-	  %empty { $$ = arr_empty; }
-	| uniform_decls uniform_decl { $$ = arr_add($1, $2); }
-	;
-
-uniform_decl:
-	  typed_var ';' { $$ = mkUniform(@$, $1); }
 	;
 
 buffers:

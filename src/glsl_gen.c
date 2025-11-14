@@ -393,13 +393,6 @@ char* genConstant(const Constant constant) {
     return output;
 }
 
-char* genUniform(const Uniform uniform) {
-    char* var = genTypedVar(uniform.var);
-    char* output = strFormat("uniform %s;", var);
-    free(var);
-    return output;
-}
-
 char* genBuffer(const Buffer buffer) {
     char* var = genTypedVar(buffer.var);
     char* output = strFormat("buffer %s_buffer_ {\n\t%s;\n};", buffer.var.name.name, var);
@@ -442,17 +435,15 @@ char* glslGenFile(const Array auxStructs, const File file) {
     char* constants = genJoin(Constant, file.constants.array, "%s\n%s");
     char* structs = genJoin(Struct, file.structs.array, "%s\n\n%s");
     char* auxStructsS = genJoin(Struct, auxStructs, "%s\n\n%s"); // append to the other structs
-    char* uniforms = genJoin(Uniform, file.uniforms.array, "%s\n\n%s");
     char* buffers = genJoin(Buffer, file.buffers.array, "%s\n\n%s");
     char* functions = genJoin(Function, file.functions.array, "%s\n\n%s");
     char* main = genFunction(file.main); // FIXME: weird char at end of main
     char* output = strFormat(
-        "%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n",
-        constants, structs, auxStructsS, uniforms, buffers, functions, main);
+        "%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n",
+        constants, structs, auxStructsS, buffers, functions, main);
     free(constants);
     free(structs);
     free(auxStructsS);
-    free(uniforms);
     free(buffers);
     free(functions);
     free(main);

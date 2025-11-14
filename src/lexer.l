@@ -77,7 +77,6 @@ IDENT      [a-zA-Z]|[a-zA-Z_][a-zA-Z0-9_]*[a-zA-Z0-9]
 
 "imports"    { return IMPORTS; }
 "constants"  { return CONSTANTS; }
-"uniforms"   { return UNIFORMS; }
 "buffers"    { return BUFFERS; }
 "structs"    { return STRUCTS; }
 "functions"  { return FUNCTIONS; }

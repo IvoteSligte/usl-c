@@ -56,8 +56,6 @@ Import mkImport(Span span, Ident name);
 
 Constant mkConstant(Span span, TypedVar var, Expr expr);
 
-Uniform mkUniform(Span span, TypedVar var);
-
 Buffer mkBuffer(Span span, TypedVar var);
 
 Struct mkStruct(Span span, Ident name, Array fields);
@@ -70,8 +68,6 @@ Constants mkConstants(Span span, Array constants);
 
 Structs mkStructs(Span span, Array structs);
 
-Uniforms mkUniforms(Span span, Array uniforms);
-
 Buffers mkBuffers(Span span, Array buffers);
 
 Functions mkFunctions(Span span, Array functions);
@@ -80,7 +76,6 @@ File mkFile(
     Imports imports,
     Constants constants,
     Structs structs,
-    Uniforms uniforms,
     Buffers buffers,
     Functions functions,
     Function main);

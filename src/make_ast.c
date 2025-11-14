@@ -202,10 +202,6 @@ Constant mkConstant(Span span, TypedVar var, Expr expr) {
     };
 }
 
-Uniform mkUniform(Span span, TypedVar var) {
-    return (Uniform) { .span = span, .var = var };
-}
-
 Buffer mkBuffer(Span span, TypedVar var) {
     return (Buffer) { .span = span, .var = var };
 }
@@ -240,10 +236,6 @@ Structs mkStructs(Span span, Array structs) {
     return (Structs) { .span = span, .array = structs };
 }
 
-Uniforms mkUniforms(Span span, Array uniforms) {
-    return (Uniforms) { .span = span, .array = uniforms };
-}
-
 Buffers mkBuffers(Span span, Array buffers) {
     return (Buffers) { .span = span, .array = buffers };
 }
@@ -256,7 +248,6 @@ File mkFile(
     Imports imports,
     Constants constants,
     Structs structs,
-    Uniforms uniforms,
     Buffers buffers,
     Functions functions,
     Function main) {
@@ -264,7 +255,6 @@ File mkFile(
         .imports = imports,
         .constants = constants,
         .structs = structs,
-        .uniforms = uniforms,
         .buffers = buffers,
         .functions = functions,
         .main = main,

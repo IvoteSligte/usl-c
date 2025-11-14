@@ -308,11 +308,6 @@ typedef struct Constant {
     Expr expr;
 } Constant;
 
-typedef struct Uniform {
-    Span span;
-    TypedVar var;
-} Uniform; // TODO: uniforms with default values?
-
 typedef struct Buffer {
     Span span;
     TypedVar var;
@@ -353,11 +348,6 @@ typedef struct {
 typedef struct {
     Span span;
     Array array;
-} Uniforms;
-
-typedef struct {
-    Span span;
-    Array array;
 } Buffers;
 
 typedef struct {
@@ -369,7 +359,6 @@ typedef struct {
     Imports imports;
     Constants constants;
     Structs structs;
-    Uniforms uniforms;
     Buffers buffers;
     Functions functions;
     Function main;

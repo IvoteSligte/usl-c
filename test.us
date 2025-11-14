@@ -29,11 +29,8 @@ structs {
 	}
 }
 
-uniforms {
-	camera Camera;
-}
-
 buffers {
+	camera Camera;
 	spheres Sphere[3][3];
 }
 

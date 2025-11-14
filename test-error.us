@@ -23,12 +23,9 @@ structs {
 	}
 }
 
-uniforms {
+buffers {
 	x U;
 	y F;
-}
-
-buffers {
 	integers U[100];
 }
 
