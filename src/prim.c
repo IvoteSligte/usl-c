@@ -1,4 +1,6 @@
 #include "prim.h"
+#include <stddef.h>
+#include <string.h>
 
 // NOTE: maybe do struct Prim { const char* name; const char* base }
 //     since types such as N are just subtypes of F
@@ -13,13 +15,33 @@ const Prim PRIM_UINT = (Prim) { .name = "U" };
 const Prim PRIM_FLOAT = (Prim) { .name = "F" };
 const Prim PRIM_NORM = (Prim) { .name = "N" };
 
+static const Prim* const PRIMITIVES[] = {
+    &PRIM_NO_TYPE,
+    &PRIM_BOOL,
+    &PRIM_INT,
+    &PRIM_UINT,
+    &PRIM_FLOAT,
+    &PRIM_NORM,
+};
+
+static const size_t NUM_PRIMITIVES = sizeof(PRIMITIVES) / sizeof(PRIMITIVES[0]);
+
+const Prim* getPrim(const char* name) {
+    for (size_t i = 0; i < NUM_PRIMITIVES; i++) {
+        if (strcmp(name, PRIMITIVES[i]->name) == 0) {
+            return PRIMITIVES[i];
+        }
+    }
+    return NULL;
+}
+
 bool isPrim(const void* ptr) {
-    return ptr == &PRIM_NO_TYPE
-        || ptr == &PRIM_BOOL
-        || ptr == &PRIM_INT
-        || ptr == &PRIM_UINT
-        || ptr == &PRIM_FLOAT
-        || ptr == &PRIM_NORM;
+    for (size_t i = 0; i < NUM_PRIMITIVES; i++) {
+        if (ptr == PRIMITIVES[i]) {
+            return true;
+        }
+    }
+    return false;
 }
 
 bool isPrimNumeric(const Prim* type) {

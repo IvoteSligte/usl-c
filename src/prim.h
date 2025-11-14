@@ -14,6 +14,9 @@ extern const Prim PRIM_UINT;
 extern const Prim PRIM_FLOAT;
 extern const Prim PRIM_NORM;
 
+// Get the primitive type with the given name, or return NULL if no such primitive exists.
+const Prim* getPrim(const char* name);
+
 // Checks if a pointer points directly to a PRIM_* declaration.
 bool isPrim(const void* ptr) __attribute__((nonnull));
 
