@@ -1,16 +1,13 @@
 #include "ast.h"
 #include "free_ast.h"
 
-// does nothing (no-op)
-void noop(void* elem) { }
-
 void freeIdent(Ident* ident) {
     free(ident->name);
 }
 
 void freeType(Type* type) {
     freeIdent(&type->name);
-    arr_free(int32_t, type->dimensions, noop);
+    free(type->dimensions.data);
 }
 
 void freeTypedVar(TypedVar* var) {
