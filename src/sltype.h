@@ -1,4 +1,26 @@
+#pragma once
+
 #include "ast.h"
+#include "prim.h"
+
+// Pointer to a type definition.
+// .raw can be NULL to indicate error.
+// Use isPrim to determine whether this is a .prim or .struc .
+typedef union {
+    // Raw pointer. Only use for validity checking.
+    const void* raw;
+    // Primitive type.
+    const Prim* prim;
+    const Struct* struc;
+} TypeDef;
+
+// A SpanLess Type
+typedef struct {
+    TypeDef def;
+    // Array of int32_t
+    // dimensions.size == 0 for a scalar
+    Array dimensions;
+} SLType;
 
 extern const SLType SLTYPE_ERR;
 extern const SLType SLTYPE_NO_TYPE;

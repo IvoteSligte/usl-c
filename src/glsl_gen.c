@@ -2,6 +2,7 @@
 #include "ast.h"
 #include "format.h"
 #include "glsl.h"
+#include "prim.h"
 #include "string.h"
 #include <assert.h>
 

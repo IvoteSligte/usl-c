@@ -3,6 +3,7 @@
 #include "glsl.h"
 #include "hashmap.h"
 #include "make_ast.h"
+#include "prim.h"
 #include "span.h"
 
 typedef struct {

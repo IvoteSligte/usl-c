@@ -1,5 +1,6 @@
 #include "alloc.h"
 #include "ast.h"
+#include "prim.h"
 
 Ident mkIdent(Span span, char* name) {
     return (Ident) {
