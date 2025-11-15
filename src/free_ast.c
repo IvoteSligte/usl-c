@@ -26,6 +26,7 @@ void freeFnCall(FnCall* fnCall) {
 }
 
 void freeProp(Prop* prop) {
+    freeIdent(&prop->name);
     freeExpr(prop->expr);
     free(prop->expr); // dealloc box
 }
