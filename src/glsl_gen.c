@@ -102,19 +102,20 @@ typedef struct {
 // Converts the given type to the simplest GLSL type possible.
 // Examples: F[3] -> vec3, F[2][3] -> mat2x3, I[8] -> I[8], U[2][2][3] -> uvec3[4]
 GLSLType toGLSLType(Type type) {
-    if (!isPrimPtr(type.def.raw)) {
+    const Prim* prim = getPrim(type.name.name);
+    if (prim == NULL) {
         // can never simplify non-primitive types except for flattening array dimensions
         return (GLSLType) {
-            .name = strdup(type.def.struc->name.name),
+            .name = strdup(type.name.name),
             .dim = flattenDimensions(type.dimensions)
         };
     }
-    if (type.def.prim == &PRIM_NO_TYPE) {
+    if (prim == &PRIM_NO_TYPE) {
         assert(type.dimensions.size == 0);
         return (GLSLType) { .name = strdup("void"), .dim = 0 };
     }
     // matrix
-    if (type.dimensions.size >= 2 && type.def.prim == &PRIM_FLOAT) {
+    if (type.dimensions.size >= 2 && prim == &PRIM_FLOAT) {
         int32_t dim1 = *arr_get(int32_t, type.dimensions, type.dimensions.size - 2);
         int32_t dim2 = *arr_get(int32_t, type.dimensions, type.dimensions.size - 1);
         if ((dim1 >= 2 && dim1 <= 4) && (dim2 >= 2 && dim2 <= 4)) {
@@ -132,14 +133,14 @@ GLSLType toGLSLType(Type type) {
         int32_t dim = *arr_get(int32_t, type.dimensions, type.dimensions.size - 1);
         if (dim >= 2 && dim <= 4) {
             return (GLSLType) {
-                .name = primVectorName(type.def.prim, dim),
+                .name = primVectorName(prim, dim),
                 .dim = flattenDimensions(arr_view(
                     int32_t, type.dimensions, 0, type.dimensions.size - 1)),
             };
         }
     }
     // scalar
-    return (GLSLType) { .name = strdup(primScalarName(type.def.prim)), .dim = 0 };
+    return (GLSLType) { .name = strdup(primScalarName(prim)), .dim = 0 };
 }
 
 char* genExpr(const Expr expr);
@@ -280,14 +281,6 @@ char* genExpr(const Expr expr) {
         return genUnaryExpr(expr.unary);
     }
     __builtin_unreachable();
-}
-
-bool isVec(Type type) {
-    if (!isPrimPtr(type.def.raw) || type.dimensions.size != 1) {
-        return false;
-    }
-    int32_t dim = *arr_get(int32_t, type.dimensions, 0);
-    return dim >= 2 && dim <= 4;
 }
 
 const char* genPrim(const Prim prim) {

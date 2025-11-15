@@ -1,6 +1,7 @@
 #pragma once
 
-#include "ast.h"
+#include "../ast.h"
+#include "../sltype.h"
 #include <hashmap.h>
 
 // <hashmap.h> uses inline functions, but this does not work when functions are split across
@@ -48,4 +49,12 @@ bool env_has(const Env* env, const char* name)
     __attribute__((nonnull));
 
 void env_free(Env* env)
+    __attribute__((nonnull));
+
+// Returns an SLType copy of TYPE;
+SLType getSLType(const Env* env, Type type)
+    __attribute__((nonnull));
+
+// Returns an SLType non-owning view of TYPE;
+SLType viewSLType(const Env* env, Type type)
     __attribute__((nonnull));

@@ -5,15 +5,13 @@
 
 SLType checkType(Array* errors, const Env* env, Type* type) {
     TypeDef def;
-    if (struct_map_get(&env->structs, type->name.name, &def.struc)) {
-        type->def = def;
+    if ((def.prim = getPrim(type->name.name)) != NULL) {
         return (SLType) {
             .def = def,
             .dimensions = arr_copy(int32_t, type->dimensions),
         };
     }
-    if ((def.prim = getPrim(type->name.name)) != NULL) {
-        type->def = def;
+    if (struct_map_get(&env->structs, type->name.name, &def.struc)) {
         return (SLType) {
             .def = def,
             .dimensions = arr_copy(int32_t, type->dimensions),
@@ -24,6 +22,5 @@ SLType checkType(Array* errors, const Env* env, Type* type) {
         "Unknown type: '%s' is not declared.",
         type->name.name);
     arr_push(errors, error);
-    type->def.raw = NULL;
     return SLTYPE_ERR;
 }

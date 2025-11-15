@@ -30,10 +30,6 @@ typedef union {
 typedef struct Type {
     Span span;
     Ident name;
-    // Pointer to the definition of this type.
-    // TODO: get rid of this pointer (replace with index),
-    // that way File.structs.array can be extended arbitrarily without breaking pointer connections
-    TypeDef def;
     // Array of int32_t
     // dimensions.size == 0 for a scalar
     Array dimensions;

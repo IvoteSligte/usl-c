@@ -9,20 +9,6 @@ const SLType SLTYPE_INT = { .def.prim = &PRIM_INT, .dimensions = arr_empty };
 const SLType SLTYPE_UINT = { .def.prim = &PRIM_UINT, .dimensions = arr_empty };
 const SLType SLTYPE_FLOAT = { .def.prim = &PRIM_FLOAT, .dimensions = arr_empty };
 
-SLType typeToSLType(Type type) {
-    return (SLType) {
-        .def = type.def,
-        .dimensions = arr_copy(int32_t, type.dimensions),
-    };
-}
-
-SLType typeToSLTypeView(Type type) {
-    return (SLType) {
-        .def = type.def,
-        .dimensions = type.dimensions,
-    };
-}
-
 bool isErrType(SLType type) {
     return type.def.raw == NULL;
 }

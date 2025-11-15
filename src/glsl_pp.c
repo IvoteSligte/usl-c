@@ -40,13 +40,13 @@ bool strEndsWith(const char* str, const char* suffix) {
 
 // Returns false if TYPE is not convertable to a GLSL primitive type.
 bool isGLSLPrim(Type type) {
-    if (!isPrimPtr(type.def.raw)) {
+    const Prim* prim = getPrim(type.name.name);
+    if (prim == NULL) {
         return NULL;
     }
-    if (strcmp(type.def.prim->name, PRIM_NO_TYPE.name)) {
+    if (prim == &PRIM_NO_TYPE) {
         return true;
     }
-    Prim prim = *type.def.prim;
 
     // scalar
     if (type.dimensions.size == 0) {
@@ -70,10 +70,6 @@ bool isGLSLPrim(Type type) {
 
 bool isArray(Type type) {
     return type.dimensions.size > 0;
-}
-
-bool isSpecialReturnType(TypeDef def) {
-    return !isPrimPtr(def.raw) && strEndsWith(def.struc->name.name, "_return_");
 }
 
 // Processes a statement in a function body, specifically one whose return type may have changed.
@@ -101,8 +97,6 @@ void ppFunction(Env* env, Function* function) {
         function->returnType.name = wrapper.name;
         // returnType moved to wrapper, can overwrite
         function->returnType.dimensions = arr_empty;
-        // make sure pointer points to the array element on the heap
-        function->returnType.def.struc = newReturnType;
         changed_fn_set_insert(&env->changedFnSet, function->name.name, (Nothing) {});
     }
     // update all function calls and returns that depend on newly added structs

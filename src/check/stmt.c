@@ -38,7 +38,7 @@ void checkAssign(Array* errors, const Env* env, Assign* assign) {
         freeSLType(exprType);
         return;
     }
-    SLType varType = typeToSLType(var->type);
+    SLType varType = getSLType(env, var->type);
     if (isErrType(exprType) || isErrType(varType)) {
         goto free;
     }

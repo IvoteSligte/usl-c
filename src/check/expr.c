@@ -28,13 +28,13 @@ size_t findField(const Array fields, const char* name) {
 SLType checkVar(Array* errors, const Env* env, Var* var) {
     const TypedVar* decl;
     if (local_map_get(&env->locals, var->name, &decl)) {
-        return typeToSLType(decl->type);
+        return getSLType(env, decl->type);
     }
     if (var_map_get(&env->constants, var->name, &decl)) {
-        return typeToSLType(decl->type);
+        return getSLType(env, decl->type);
     }
     if (var_map_get(&env->buffers, var->name, &decl)) {
-        return typeToSLType(decl->type);
+        return getSLType(env, decl->type);
     }
     Error error = mkError(
         var->span,
@@ -63,13 +63,13 @@ SLType checkFnCall(Array* errors, const Env* env, FnCall* fnCall) {
                 freeSLType(exprType);
                 continue;
             }
-            SLType argType = typeToSLTypeView(arr_get(Arg, fn->args, i)->type);
+            SLType argType = viewSLType(env, arr_get(Arg, fn->args, i)->type);
             if (!isErrType(argType)) {
                 checkTypeEquals(errors, "Parameter", param->expr->span, exprType, argType);
             }
             freeSLType(exprType);
         });
-        return typeToSLType(fn->returnType);
+        return getSLType(env, fn->returnType);
     }
     const Prim* prim;
     if ((prim = getPrim(fnCall->name.name)) != NULL) {
@@ -156,7 +156,7 @@ SLType checkConstruct(Array* errors, const Env* env, Construct* construct) {
         }
         usedFields[fieldIndex] = true;
 
-        SLType argType = typeToSLTypeView(arr_get(Field, struc->fields, fieldIndex)->type);
+        SLType argType = viewSLType(env, arr_get(Field, struc->fields, fieldIndex)->type);
         if (!isErrType(argType)) {
             checkTypeEquals(errors, "Property", prop->expr->span, exprType, argType);
         }
@@ -280,7 +280,7 @@ SLType checkMember(Array* errors, const Env* env, const MemberExpr* member) {
     arr_iter(Field, struc->fields, i, field, {
         if (strcmp(field->name.name, member->member.name) == 0) {
             freeSLType(exprType);
-            return typeToSLType(field->type);
+            return getSLType(env, field->type);
         }
     });
     // field not found

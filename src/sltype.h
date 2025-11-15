@@ -7,10 +7,6 @@ extern const SLType SLTYPE_INT;
 extern const SLType SLTYPE_UINT;
 extern const SLType SLTYPE_FLOAT;
 
-// Returns an SLType copy of TYPE;
-SLType typeToSLType(Type type);
-// Returns an SLType non-owning view of TYPE;
-SLType typeToSLTypeView(Type type);
 bool isErrType(SLType type);
 bool isTypeArray(SLType type);
 bool isTypeScalar(SLType type);
@@ -35,4 +31,5 @@ bool canBitManipTypes(SLType left, SLType right);
 const char* typeBaseString(TypeDef type);
 char* typeString(SLType type);
 
+// Deallocates the SLType.
 void freeSLType(SLType type);

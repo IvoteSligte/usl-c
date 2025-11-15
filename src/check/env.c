@@ -51,3 +51,20 @@ void env_free(Env* env) {
     // local map is created and freed in function.c
     assert(env->locals.parent == NULL);
 }
+
+SLType viewSLType(const Env* env, Type type) {
+    TypeDef def;
+    if ((def.prim = getPrim(type.name.name)) != NULL) {
+        return (SLType) { .def = def, .dimensions = type.dimensions };
+    }
+    if (struct_map_get(&env->structs, type.name.name, &def.struc)) {
+        return (SLType) { .def = def, .dimensions = type.dimensions };
+    }
+    return SLTYPE_ERR;
+}
+
+SLType getSLType(const Env* env, Type type) {
+    SLType slType = viewSLType(env, type);
+    slType.dimensions = arr_copy(int32_t, slType.dimensions);
+    return slType;
+}
