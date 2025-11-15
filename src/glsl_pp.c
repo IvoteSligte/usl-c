@@ -4,6 +4,8 @@
 #include "make_ast.h"
 #include "span.h"
 
+// TODO: flatten arrays and substitute GLSL primitive types here
+
 // NOTE: probably want to map booleans to integers when interfacing with the CPU
 //     through buffers, since their representation is implementation-specific otherwise
 
@@ -62,6 +64,8 @@ bool isSpecialReturnType(TypeDef def) {
     return !isPrimPtr(def.raw) && strEndsWith(def.struc->name.name, "_return_");
 }
 
+static const char* const RETURN_TYPE_OUTPUT_FIELD = "o";
+
 void ppFunctionHeader(Array* auxStructs, Function* function) {
     // primitive types and non-arrays do not need wrappers
     if (isGLSLPrim(function->returnType) || !isArray(function->returnType)) {
@@ -73,11 +77,12 @@ void ppFunctionHeader(Array* auxStructs, Function* function) {
     Struct wrapper = mkStruct(NO_SPAN,
         mkIdent(NO_SPAN, typeName),
         arr_one(mkTypedVar(NO_SPAN,
-            mkIdent(NO_SPAN, strdup("o")),
+            mkIdent(NO_SPAN, (char*)RETURN_TYPE_OUTPUT_FIELD),
             function->returnType)));
 
     size_t index = auxStructs->size;
     arr_push(auxStructs, wrapper);
+    function->returnType.name = wrapper.name;
     // returnType moved to wrapper, can overwrite
     function->returnType.dimensions = arr_empty;
     // make sure pointer points to the array element on the heap
@@ -95,7 +100,8 @@ void ppExpr(Expr* expr) {
     case exFnCall: {
         FnCall* fnCall = &expr->fnCall;
         if (isSpecialReturnType(fnCall->type.def)) {
-            *expr = mkMemberExpr(NO_SPAN, *expr, mkIdent(NO_SPAN, strdup("o")));
+            // FIXME: this also needs to update fnCall->type
+            *expr = mkMemberExpr(NO_SPAN, *expr, mkIdent(NO_SPAN, (char*)RETURN_TYPE_OUTPUT_FIELD));
         }
         return;
     }

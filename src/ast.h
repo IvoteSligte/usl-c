@@ -5,9 +5,6 @@
 #include "span.h"
 #include <stdbool.h>
 
-// TODO: free all the names that are resolved during type resolution
-//     do it in free_ast.c
-
 // TODO: functions should be differentiated based on signature (name + params) instead of
 //     just the name
 
