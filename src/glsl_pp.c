@@ -173,7 +173,7 @@ void ppStmt(const Env* env, const Struct* newReturnType, Stmt* stmt) {
                 stmt->returnStmt.expr);
             Expr expr = mkConstruct(
                 NO_SPAN,
-                (Ident) { .span = NO_SPAN, .name = newReturnType->name.name },
+                (Ident) { .span = NO_SPAN, .name = strdup(newReturnType->name.name) },
                 arr_one(prop));
             stmt->returnStmt.expr = expr;
         }
