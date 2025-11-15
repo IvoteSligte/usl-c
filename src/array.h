@@ -76,6 +76,32 @@ typedef struct {
     &((type*)((array).data))[_index]; /* Value returned. */                  \
 })
 
+#define arr_first(type, array) ({                                 \
+    if ((array).size == 0) {                                      \
+        fprintf(                                                  \
+            stderr,                                               \
+            "%s:%i arr_first called but array has no elements\n", \
+            __FILE__,                                             \
+            __LINE__);                                            \
+        fflush(stderr);                                           \
+        abort();                                                  \
+    }                                                             \
+    &((type*)((array).data))[0]; /* Value returned. */            \
+})
+
+#define arr_last(type, array) ({                                      \
+    if ((array).size == 0) {                                          \
+        fprintf(                                                      \
+            stderr,                                                   \
+            "%s:%i arr_last called but array has no elements\n",      \
+            __FILE__,                                                 \
+            __LINE__);                                                \
+        fflush(stderr);                                               \
+        abort();                                                      \
+    }                                                                 \
+    &((type*)((array).data))[(array).size - 1]; /* Value returned. */ \
+})
+
 // Creates a view of a subslide of the given array.
 // This does not create a copy.
 #define arr_view(type, array, start, end) ({                                   \

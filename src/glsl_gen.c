@@ -12,7 +12,7 @@
     if ((array).size == 0) {                                   \
         output = strdup("");                                   \
     } else {                                                   \
-        output = gen##type(*arr_get(type, (array), 0));        \
+        output = gen##type(*arr_first(type, (array)));         \
         for (size_t i = 1; i < (array).size; i++) {            \
             char* str = gen##type(*arr_get(type, (array), i)); \
             char* fmt = strFormat(format, output, str);        \

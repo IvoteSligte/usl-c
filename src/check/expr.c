@@ -69,8 +69,7 @@ SLType checkFnCall(Array* errors, const Env* env, FnCall* fnCall) {
             }
             freeSLType(exprType);
         });
-        fnCall->type = typeToSLType(fn->returnType);
-        return fnCall->type;
+        return typeToSLType(fn->returnType);
     }
     const Prim* prim;
     if ((prim = getPrim(fnCall->name.name)) != NULL) {
@@ -100,11 +99,10 @@ SLType checkFnCall(Array* errors, const Env* env, FnCall* fnCall) {
         // TODO: also allow returning matrices (maybe restrict syntax to T[](arg1, arg2, arg3)
         //     and T[][N](arg1, arg2, arg3) for vector and matrix respectively?)
         //     currently even matrices are flattened.
-        fnCall->type = paramError ? SLTYPE_ERR : (SLType) {
+        return paramError ? SLTYPE_ERR : (SLType) {
             .def.prim = prim,
             .dimensions = size > 1 ? arr_one(size) : arr_empty,
         };
-        return fnCall->type;
     }
     Error error = mkError(
         fnCall->name.span,
@@ -114,7 +112,6 @@ SLType checkFnCall(Array* errors, const Env* env, FnCall* fnCall) {
     arr_iter(Param, fnCall->params, i, param, {
         freeSLType(checkExpr(errors, env, param->expr));
     });
-    fnCall->type = SLTYPE_ERR;
     return SLTYPE_ERR;
 }
 
