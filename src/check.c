@@ -28,8 +28,6 @@ Array check(File* file) {
     Array errors = arr_empty;
     Env env = { 0 };
 
-    fn_map_insert(&env.fns, "main", &file->main);
-
     arr_iter(Import, file->imports.array, i, import, {
         checkImport(&errors, &env, import);
     });
