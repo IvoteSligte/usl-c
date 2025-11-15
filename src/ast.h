@@ -73,16 +73,6 @@ typedef struct Expr Expr;
 
 typedef struct Function Function;
 
-// Pointer to a function definition.
-// .raw == NULL indicates an invalid definition.
-// Use isPrim to determine whether this is a .prim or .struc .
-typedef union {
-    // Raw pointer. Only use for checking validity.
-    const void* raw;
-    const Prim* prim;
-    const Function* fn;
-} FnDef;
-
 typedef struct {
     Span span;
     Ident name;
@@ -148,18 +138,12 @@ typedef struct {
 typedef struct {
     Span span;
     Expr* expr;
-    // Name resolution for .member is only done in the type checking stage,
-    // since the type of .expr needs to be known to determine what .member
-    // is a field of.
     Ident member;
 } MemberExpr;
 
 typedef struct {
     Span span;
     Expr* expr;
-    // Name resolution for .member is only done in the type checking stage,
-    // since the type of .expr needs to be known to determine what .member
-    // is a field of.
     Expr* index;
 } IndexExpr;
 
@@ -168,6 +152,7 @@ typedef struct {
     Span span;
     int32_t count;
     Expr* expr;
+    // TODO: just make this a binary operator
 } Repeat;
 
 typedef enum {
@@ -202,10 +187,6 @@ typedef struct Expr {
     ExprKind kind;
 } Expr;
 
-static inline Span getExprSpan(void* exprLike) {
-    return *(Span*)(exprLike - sizeof(Span));
-}
-
 typedef enum {
     stVarDecl,
     stExpr,
@@ -236,7 +217,7 @@ const char* assignOpString(AssignOp value);
 typedef struct {
     Span span;
     AssignOp op;
-    Ident name; // NOTE: maybe this should be Var? or Expr once array element assignment and field assignment are implemented
+    Ident name; // TODO: this should be Expr once array element assignment and field assignment are implemented
     Expr expr;
 } Assign; // TODO: &= |= ^= etc
 
