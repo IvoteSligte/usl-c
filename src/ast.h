@@ -70,11 +70,7 @@ typedef enum {
     exUnary,
 } ExprKind;
 
-// TODO: change to Ident alias?
-typedef struct {
-    Span span;
-    char* name;
-} Var;
+typedef Ident Var;
 
 typedef struct Expr Expr;
 

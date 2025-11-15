@@ -9,7 +9,7 @@ void freeIdent(Ident* ident) {
 }
 
 void freeType(Type* type) {
-    // skip resolved type->name
+    freeIdent(&type->name);
     arr_free(int32_t, type->dimensions, noop);
 }
 
@@ -24,7 +24,7 @@ void freeParam(Param* param) {
 }
 
 void freeFnCall(FnCall* fnCall) {
-    // name resolved, skip fnCall->name
+    freeIdent(&fnCall->name);
     arr_free(Param, fnCall->params, freeParam);
 }
 
@@ -34,7 +34,7 @@ void freeProp(Prop* prop) {
 }
 
 void freeConstruct(Construct* construct) {
-    // name resolved, skip construct->name
+    freeIdent(&construct->name);
     arr_free(Prop, construct->props, freeProp);
 }
 
@@ -76,7 +76,7 @@ void freeExpr(Expr* expr) {
     case exBool:
         return;
     case exVar:
-        return; // name resolved, skip
+        return freeIdent(&expr->var);
     case exFnCall:
         return freeFnCall(&expr->fnCall);
     case exConstruct:
@@ -103,8 +103,6 @@ void freeConstant(Constant* constant) {
     freeExpr(&constant->expr);
 }
 
-
-
 void freeBuffer(Buffer* buffer) {
     freeTypedVar(&buffer->var);
 }
@@ -129,7 +127,7 @@ void freeVarDecl(VarDecl* varDecl) {
 }
 
 void freeAssign(Assign* assign) {
-    // skip resolved assign->name
+    freeIdent(&assign->name);
     freeExpr(&assign->expr);
 }
 
