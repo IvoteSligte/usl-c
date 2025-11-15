@@ -26,7 +26,9 @@ bool local_map_get(const LocalMap* restrict map, const char* key, const TypedVar
 
 void local_map_free(LocalMap* map) {
     var_map_free(&map->scope);
-    local_map_free(map->parent);
+    if (map->parent != NULL) {
+        local_map_free(map->parent);
+    }
 }
 
 bool env_has(const Env* env, const char* name)
@@ -46,5 +48,6 @@ void env_free(Env* env) {
     fn_map_free(&env->fns);
     var_map_free(&env->constants);
     var_map_free(&env->buffers);
-    local_map_free(&env->locals);
+    // local map is created and freed in function.c
+    assert(env->locals.parent == NULL);
 }
