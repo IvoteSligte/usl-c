@@ -14,7 +14,7 @@ HASHMAP_DEFINE_STRING(ChangedFnSet, changed_fn_set, Nothing);
 
 typedef struct {
     ChangedFnSet changedFnSet;
-    Array auxStructs;
+    Array* structs;
 } Env;
 
 // TODO: flatten arrays and substitute GLSL primitive types here
@@ -86,16 +86,16 @@ void ppFunction(Env* env, Function* function) {
     if (!isGLSLPrim(function->returnType) && isArray(function->returnType)) {
         // need to create a new struct type to hold the function return value
         // since GLSL does not allow arrays as return types
-        char* typeName = strFormat("%s_return_", function->name.name);
+        char* wrapperName = strFormat("%s_return_", function->name.name);
         Struct wrapper = mkStruct(NO_SPAN,
-            mkIdent(NO_SPAN, typeName),
+            mkIdent(NO_SPAN, strdup(wrapperName)),
             arr_one(mkTypedVar(NO_SPAN,
-                mkIdent(NO_SPAN, (char*)RETURN_TYPE_OUTPUT_FIELD),
+                mkIdent(NO_SPAN, strdup(RETURN_TYPE_OUTPUT_FIELD)),
                 function->returnType)));
 
-        arr_push(&env->auxStructs, wrapper);
-        newReturnType = arr_last(Struct, env->auxStructs);
-        function->returnType.name = wrapper.name;
+        arr_push(env->structs, wrapper);
+        newReturnType = arr_last(Struct, *env->structs);
+        function->returnType.name = (Ident) { .span = NO_SPAN, .name = wrapperName };
         // returnType moved to wrapper, can overwrite
         function->returnType.dimensions = arr_empty;
         changed_fn_set_insert(&env->changedFnSet, function->name.name, (Nothing) {});
@@ -117,7 +117,7 @@ void ppExpr(const Env* env, Expr* expr) {
     case exFnCall: {
         FnCall* fnCall = &expr->fnCall;
         if (changed_fn_set_has(&env->changedFnSet, fnCall->name.name)) {
-            *expr = mkMemberExpr(NO_SPAN, *expr, mkIdent(NO_SPAN, (char*)RETURN_TYPE_OUTPUT_FIELD));
+            *expr = mkMemberExpr(NO_SPAN, *expr, mkIdent(NO_SPAN, strdup(RETURN_TYPE_OUTPUT_FIELD)));
         }
         return;
     }
@@ -183,12 +183,11 @@ void ppStmt(const Env* env, const Struct* newReturnType, Stmt* stmt) {
     }
 }
 
-Array glslPPFile(File* file) {
-    Env env = { .changedFnSet = { 0 }, .auxStructs = arr_empty };
+void glslPPFile(File* file) {
+    Env env = { .changedFnSet = { 0 }, .structs = &file->structs.array };
 
     arr_iter(Function, file->functions.array, i, function, {
         ppFunction(&env, function);
     });
     changed_fn_set_free(&env.changedFnSet);
-    return env.auxStructs;
 }

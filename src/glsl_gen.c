@@ -426,19 +426,17 @@ char* genFunction(const Function function) {
     return output;
 }
 
-char* glslGenFile(const Array auxStructs, const File file) {
+char* glslGenFile(const File file) {
     char* constants = genJoin(Constant, file.constants.array, "%s\n%s");
     char* structs = genJoin(Struct, file.structs.array, "%s\n\n%s");
-    char* auxStructsS = genJoin(Struct, auxStructs, "%s\n\n%s"); // append to the other structs
     char* buffers = genJoin(Buffer, file.buffers.array, "%s\n\n%s");
     char* functions = genJoin(Function, file.functions.array, "%s\n\n%s");
     char* main = genFunction(file.main); // FIXME: weird char at end of main
     char* output = strFormat(
-        "%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n",
-        constants, structs, auxStructsS, buffers, functions, main);
+        "%s\n\n%s\n\n%s\n\n%s\n\n%s\n",
+        constants, structs, buffers, functions, main);
     free(constants);
     free(structs);
-    free(auxStructsS);
     free(buffers);
     free(functions);
     free(main);
