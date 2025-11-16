@@ -48,13 +48,9 @@ void checkAssign(Array* errors, const Env* env, Assign* assign) {
         goto free;
     case assAdd:
     case assSub:
-        if (!canArithTypes(exprType, varType)) {
-            goto err;
-        }
-        goto free;
     case assMul:
     case assDiv:
-        if (!canMulTypes(exprType, varType)) {
+        if (!canArithTypes(exprType, varType)) {
             goto err;
         }
         goto free;
