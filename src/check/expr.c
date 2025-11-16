@@ -372,30 +372,50 @@ err:
 }
 
 SLType checkExpr(Array* errors, const Env* env, Expr* expr) {
+    SLType type;
     switch (expr->kind) {
     case exNothing:
-        return SLTYPE_NO_TYPE;
+        type = SLTYPE_NO_TYPE;
+        break;
     case exInt:
-        return SLTYPE_UINT;
+        type = SLTYPE_UINT;
+        break;
     case exFloat:
-        return SLTYPE_FLOAT;
+        type = SLTYPE_FLOAT;
+        break;
     case exBool:
-        return SLTYPE_BOOL;
+        type = SLTYPE_BOOL;
+        break;
     case exVar:
-        return checkVar(errors, env, &expr->var);
+        type = checkVar(errors, env, &expr->var);
+        break;
     case exFnCall:
-        return checkFnCall(errors, env, &expr->fnCall);
+        type = checkFnCall(errors, env, &expr->fnCall);
+        break;
     case exConstruct:
-        return checkConstruct(errors, env, &expr->construct);
+        type = checkConstruct(errors, env, &expr->construct);
+        break;
     case exBinary:
-        return checkBinaryExpr(errors, env, &expr->binary);
+        type = checkBinaryExpr(errors, env, &expr->binary);
+        break;
     case exMember:
-        return checkMember(errors, env, &expr->member);
+        type = checkMember(errors, env, &expr->member);
+        break;
     case exIndex:
-        return checkIndex(errors, env, &expr->index);
+        type = checkIndex(errors, env, &expr->index);
+        break;
     case exRepeat:
-        return checkRepeat(errors, env, &expr->repeat);
+        type = checkRepeat(errors, env, &expr->repeat);
+        break;
     case exUnary:
-        return checkUnaryExpr(errors, env, &expr->unary);
+        type = checkUnaryExpr(errors, env, &expr->unary);
+        break;
+    default:
+        // checks for reachability with -fsanitize=undefined
+        __builtin_unreachable();
     }
+    // save the type of the expression
+    expr->type.name = typeBaseString(type.def);
+    expr->type.dimensions = arr_copy(int32_t, type.dimensions);
+    return type;
 }

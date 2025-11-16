@@ -159,6 +159,10 @@ typedef struct Expr {
         UnaryExpr unary;
     };
     ExprKind kind;
+    struct {
+        const char* name;
+        Array dimensions;
+    } type;
 } Expr;
 
 typedef enum {

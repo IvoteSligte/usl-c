@@ -72,24 +72,36 @@ void freeExpr(Expr* expr) {
     case exInt:
     case exFloat:
     case exBool:
-        return;
+        break;
     case exVar:
-        return freeIdent(&expr->var);
+        freeIdent(&expr->var);
+        break;
     case exFnCall:
-        return freeFnCall(&expr->fnCall);
+        freeFnCall(&expr->fnCall);
+        break;
     case exConstruct:
-        return freeConstruct(&expr->construct);
+        freeConstruct(&expr->construct);
+        break;
     case exBinary:
-        return freeBinaryExpr(&expr->binary);
+        freeBinaryExpr(&expr->binary);
+        break;
     case exMember:
-        return freeMemberExpr(&expr->member);
+        freeMemberExpr(&expr->member);
+        break;
     case exIndex:
-        return freeIndexExpr(&expr->index);
+        freeIndexExpr(&expr->index);
+        break;
     case exRepeat:
-        return freeRepeat(&expr->repeat);
+        freeRepeat(&expr->repeat);
+        break;
     case exUnary:
-        return freeUnaryExpr(&expr->unary);
+        freeUnaryExpr(&expr->unary);
+        break;
+    default:
+        // checks for reachability with -fsanitize=undefined
+        __builtin_unreachable();
     }
+    free(expr->type.dimensions.data);
 }
 
 void freeImport(Import* import) {
