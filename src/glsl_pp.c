@@ -26,24 +26,17 @@ typedef struct {
 //     probably in check_type.c? (for return type, can just may zero-valued to void)
 //     most likely zero-sized types (also empty structs) should not be allowed
 
-bool strEndsWith(const char* str, const char* suffix) {
-    size_t strLen = strlen(str);
-    size_t suffixLen = strlen(suffix);
-
-    if (suffixLen > strLen) {
-        return false;
-    } else {
-        return strcmp(str + (strLen - suffixLen), suffix) == 0;
-    }
+bool isArray(Type type) {
+    return type.dimensions.size > 0;
 }
 
 // TODO: map operations on types that are not glsl primitives to loops
 
-// Returns false if TYPE is not convertable to a GLSL primitive type.
-bool isGLSLPrim(Type type) {
+// Returns false if TYPE is an array and not convertable to a GLSL primitive type.
+bool isGLSLScalar(Type type) {
     const Prim* prim = getPrim(type.name.name);
     if (prim == NULL) {
-        return NULL;
+        return !isArray(type);
     }
     if (prim == &PRIM_NO_TYPE) {
         return true;
@@ -53,24 +46,20 @@ bool isGLSLPrim(Type type) {
     if (type.dimensions.size == 0) {
         return true;
     }
-    // vector
-    if (type.dimensions.size == 1) {
-        int32_t dim = *arr_get(int32_t, type.dimensions, 0);
-        return dim >= 2 && dim <= 4;
-    }
-    // matrix
-    if (type.dimensions.size == 2) {
-        int32_t dim1 = *arr_get(int32_t, type.dimensions, 0);
-        int32_t dim2 = *arr_get(int32_t, type.dimensions, 1);
-        return (dim1 >= 2 && dim1 <= 4)
-            && (dim2 >= 2 && dim2 <= 4);
-    }
+    // // vector
+    // if (type.dimensions.size == 1) {
+    //     int32_t dim = *arr_get(int32_t, type.dimensions, 0);
+    //     return dim >= 2 && dim <= 4;
+    // }
+    // // matrix
+    // if (type.dimensions.size == 2) {
+    //     int32_t dim1 = *arr_get(int32_t, type.dimensions, 0);
+    //     int32_t dim2 = *arr_get(int32_t, type.dimensions, 1);
+    //     return (dim1 >= 2 && dim1 <= 4)
+    //         && (dim2 >= 2 && dim2 <= 4);
+    // }
     // tensor (higher-dimensional than matrix)
     return false;
-}
-
-bool isArray(Type type) {
-    return type.dimensions.size > 0;
 }
 
 // Processes a statement in a function body, specifically one whose return type may have changed.
@@ -83,7 +72,7 @@ void ppFunction(Env* env, Function* function) {
     const Struct* newReturnType = NULL;
 
     // primitive types and non-arrays do not need wrappers
-    if (!isGLSLPrim(function->returnType) && isArray(function->returnType)) {
+    if (!isGLSLScalar(function->returnType)) {
         // need to create a new struct type to hold the function return value
         // since GLSL does not allow arrays as return types
         char* wrapperName = strFormat("%s_return_", function->name.name);

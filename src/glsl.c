@@ -7,5 +7,6 @@ void freeAuxStruct(Struct* struc) {
 }
 
 char* fileToGLSL(File file) {
+    glslPPFile(&file);
     return glslGenFile(file);
 }

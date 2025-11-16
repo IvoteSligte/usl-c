@@ -6,6 +6,8 @@
 #include "string.h"
 #include <assert.h>
 
+// TODO: switch to using open_memstream instead of creating a ton of strings
+
 // TODO: type check with _Generic?
 
 #define genJoin(type, array, format) ({                        \
@@ -115,31 +117,32 @@ GLSLType toGLSLType(Type type) {
         assert(type.dimensions.size == 0);
         return (GLSLType) { .name = strdup("void"), .dim = 0 };
     }
-    // matrix
-    if (type.dimensions.size >= 2 && prim == &PRIM_FLOAT) {
-        int32_t dim1 = *arr_get(int32_t, type.dimensions, type.dimensions.size - 2);
-        int32_t dim2 = *arr_get(int32_t, type.dimensions, type.dimensions.size - 1);
-        if ((dim1 >= 2 && dim1 <= 4) && (dim2 >= 2 && dim2 <= 4)) {
-            return (GLSLType) {
-                .name = strFormat("mat%dx%d", dim1, dim2),
-                .dim = flattenDimensions((const Array) {
-                    .size = type.dimensions.size - 2,
-                    .data = type.dimensions.data,
-                }),
-            };
-        }
-    }
-    // vector
-    if (type.dimensions.size >= 1) {
-        int32_t dim = *arr_get(int32_t, type.dimensions, type.dimensions.size - 1);
-        if (dim >= 2 && dim <= 4) {
-            return (GLSLType) {
-                .name = primVectorName(prim, dim),
-                .dim = flattenDimensions(arr_view(
-                    int32_t, type.dimensions, 0, type.dimensions.size - 1)),
-            };
-        }
-    }
+    // TODO: integrate vectors and matrices into GLSL expression generation
+    // // matrix
+    // if (type.dimensions.size >= 2 && prim == &PRIM_FLOAT) {
+    //     int32_t dim1 = *arr_get(int32_t, type.dimensions, type.dimensions.size - 2);
+    //     int32_t dim2 = *arr_get(int32_t, type.dimensions, type.dimensions.size - 1);
+    //     if ((dim1 >= 2 && dim1 <= 4) && (dim2 >= 2 && dim2 <= 4)) {
+    //         return (GLSLType) {
+    //             .name = strFormat("mat%dx%d", dim1, dim2),
+    //             .dim = flattenDimensions((const Array) {
+    //                 .size = type.dimensions.size - 2,
+    //                 .data = type.dimensions.data,
+    //             }),
+    //         };
+    //     }
+    // }
+    // // vector
+    // if (type.dimensions.size >= 1) {
+    //     int32_t dim = *arr_get(int32_t, type.dimensions, type.dimensions.size - 1);
+    //     if (dim >= 2 && dim <= 4) {
+    //         return (GLSLType) {
+    //             .name = primVectorName(prim, dim),
+    //             .dim = flattenDimensions(arr_view(
+    //                 int32_t, type.dimensions, 0, type.dimensions.size - 1)),
+    //         };
+    //     }
+    // }
     // scalar
     return (GLSLType) { .name = strdup(primScalarName(prim)), .dim = 0 };
 }
