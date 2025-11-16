@@ -46,8 +46,8 @@ add_executable(main
   src/error.c
   src/format.c
   src/glsl.c
-  src/glsl_pp.c
-  src/glsl_gen.c
+  src/glsl/preprocess.c
+  src/glsl/gen.c
   src/prim.c
   src/sltype.c
   src/check.c

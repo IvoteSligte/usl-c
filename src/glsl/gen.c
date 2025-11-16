@@ -1,10 +1,10 @@
-#include "array.h"
-#include "ast.h"
-#include "format.h"
-#include "glsl.h"
-#include "prim.h"
-#include "string.h"
+#include "../array.h"
+#include "../ast.h"
+#include "../format.h"
+#include "../glsl.h"
+#include "../prim.h"
 #include <assert.h>
+#include <string.h>
 
 // TODO: switch to using open_memstream instead of creating a ton of strings
 

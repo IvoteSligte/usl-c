@@ -1,10 +1,10 @@
 // glsl preprocessing pass
-#include "format.h"
-#include "glsl.h"
-#include "hashmap.h"
-#include "make_ast.h"
-#include "prim.h"
-#include "span.h"
+#include "../format.h"
+#include "../glsl.h"
+#include "../make_ast.h"
+#include "../prim.h"
+#include "../span.h"
+#include <hashmap.h>
 
 typedef struct {
 } Nothing;
