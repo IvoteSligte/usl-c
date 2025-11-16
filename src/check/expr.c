@@ -185,13 +185,9 @@ SLType checkBinaryExpr(Array* errors, const Env* env, const BinaryExpr* binary) 
         goto return_bool;
     case opAdd:
     case opSub:
-        if (!canAddTypes(left, right)) {
-            goto report_err;
-        }
-        goto return_left;
     case opMul:
     case opDiv:
-        if (!canMulTypes(left, right)) {
+        if (!canArithTypes(left, right)) {
             goto report_err;
         }
         goto return_left;

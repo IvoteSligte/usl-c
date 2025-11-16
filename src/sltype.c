@@ -40,11 +40,7 @@ bool typeEquals(SLType left, SLType right) {
     return typeBaseEquals(left.def, right.def) && typeDimEquals(left, right);
 }
 
-bool canAddTypes(SLType left, SLType right) {
-    return isPrimNumeric(left.def.raw) && typeEquals(left, right);
-}
-
-bool canMulTypes(SLType left, SLType right) {
+bool canArithTypes(SLType left, SLType right) {
     return isPrimNumeric(left.def.raw)
         && typeBaseEquals(left.def, right.def)
         && (

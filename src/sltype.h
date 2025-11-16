@@ -38,11 +38,8 @@ bool typeBaseEquals(TypeDef left, TypeDef right);
 bool typeDimEquals(SLType left, SLType right);
 bool typeEquals(SLType left, SLType right);
 
-// addition: + -
-bool canAddTypes(SLType left, SLType right);
-
-// multiplication: * /
-bool canMulTypes(SLType left, SLType right);
+// arithmetic: + - * /
+bool canArithTypes(SLType left, SLType right);
 
 // ordering: <= >= < >
 bool canOrderTypes(SLType left, SLType right);
