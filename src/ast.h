@@ -13,8 +13,6 @@ typedef struct {
     char* name;
 } Ident;
 
-typedef struct Struct Struct;
-
 typedef struct Type {
     Span span;
     Ident name;

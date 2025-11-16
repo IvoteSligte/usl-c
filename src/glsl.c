@@ -6,7 +6,7 @@ void freeAuxStruct(Struct* struc) {
     free(struc->fields.data);
 }
 
-char* fileToGLSL(File file) {
-    glslPPFile(&file);
-    return glslGenFile(file);
+char* fileToGLSL(File* file) {
+    glslPPFile(file);
+    return glslGenFile(*file);
 }

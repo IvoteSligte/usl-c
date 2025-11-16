@@ -11,4 +11,4 @@ void glslPPFile(File* file);
 char* glslGenFile(const File file);
 
 // Does both GLSL preprocessing and code generation.
-char* fileToGLSL(File file);
+char* fileToGLSL(File* file);

@@ -92,7 +92,7 @@ int main(int argc, const char* argv[]) {
     if (errors.size > 0) {
         goto error;
     }
-    char* glslString = fileToGLSL(fileAST);
+    char* glslString = fileToGLSL(&fileAST);
     printf("%s\n", glslString);
     free(glslString);
     freeFile(fileAST);
