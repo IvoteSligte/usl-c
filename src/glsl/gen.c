@@ -1,24 +1,9 @@
 #include "../array.h"
 #include "../ast.h"
-#include "../format.h"
 #include "../glsl.h"
 #include "../prim.h"
 #include <assert.h>
 #include <string.h>
-
-// TODO: switch to using open_memstream instead of creating a ton of strings
-
-// TODO: type check with _Generic?
-
-#define genJoin(out, type, array, delim) ({             \
-    if ((array).size > 0) {                             \
-        gen##type(out, *arr_first(type, (array)));      \
-        for (size_t i = 1; i < (array).size; i++) {     \
-            fputs(delim, out);                          \
-            gen##type(out, *arr_get(type, (array), i)); \
-        }                                               \
-    }                                                   \
-})
 
 const char* primScalarName(const Prim* prim) {
     if (prim == &PRIM_NORM || prim == &PRIM_FLOAT) {
@@ -36,7 +21,25 @@ const char* primScalarName(const Prim* prim) {
     __builtin_unreachable();
 }
 
-void genVectorName(FILE* out, const Prim* prim, int32_t dim) {
+// TODO: type check with _Generic?
+
+#define genJoin(out, indent, type, array, delim) ({             \
+    if ((array).size > 0) {                                     \
+        gen##type(out, indent, *arr_first(type, (array)));      \
+        for (size_t i = 1; i < (array).size; i++) {             \
+            fputs(delim, out);                                  \
+            gen##type(out, indent, *arr_get(type, (array), i)); \
+        }                                                       \
+    }                                                           \
+})
+
+void genIndent(FILE* out, size_t indent) {
+    for (size_t i = 0; i < indent; i++) {
+        fputc('\t', out);
+    }
+}
+
+void genVectorName(FILE* out, size_t indent, const Prim* prim, int32_t dim) {
     assert(dim >= 2 && dim <= 4);
     if (prim == &PRIM_NORM || prim == &PRIM_FLOAT) {
         fprintf(out, "vec%i", dim);
@@ -97,10 +100,10 @@ int32_t genType(FILE* out, Type type) {
     return flattenDimensions(type.dimensions);
 }
 
-void genExpr(FILE* out, const Expr expr);
-void genStmt(FILE* out, const Stmt stmt);
+void genExpr(FILE* out, size_t indent, const Expr expr);
+void genStmt(FILE* out, size_t indent, const Stmt stmt);
 
-void genTypedVar(FILE* out, const TypedVar var) {
+void genTypedVar(FILE* out, size_t indent, const TypedVar var) {
     int32_t dim = genType(out, var.type);
     fputc(' ', out);
     char* output;
@@ -111,11 +114,11 @@ void genTypedVar(FILE* out, const TypedVar var) {
     }
 }
 
-void genParam(FILE* out, const Param param) {
-    return genExpr(out, *param.expr);
+void genParam(FILE* out, size_t indent, const Param param) {
+    return genExpr(out, indent, *param.expr);
 }
 
-void genFnCall(FILE* out, const FnCall fnCall) {
+void genFnCall(FILE* out, size_t indent, const FnCall fnCall) {
     const Prim* prim;
     if ((prim = getPrim(fnCall.name.name)) != NULL) {
         // FIXME: map F(a, b, c) to vec3(a, b, c) and such (needs result type of expression)
@@ -123,63 +126,63 @@ void genFnCall(FILE* out, const FnCall fnCall) {
     } else {
         fprintf(out, "%s(", fnCall.name.name);
     }
-    genJoin(out, Param, fnCall.params, ", ");
+    genJoin(out, indent, Param, fnCall.params, ", ");
     fputc(')', out);
 }
 
-void genProp(FILE* out, const Prop prop) {
-    return genExpr(out, *prop.expr);
+void genProp(FILE* out, size_t indent, const Prop prop) {
+    return genExpr(out, indent, *prop.expr);
 }
 
-void genConstruct(FILE* out, const Construct construct) {
+void genConstruct(FILE* out, size_t indent, const Construct construct) {
     // FIXME: properly order properties
     fprintf(out, "%s(", construct.name.name);
-    genJoin(out, Prop, construct.props, ", ");
+    genJoin(out, indent, Prop, construct.props, ", ");
     fputc(')', out);
 }
 
-void genBinaryExpr(FILE* out, const BinaryExpr binaryExpr) {
+void genBinaryExpr(FILE* out, size_t indent, const BinaryExpr binaryExpr) {
     // TODO: put parens around expressions as-needed instead of always
     //     also in MemberExpr and IndexExpr
     fputc('(', out);
-    genExpr(out, *binaryExpr.left);
+    genExpr(out, indent, *binaryExpr.left);
     fprintf(out, ") %s (", binaryOpString(binaryExpr.op));
-    genExpr(out, *binaryExpr.right);
+    genExpr(out, indent, *binaryExpr.right);
     fputc(')', out);
 }
 
-void genMemberExpr(FILE* out, const MemberExpr member) {
+void genMemberExpr(FILE* out, size_t indent, const MemberExpr member) {
     fputc('(', out);
-    genExpr(out, *member.expr);
+    genExpr(out, indent, *member.expr);
     fprintf(out, ").%s", member.member.name);
 }
 
-void genIndexExpr(FILE* out, const IndexExpr* index) {
+void genIndexExpr(FILE* out, size_t indent, const IndexExpr* index) {
     // FIXME: flatten indices since the array type is flattened too
     fputc('(', out);
-    genExpr(out, *index->expr);
+    genExpr(out, indent, *index->expr);
     fputs(")[", out);
-    genExpr(out, *index->index);
+    genExpr(out, indent, *index->index);
     fputc(']', out);
 }
 
-void genRepeat(FILE* out, const Repeat repeat) {
+void genRepeat(FILE* out, size_t indent, const Repeat repeat) {
     // TODO: use loop when necessary, and replace with vecN(expr) or similar when possible
     fputs("repeat(", out);
-    genExpr(out, *repeat.expr);
+    genExpr(out, indent, *repeat.expr);
     fputs(", ", out);
     fprintf(out, "%i", repeat.count);
     fputc(')', out);
 }
 
-void genUnaryExpr(FILE* out, const UnaryExpr unary) {
+void genUnaryExpr(FILE* out, size_t indent, const UnaryExpr unary) {
     fputs(unaryOpString(unary.op), out);
     fputc('(', out);
-    genExpr(out, *unary.expr);
+    genExpr(out, indent, *unary.expr);
     fputc(')', out);
 }
 
-void genExpr(FILE* out, const Expr expr) {
+void genExpr(FILE* out, size_t indent, const Expr expr) {
     switch (expr.kind) {
     case exNothing:
         __builtin_unreachable();
@@ -201,31 +204,31 @@ void genExpr(FILE* out, const Expr expr) {
         fputs(expr.var.name, out);
         return;
     case exFnCall:
-        genFnCall(out, expr.fnCall);
+        genFnCall(out, indent, expr.fnCall);
         return;
     case exConstruct:
-        genConstruct(out, expr.construct);
+        genConstruct(out, indent, expr.construct);
         return;
     case exBinary:
-        genBinaryExpr(out, expr.binary);
+        genBinaryExpr(out, indent, expr.binary);
         return;
     case exMember:
-        genMemberExpr(out, expr.member);
+        genMemberExpr(out, indent, expr.member);
         return;
     case exIndex:
-        genIndexExpr(out, &expr.index);
+        genIndexExpr(out, indent, &expr.index);
         return;
     case exRepeat:
-        genRepeat(out, expr.repeat);
+        genRepeat(out, indent, expr.repeat);
         return;
     case exUnary:
-        genUnaryExpr(out, expr.unary);
+        genUnaryExpr(out, indent, expr.unary);
         return;
     }
     __builtin_unreachable();
 }
 
-void genPrim(FILE* out, const Prim prim) {
+void genPrim(FILE* out, size_t indent, const Prim prim) {
     assert(strlen(prim.name) == 1);
     switch (prim.name[0]) {
     case 'N':
@@ -245,126 +248,144 @@ void genPrim(FILE* out, const Prim prim) {
     __builtin_unreachable();
 }
 
-void genVarDecl(FILE* out, const VarDecl varDecl) {
-    genTypedVar(out, varDecl.var);
+void genVarDecl(FILE* out, size_t indent, const VarDecl varDecl) {
+    genTypedVar(out, indent, varDecl.var);
     fputs(" = ", out);
-    genExpr(out, varDecl.expr);
+    genExpr(out, indent, varDecl.expr);
 }
 
-void genAssign(FILE* out, const Assign assign) {
+void genAssign(FILE* out, size_t indent, const Assign assign) {
     fputs(assign.name.name, out);
+    fputc(' ', out);
     fputs(assignOpString(assign.op), out);
-    genExpr(out, assign.expr);
+    fputc(' ', out);
+    genExpr(out, indent, assign.expr);
 }
 
-void genReturn(FILE* out, const Return returnStmt) {
+void genReturn(FILE* out, size_t indent, const Return returnStmt) {
     fputs("return", out);
     if (returnStmt.expr.kind != exNothing) {
         fputc(' ', out);
-        genExpr(out, returnStmt.expr);
+        genExpr(out, indent, returnStmt.expr);
     }
 }
 
-void genStmts(FILE* out, const Array stmts) {
-    genJoin(out, Stmt, stmts, ";");
+void genStmts(FILE* out, size_t indent, const Array stmts) {
+    genJoin(out, indent, Stmt, stmts, "");
 }
 
-void genIfStmt(FILE* out, const IfStmt ifStmt) {
+void genIfStmt(FILE* out, size_t indent, const IfStmt ifStmt) {
     fputs("if (", out);
-    genExpr(out, ifStmt.cond);
-    fputs(") {", out);
-    genStmts(out, ifStmt.stmts);
-    fputs(";}", out);
+    genExpr(out, indent, ifStmt.cond);
+    fputs(") {\n", out);
+    genStmts(out, indent + 1, ifStmt.stmts);
+    genIndent(out, indent);
+    fputs("}", out);
 }
 
-void genForLoop(FILE* out, const ForLoop forLoop) {
+void genForLoop(FILE* out, size_t indent, const ForLoop forLoop) {
     fputs("for (", out);
-    genVarDecl(out, forLoop.decl);
+    genVarDecl(out, indent, forLoop.decl);
     fputs("; ", out);
-    genExpr(out, forLoop.cond);
+    genExpr(out, indent, forLoop.cond);
     fputs("; ", out);
-    genAssign(out, forLoop.step);
-    fputs(") {", out);
-    genStmts(out, forLoop.stmts);
-    fputs(";}", out);
+    genAssign(out, indent, forLoop.step);
+    fputs(") {\n", out);
+    genStmts(out, indent + 1, forLoop.stmts);
+    genIndent(out, indent);
+    fputs("}", out);
 }
 
-void genStmt(FILE* out, const Stmt stmt) {
+void genStmt(FILE* out, size_t indent, const Stmt stmt) {
+    genIndent(out, indent);
     switch (stmt.kind) {
     case stVarDecl:
-        genVarDecl(out, stmt.varDecl);
-        return;
+        genVarDecl(out, indent, stmt.varDecl);
+        break;
     case stExpr:
-        genExpr(out, stmt.expr);
-        return;
+        genExpr(out, indent, stmt.expr);
+        break;
     case stAssign:
-        genAssign(out, stmt.assign);
-        return;
+        genAssign(out, indent, stmt.assign);
+        break;
     case stReturn:
-        genReturn(out, stmt.returnStmt);
-        return;
+        genReturn(out, indent, stmt.returnStmt);
+        break;
     case stIfStmt:
-        genIfStmt(out, stmt.ifStmt);
-        return;
+        genIfStmt(out, indent, stmt.ifStmt);
+        break;
     case stForLoop:
-        genForLoop(out, stmt.forLoop);
-        return;
+        genForLoop(out, indent, stmt.forLoop);
+        break;
+    default:
+        __builtin_unreachable();
     }
+    fputs(";\n", out);
 }
 
-void genImport(FILE* out, const Import import) {
+void genImport(FILE* out, size_t indent, const Import import) {
     fputs("// <import>", out);
 }
 
-void genConstant(FILE* out, const Constant constant) {
+void genConstant(FILE* out, size_t indent, const Constant constant) {
     fputs("const ", out);
-    genTypedVar(out, constant.var);
+    genTypedVar(out, indent, constant.var);
     fputs(" = ", out);
-    genExpr(out, constant.expr);
-    fputc(';', out);
+    genExpr(out, indent, constant.expr);
+    fputs(";\n", out);
 }
 
-void genBuffer(FILE* out, const Buffer buffer) {
+void genBuffer(FILE* out, size_t indent, const Buffer buffer) {
     fprintf(out, "buffer %s_buffer_ {", buffer.var.name.name);
-    genTypedVar(out, buffer.var);
-    fputs("};", out);
+    genTypedVar(out, indent, buffer.var);
+    fputs("};\n", out);
 }
 
-void genField(FILE* out, const Field field) {
-    genTypedVar(out, field);
-    fputc(';', out);
+void genField(FILE* out, size_t indent, const Field field) {
+    genIndent(out, 1);
+    genTypedVar(out, indent, field);
+    fputs(";\n", out);
 }
 
-void genStruct(FILE* out, const Struct struc) {
-    fprintf(out, "struct %s {", struc.name.name);
-    genJoin(out, Field, struc.fields, "");
-    fputs("};", out);
+void genStruct(FILE* out, size_t indent, const Struct struc) {
+    fprintf(out, "struct %s {\n", struc.name.name);
+    genJoin(out, 1, Field, struc.fields, "");
+    fputs("};\n", out);
 }
 
-void genArg(FILE* out, const Arg arg) {
-    genTypedVar(out, arg);
+void genArg(FILE* out, size_t indent, const Arg arg) {
+    genTypedVar(out, indent, arg);
 }
 
-void genFunction(FILE* out, const Function function) {
+void genFunction(FILE* out, size_t indent, const Function function) {
     assert(genType(out, function.returnType) <= 1);
+    fputc(' ', out);
     fputs(function.name.name, out);
     fputc('(', out);
-    genJoin(out, Arg, function.args, ", ");
-    fputs(") {", out);
-    genStmts(out, function.stmts);
-    fputs(";}", out);
+    genJoin(out, indent, Arg, function.args, ", ");
+    fputs(") {\n", out);
+    genStmts(out, indent + 1, function.stmts);
+    fputs("}\n", out);
 }
 
 char* glslGenFile(const File file) {
     char* outStr = NULL;
     size_t outSize = 0;
-    FILE* out = open_memstream(&outStr, &outSize);
+    FILE* out = open_memstream(&outStr, &outSize); // NOTE: POSIX-only
+    size_t indent = 0;
 
-    genJoin(out, Constant, file.constants.array, "");
-    genJoin(out, Struct, file.structs.array, "");
-    genJoin(out, Buffer, file.buffers.array, "");
-    genJoin(out, Function, file.functions.array, "");
-    genFunction(out, file.main); // FIXME: weird char at end of main
+    fputs("#version 430\n", out); // glsl version (minimum for compute shaders)
+
+    genJoin(out, indent, Constant, file.constants.array, "\n");
+    fputc('\n', out);
+    genJoin(out, indent, Struct, file.structs.array, "\n");
+    fputc('\n', out);
+    genJoin(out, indent, Buffer, file.buffers.array, "\n");
+    fputc('\n', out);
+    genJoin(out, indent, Function, file.functions.array, "\n");
+    fputc('\n', out);
+    genFunction(out, indent, file.main);
+
     fclose(out);
     return outStr;
 }
