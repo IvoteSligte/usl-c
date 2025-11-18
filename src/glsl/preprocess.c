@@ -174,7 +174,7 @@ void ppBinaryExpr(Env* env, Array* stmts, Expr* expr) {
 
     // TODO: flatten arrays before this
     assert(binary->left->type.dimensions.size <= 1);
-    assert(binary->left->type.dimensions.size <= 2);
+    assert(binary->right->type.dimensions.size <= 1);
 
     bool leftIsArray = binary->left->type.dimensions.size > 0;
     bool rightIsArray = binary->right->type.dimensions.size > 0;
@@ -183,16 +183,20 @@ void ppBinaryExpr(Env* env, Array* stmts, Expr* expr) {
     if (!leftIsArray && !rightIsArray) {
         return;
     }
-    int32_t leftDim = leftIsArray ? *arr_first(int32_t, binary->left->type.dimensions) : 0;
-    int32_t rightDim = rightIsArray ? *arr_first(int32_t, binary->right->type.dimensions) : 0;
+    Expr left = *binary->left;
+    Expr right = *binary->right;
+    free(binary->left); // dealloc box
+    free(binary->right); // dealloc box
+    int32_t leftDim = leftIsArray ? *arr_first(int32_t, left.type.dimensions) : 0;
+    int32_t rightDim = rightIsArray ? *arr_first(int32_t, right.type.dimensions) : 0;
 
-    const Prim* leftPrim = getPrim(binary->left->type.name);
-    const Prim* rightPrim = getPrim(binary->right->type.name);
+    const Prim* leftPrim = getPrim(left.type.name);
+    const Prim* rightPrim = getPrim(right.type.name);
 
     int32_t arrayDim = max(leftDim, rightDim);
-    char* leftName = strFormat("t%i_", 0); // TODO: temporaryCount + n
-    char* rightName = strFormat("t%i_", 1);
-    char* outputName = strFormat("t%i_", 2);
+    char* leftName = strFormat("t%i_", stmts->size); // unique temporary ID
+    char* rightName = strFormat("t%i_", stmts->size + 1);
+    char* outputName = strFormat("t%i_", stmts->size + 2);
     // if both left and right are arrays, then perform the binary operation element-wise
     // if only one is an array, then only index one array
     Expr assignExpr = mkBinaryExpr(NO_SPAN, binary->op,
@@ -203,13 +207,14 @@ void ppBinaryExpr(Env* env, Array* stmts, Expr* expr) {
         .dimensions = arr_one(arrayDim)
     };
     Expr outputVar = mkVarExpr(mkIdent(NO_SPAN, strdup(outputName)));
-    push_temporary(stmts, leftName, *binary->left);
-    push_temporary(stmts, rightName, *binary->right);
+    push_temporary(stmts, leftName, left);
+    push_temporary(stmts, rightName, right);
     push_temporary(stmts, outputName, mkNothingExpr(outputType));
     // outputName[i_] = /* operation */
     Stmt loopContent = mkAssignStmt(NO_SPAN, mkAssign(NO_SPAN, assNormal, mkIndexExpr(NO_SPAN, outputVar, loopVarExpr()), assignExpr));
     Stmt loop = mkForLoop(NO_SPAN, loopVarDecl(), loopVarCond(arrayDim), loopVarStep(), arr_one(loopContent));
     arr_push(stmts, loop);
+    free(expr->type.dimensions.data);
     *expr = mkVarExpr(mkIdent(NO_SPAN, outputName));
 }
 
