@@ -139,12 +139,20 @@ VarDecl mkVarDecl(Span span, TypedVar var, Expr expr) {
     return (VarDecl) { .span = span, .var = var, .expr = expr };
 }
 
+Stmt mkVarDeclStmt(Span span, VarDecl varDecl) {
+    return (Stmt) { .span = span, .kind = stVarDecl, .varDecl = varDecl };
+}
+
 Stmt mkExprStmt(Span span, Expr expr) {
     return (Stmt) { .span = span, .kind = stExpr, .expr = expr };
 }
 
-Assign mkAssign(Span span, AssignOp op, Ident name, Expr expr) {
-    return (Assign) { .span = span, .name = name, .op = op, .expr = expr };
+Assign mkAssign(Span span, AssignOp op, Expr target, Expr expr) {
+    return (Assign) { .span = span, .target = target, .op = op, .expr = expr };
+}
+
+Stmt mkAssignStmt(Span span, Assign assign) {
+    return (Stmt) { .span = span, .kind = stAssign, .assign = assign };
 }
 
 Stmt mkEmptyReturn(Span span) {

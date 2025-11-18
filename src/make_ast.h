@@ -40,9 +40,13 @@ TypedVar mkTypedVar(Span span, Ident name, Type type);
 
 VarDecl mkVarDecl(Span span, TypedVar var, Expr expr);
 
+Stmt mkVarDeclStmt(Span span, VarDecl varDecl);
+
 Stmt mkExprStmt(Span span, Expr expr);
 
-Assign mkAssign(Span span, AssignOp op, Ident name, Expr expr);
+Assign mkAssign(Span span, AssignOp op, Expr target, Expr expr);
+
+Stmt mkAssignStmt(Span span, Assign assign);
 
 Stmt mkEmptyReturn(Span span);
 

@@ -24,33 +24,22 @@ void checkVarDecl(Array* errors, Env* env, VarDecl* varDecl) {
 }
 
 void checkAssign(Array* errors, const Env* env, Assign* assign) {
-    // TODO: check for assignment to constants since they are readonly
-    // TODO: also allow assignment to buffers, arrays and fields
+    // TODO: check for assignment to readonly constants/buffers
 
     SLType exprType = checkExpr(errors, env, &assign->expr);
-    const TypedVar* var;
-    if (!local_map_get(&env->locals, assign->name.name, &var)) {
-        Error error = mkError(
-            assign->name.span,
-            "Undefined variable: variable '%s' is not defined.",
-            assign->name.name);
-        arr_push(errors, error);
-        freeSLType(exprType);
-        return;
-    }
-    SLType varType = getSLType(env, var->type);
-    if (isErrType(exprType) || isErrType(varType)) {
+    SLType targetType = checkExpr(errors, env, &assign->target);
+    if (isErrType(exprType) || isErrType(targetType)) {
         goto free;
     }
     switch (assign->op) {
     case assNormal:
-        checkTypeEquals(errors, "Assignment", assign->span, exprType, varType);
+        checkTypeEquals(errors, "Assignment", assign->span, exprType, targetType);
         goto free;
     case assAdd:
     case assSub:
     case assMul:
     case assDiv:
-        if (!canArithTypes(exprType, varType)) {
+        if (!canArithTypes(exprType, targetType)) {
             goto err;
         }
         goto free;
@@ -58,16 +47,16 @@ void checkAssign(Array* errors, const Env* env, Assign* assign) {
     __builtin_unreachable();
 
 err:;
-    char* varTypeS = typeString(varType);
     char* exprTypeS = typeString(exprType);
+    char* targetTypeS = typeString(targetType);
     Error error = mkError(
         assign->span,
         "Invalid assignment: cannot do '%s' %s '%s'.",
-        varTypeS, assignOpString(assign->op), exprTypeS);
+        targetTypeS, assignOpString(assign->op), exprTypeS);
     arr_push(errors, error);
 free:
     freeSLType(exprType);
-    freeSLType(varType);
+    freeSLType(targetType);
 }
 
 void checkReturn(Array* errors, const Env* env, const SLType returnType, Return* returnStmt) {

@@ -71,6 +71,10 @@ functions {
 		return -0.0;
 	}
 
+	largeAdd(a U[32], b U[32]) U[32] {
+		return a + b;
+	}
+
 	add(a I[4], b I[4]) F[4] {
 		return F(a + b);
 	}

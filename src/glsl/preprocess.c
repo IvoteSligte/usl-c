@@ -6,6 +6,11 @@
 #include "../span.h"
 #include <hashmap.h>
 
+#define max(a, b) ({\
+    __typeof__ (a) _a = (a); \
+    __typeof__ (b) _b = (b); \
+    _a > _b ? _a : _b; })
+
 typedef struct {
 } Nothing;
 
@@ -64,9 +69,7 @@ bool isGLSLScalar(Type type) {
 
 // Processes a statement in a function body, specifically one whose return type may have changed.
 // If it has not changed, newReturnName == NULL, otherwise it is the name of the new return type.
-void ppStmt(const Env* env, const Struct* newReturnType, Stmt* stmt);
-
-static const char* const RETURN_TYPE_OUTPUT_FIELD = "o";
+void ppStmt(Env* env, Array* stmts, const Struct* newReturnType, Stmt stmt);
 
 void ppFunction(Env* env, Function* function) {
     const Struct* newReturnType = NULL;
@@ -79,7 +82,7 @@ void ppFunction(Env* env, Function* function) {
         Struct wrapper = mkStruct(NO_SPAN,
             mkIdent(NO_SPAN, strdup(wrapperName)),
             arr_one(mkTypedVar(NO_SPAN,
-                mkIdent(NO_SPAN, strdup(RETURN_TYPE_OUTPUT_FIELD)),
+                mkIdent(NO_SPAN, strdup("o")),
                 function->returnType)));
 
         arr_push(env->structs, wrapper);
@@ -90,12 +93,127 @@ void ppFunction(Env* env, Function* function) {
         changed_fn_set_insert(&env->changedFnSet, function->name.name, (Nothing) {});
     }
     // update all function calls and returns that depend on newly added structs
+    // as well as desugar array ops
+    Array stmts = arr_empty;
     arr_iter(Stmt, function->stmts, i, stmt, {
-        ppStmt(env, newReturnType, stmt);
+        ppStmt(env, &stmts, newReturnType, *stmt);
     });
+    // array elements are moved to the new STMTS array,
+    // so only do a shallow free
+    free(function->stmts.data);
+    function->stmts = stmts;
 }
 
-void ppExpr(const Env* env, Expr* expr) {
+void ppExpr(Env* env, Array* stmts, Expr* expr);
+
+Expr mkNothingExpr(ExprType type) {
+    return (Expr) {
+        .span = NO_SPAN,
+        .kind = exNothing,
+        .type = type,
+    };
+}
+
+Expr mkVar(char* name) {
+    return mkVarExpr(mkIdent(NO_SPAN, name));
+}
+
+VarDecl mkTemporary(const char* name, Expr expr) {
+    Type type = (Type) {
+        .span = NO_SPAN,
+        .name = mkIdent(NO_SPAN, strdup(expr.type.name)),
+        .dimensions = arr_copy(int32_t, expr.type.dimensions),
+    };
+    return mkVarDecl(NO_SPAN, mkTypedVar(NO_SPAN, mkIdent(NO_SPAN, strdup(name)), type), expr);
+}
+
+VarDecl loopVarDecl(void) {
+    Expr zeroExpr = mkIntExpr(NO_SPAN, 0);
+    zeroExpr.type = (ExprType) { .name = PRIM_INT.name, .dimensions = arr_empty };
+    return mkTemporary("i_", zeroExpr);
+}
+
+Expr loopVarExpr(void) {
+    // variable i_
+    return mkVar(strdup("i_"));
+}
+
+Expr loopVarCond(int32_t max) {
+    // i_ < max
+    return mkBinaryExpr(NO_SPAN, opLt, loopVarExpr(), mkIntExpr(NO_SPAN, max));
+}
+
+Assign loopVarStep(void) {
+    // i_ += 1
+    return mkAssign(NO_SPAN, assAdd, loopVarExpr(), mkIntExpr(NO_SPAN, 1));
+}
+
+void push_temporary(Array* stmts, const char* name, Expr expr) {
+    Stmt decl = mkVarDeclStmt(NO_SPAN, mkTemporary(name, expr));
+    arr_push(stmts, decl);
+}
+
+// TODO: component-wise functions that also map to loops
+void ppFnCall(Env* env, Array* stmts, Expr* expr) {
+    assert(expr->kind == exFnCall);
+    FnCall* fnCall = &expr->fnCall;
+    arr_iter(Param, fnCall->params, i, param, ppExpr(env, stmts, param->expr));
+
+    if (changed_fn_set_has(&env->changedFnSet, fnCall->name.name)) {
+        *expr = mkMemberExpr(NO_SPAN, *expr, mkIdent(NO_SPAN, strdup("o")));
+    }
+}
+
+// Preprocesses a binary expression, replacing array operations with loops where needed.
+// Appends auxiliary statements to env->stmts.
+void ppBinaryExpr(Env* env, Array* stmts, Expr* expr) {
+    assert(expr->kind == exBinary);
+    BinaryExpr* binary = &expr->binary;
+    ppExpr(env, stmts, binary->left);
+    ppExpr(env, stmts, binary->right);
+
+    // TODO: flatten arrays before this
+    assert(binary->left->type.dimensions.size <= 1);
+    assert(binary->left->type.dimensions.size <= 2);
+
+    bool leftIsArray = binary->left->type.dimensions.size > 0;
+    bool rightIsArray = binary->right->type.dimensions.size > 0;
+
+    // if left or right is an array, then create temporaries for left and right
+    if (!leftIsArray && !rightIsArray) {
+        return;
+    }
+    int32_t leftDim = leftIsArray ? *arr_first(int32_t, binary->left->type.dimensions) : 0;
+    int32_t rightDim = rightIsArray ? *arr_first(int32_t, binary->right->type.dimensions) : 0;
+
+    const Prim* leftPrim = getPrim(binary->left->type.name);
+    const Prim* rightPrim = getPrim(binary->right->type.name);
+
+    int32_t arrayDim = max(leftDim, rightDim);
+    char* leftName = strFormat("t%i_", 0); // TODO: temporaryCount + n
+    char* rightName = strFormat("t%i_", 1);
+    char* outputName = strFormat("t%i_", 2);
+    // if both left and right are arrays, then perform the binary operation element-wise
+    // if only one is an array, then only index one array
+    Expr assignExpr = mkBinaryExpr(NO_SPAN, binary->op,
+        leftIsArray ? mkIndexExpr(NO_SPAN, mkVar(leftName), loopVarExpr()) : mkVar(leftName),
+        rightIsArray ? mkIndexExpr(NO_SPAN, mkVar(rightName), loopVarExpr()) : mkVar(rightName));
+    ExprType outputType = (ExprType) {
+        .name = superPrim(leftPrim, rightPrim)->name,
+        .dimensions = arr_one(arrayDim)
+    };
+    Expr outputVar = mkVarExpr(mkIdent(NO_SPAN, strdup(outputName)));
+    push_temporary(stmts, leftName, *binary->left);
+    push_temporary(stmts, rightName, *binary->right);
+    push_temporary(stmts, outputName, mkNothingExpr(outputType));
+    // outputName[i_] = /* operation */
+    Stmt loopContent = mkAssignStmt(NO_SPAN, mkAssign(NO_SPAN, assNormal, mkIndexExpr(NO_SPAN, outputVar, loopVarExpr()), assignExpr));
+    Stmt loop = mkForLoop(NO_SPAN, loopVarDecl(), loopVarCond(arrayDim), loopVarStep(), arr_one(loopContent));
+    arr_push(stmts, loop);
+    *expr = mkVarExpr(mkIdent(NO_SPAN, outputName));
+}
+
+void ppExpr(Env* env, Array* stmts, Expr* expr) {
     switch (expr->kind) {
     case exNothing:
     case exInt:
@@ -103,72 +221,82 @@ void ppExpr(const Env* env, Expr* expr) {
     case exBool:
     case exVar:
         return;
-    case exFnCall:;
-        FnCall* fnCall = &expr->fnCall;
-        if (changed_fn_set_has(&env->changedFnSet, fnCall->name.name)) {
-            *expr = mkMemberExpr(NO_SPAN, *expr, mkIdent(NO_SPAN, strdup(RETURN_TYPE_OUTPUT_FIELD)));
-        }
-        return;
+    case exFnCall:
+        return ppFnCall(env, stmts, expr);
     case exConstruct:;
-        arr_iter(Prop, expr->construct.props, i, prop, ppExpr(env, prop->expr));
+        arr_iter(Prop, expr->construct.props, i, prop, ppExpr(env, stmts, prop->expr));
         return;
-    case exBinary:;
-        ppExpr(env, expr->binary.left);
-        ppExpr(env, expr->binary.right);
-        return;
+    case exBinary:
+        return ppBinaryExpr(env, stmts, expr);
     case exMember:
-        return ppExpr(env, expr->member.expr);
+        return ppExpr(env, stmts, expr->member.expr);
     case exIndex:
-        return ppExpr(env, expr->index.expr);
+        return ppExpr(env, stmts, expr->index.expr);
     case exRepeat:
-        return ppExpr(env, expr->repeat.expr);
+        return ppExpr(env, stmts, expr->repeat.expr);
     case exUnary:
-        return ppExpr(env, expr->unary.expr);
+        return ppExpr(env, stmts, expr->unary.expr);
     default:
         __builtin_unreachable();
     }
 }
 
-void ppIfStmt(const Env* env, const Struct* newReturnType, IfStmt* ifStmt) {
+void ppIfStmt(Env* env, const Struct* newReturnType, IfStmt* ifStmt) {
+    Array stmts = arr_empty;
     arr_iter(Stmt, ifStmt->stmts, i, stmt, {
-        ppStmt(env, newReturnType, stmt);
+        ppStmt(env, &stmts, newReturnType, *stmt);
     });
+    free(ifStmt->stmts.data);
+    ifStmt->stmts = stmts;
 }
 
-void ppForLoop(const Env* env, const Struct* newReturnType, ForLoop* forLoop) {
+void ppForLoop(Env* env, const Struct* newReturnType, ForLoop* forLoop) {
+    // TODO: array op desugaring on forLoop->assign, forLoop->cond, forLoop->step
+
+    Array stmts = arr_empty;
     arr_iter(Stmt, forLoop->stmts, i, stmt, {
-        ppStmt(env, newReturnType, stmt);
+        ppStmt(env, &stmts, newReturnType, *stmt);
     });
+    free(forLoop->stmts.data);
+    forLoop->stmts = stmts;
 }
 
-void ppStmt(const Env* env, const Struct* newReturnType, Stmt* stmt) {
-    switch (stmt->kind) {
+void ppStmt(Env* env, Array* stmts, const Struct* newReturnType, Stmt stmt) {
+    switch (stmt.kind) {
     case stExpr:
-        return ppExpr(env, &stmt->expr);
+        ppExpr(env, stmts, &stmt.expr);
+        break;
     case stVarDecl:
-        return ppExpr(env, &stmt->varDecl.expr);
+        ppExpr(env, stmts, &stmt.varDecl.expr);
+        break;
     case stAssign:
-        return ppExpr(env, &stmt->assign.expr);
+        ppExpr(env, stmts, &stmt.assign.expr);
+        break;
     case stIfStmt:
-        return ppIfStmt(env, newReturnType, &stmt->ifStmt);
+        ppIfStmt(env, newReturnType, &stmt.ifStmt);
+        break;
     case stForLoop:
-        return ppForLoop(env, newReturnType, &stmt->forLoop);
+        ppForLoop(env, newReturnType, &stmt.forLoop);
+        break;
     case stReturn: {
-        ppExpr(env, &stmt->returnStmt.expr);
+        ppExpr(env, stmts, &stmt.returnStmt.expr);
         if (newReturnType != NULL) {
             Prop prop = mkProp(
                 NO_SPAN,
-                (Ident) { .span = NO_SPAN, .name = strdup(RETURN_TYPE_OUTPUT_FIELD) },
-                stmt->returnStmt.expr);
+                (Ident) { .span = NO_SPAN, .name = strdup("o") },
+                stmt.returnStmt.expr);
             Expr expr = mkConstruct(
                 NO_SPAN,
                 (Ident) { .span = NO_SPAN, .name = strdup(newReturnType->name.name) },
                 arr_one(prop));
-            stmt->returnStmt.expr = expr;
+            stmt.returnStmt.expr = expr;
         }
-        return;
+        break;
     }
+    default:
+        __builtin_unreachable();
     }
+    arr_push(stmts, stmt);
 }
 
 void glslPPFile(File* file) {

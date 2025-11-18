@@ -70,6 +70,7 @@ int32_t genType(FILE* out, Type type) {
     if (prim == NULL) {
         // can never simplify non-primitive types except for flattening array dimensions
         fputs(type.name.name, out);
+        printf("TYPE(%s)\n", type.name.name);
         return flattenDimensions(type.dimensions);
     }
     if (prim == &PRIM_NO_TYPE) {
@@ -249,13 +250,16 @@ void genPrim(FILE* out, size_t indent, const Prim prim) {
 }
 
 void genVarDecl(FILE* out, size_t indent, const VarDecl varDecl) {
+    printf("VAR(%s)\n", varDecl.var.name.name);
     genTypedVar(out, indent, varDecl.var);
-    fputs(" = ", out);
-    genExpr(out, indent, varDecl.expr);
+    if (varDecl.expr.kind != exNothing) {
+        fputs(" = ", out);
+        genExpr(out, indent, varDecl.expr);
+    }
 }
 
 void genAssign(FILE* out, size_t indent, const Assign assign) {
-    fputs(assign.name.name, out);
+    genExpr(out, indent, assign.target);
     fputc(' ', out);
     fputs(assignOpString(assign.op), out);
     fputc(' ', out);
@@ -364,7 +368,9 @@ void genFunction(FILE* out, size_t indent, const Function function) {
     fputc('(', out);
     genJoin(out, indent, Arg, function.args, ", ");
     fputs(") {\n", out);
+    printf("FUNCTION(%s)\n", function.name.name);
     genStmts(out, indent + 1, function.stmts);
+    printf("/FUNCTION(%s)\n", function.name.name);
     fputs("}\n", out);
 }
 

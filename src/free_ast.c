@@ -137,7 +137,7 @@ void freeVarDecl(VarDecl* varDecl) {
 }
 
 void freeAssign(Assign* assign) {
-    freeIdent(&assign->name);
+    freeExpr(&assign->target);
     freeExpr(&assign->expr);
 }
 

@@ -31,6 +31,7 @@ SLType checkVar(Array* errors, const Env* env, Var* var) {
         return getSLType(env, decl->type);
     }
     if (var_map_get(&env->constants, var->name, &decl)) {
+        // TODO: annotate Type/SLType with mutability (false for constants and readonly buffers)
         return getSLType(env, decl->type);
     }
     if (var_map_get(&env->buffers, var->name, &decl)) {

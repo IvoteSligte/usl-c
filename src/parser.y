@@ -297,9 +297,9 @@ stmts:
 	;
 
 stmt:
-	  var_decl ';'		  { $$ = (Stmt) { .span = @$, .kind = stVarDecl, .varDecl = $1 }; }
+	  var_decl ';'		  { $$ = mkVarDeclStmt(@$, $1); }
 	| expr ';'            { $$ = mkExprStmt(@$, $1); }
-	| assign ';'  		  { $$ = (Stmt) { .span = @$, .kind = stAssign, .assign = $1 }; }
+	| assign ';'  		  { $$ = mkAssignStmt(@$, $1); }
 	| RETURN ';'          { $$ = mkEmptyReturn(@$); }
 	| RETURN expr ';'     { $$ = mkReturn(@$, $2); }
 	| IF '(' expr ')' '{' stmts '}' {
@@ -315,11 +315,11 @@ var_decl:
 	;
 
 assign:
-	  ident '=' expr  		{ $$ = mkAssign(@$, assNormal, $1, $3); }
-	| ident PLUS_ASS expr   { $$ = mkAssign(@$, assAdd, $1, $3); }
-	| ident MINUS_ASS expr  { $$ = mkAssign(@$, assSub, $1, $3); }
-	| ident STAR_ASS expr   { $$ = mkAssign(@$, assMul, $1, $3); }
-	| ident SLASH_ASS expr  { $$ = mkAssign(@$, assDiv, $1, $3); }
+	  expr '=' expr  	   { $$ = mkAssign(@$, assNormal, $1, $3); }
+	| expr PLUS_ASS expr   { $$ = mkAssign(@$, assAdd, $1, $3); }
+	| expr MINUS_ASS expr  { $$ = mkAssign(@$, assSub, $1, $3); }
+	| expr STAR_ASS expr   { $$ = mkAssign(@$, assMul, $1, $3); }
+	| expr SLASH_ASS expr  { $$ = mkAssign(@$, assDiv, $1, $3); }
 	;
 
 expr:

@@ -143,6 +143,11 @@ typedef struct {
     Expr* expr;
 } UnaryExpr;
 
+typedef struct {
+    const char* name;
+    Array dimensions;
+} ExprType;
+
 typedef struct Expr {
     Span span;
     union {
@@ -159,10 +164,7 @@ typedef struct Expr {
         UnaryExpr unary;
     };
     ExprKind kind;
-    struct {
-        const char* name;
-        Array dimensions;
-    } type;
+    ExprType type;
 } Expr;
 
 typedef enum {
@@ -195,7 +197,7 @@ const char* assignOpString(AssignOp value);
 typedef struct {
     Span span;
     AssignOp op;
-    Ident name; // TODO: this should be Expr once array element assignment and field assignment are implemented
+    Expr target;
     Expr expr;
 } Assign; // TODO: &= |= ^= etc
 

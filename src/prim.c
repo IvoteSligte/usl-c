@@ -1,4 +1,5 @@
 #include "prim.h"
+#include <assert.h>
 #include <stddef.h>
 #include <string.h>
 
@@ -71,4 +72,13 @@ bool canPrimCoerceTo(const Prim* sub, const Prim* super) {
         return sub == &PRIM_UINT;
     }
     return true;
+}
+
+const Prim* superPrim(const Prim* left, const Prim* right) {
+    if (canPrimCoerceTo(left, right)) {
+        return right;
+    } else {
+        assert(canPrimCoerceTo(right, left));
+        return left;
+    }
 }

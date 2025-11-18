@@ -30,3 +30,6 @@ bool isPrimInteger(const Prim* type) __attribute__((nonnull));
 bool isPrimSigned(const Prim* type) __attribute__((nonnull));
 
 bool canPrimCoerceTo(const Prim* sub, const Prim* super) __attribute__((nonnull));
+
+const Prim* superPrim(const Prim* left, const Prim* right) __attribute__((nonnull));
+
