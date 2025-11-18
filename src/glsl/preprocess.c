@@ -103,22 +103,19 @@ void ppExpr(const Env* env, Expr* expr) {
     case exBool:
     case exVar:
         return;
-    case exFnCall: {
+    case exFnCall:;
         FnCall* fnCall = &expr->fnCall;
         if (changed_fn_set_has(&env->changedFnSet, fnCall->name.name)) {
             *expr = mkMemberExpr(NO_SPAN, *expr, mkIdent(NO_SPAN, strdup(RETURN_TYPE_OUTPUT_FIELD)));
         }
         return;
-    }
-    case exConstruct: {
+    case exConstruct:;
         arr_iter(Prop, expr->construct.props, i, prop, ppExpr(env, prop->expr));
         return;
-    }
-    case exBinary: {
+    case exBinary:;
         ppExpr(env, expr->binary.left);
         ppExpr(env, expr->binary.right);
         return;
-    }
     case exMember:
         return ppExpr(env, expr->member.expr);
     case exIndex:
@@ -127,6 +124,8 @@ void ppExpr(const Env* env, Expr* expr) {
         return ppExpr(env, expr->repeat.expr);
     case exUnary:
         return ppExpr(env, expr->unary.expr);
+    default:
+        __builtin_unreachable();
     }
 }
 
