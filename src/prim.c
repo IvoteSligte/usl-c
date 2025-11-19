@@ -3,11 +3,10 @@
 #include <stddef.h>
 #include <string.h>
 
-// NOTE: maybe do struct Prim { const char* name; const char* base }
-//     since types such as N are just subtypes of F
-//     maybe abs(I) -> UI, which is an unsigned subtype of I
-//     that is convertible to both U and I implictly
-//     then perhaps N should be called NF for consistency
+// TODO: UI (signed integer subset that is >= 0)
+// TODO: PI (signed integer subset that is > 0, implicitly convertible to PU)
+// TODO: PU (unsigned integer subset that is > 0, for array sizes)
+// NOTE: array size type = PU, array index type = U
 
 const Prim PRIM_NO_TYPE = (Prim) { .name = "<no_type>" };
 const Prim PRIM_BOOL = (Prim) { .name = "B" };

@@ -31,17 +31,13 @@ typedef struct {
 //     probably in check_type.c? (for return type, can just may zero-valued to void)
 //     most likely zero-sized types (also empty structs) should not be allowed
 
-bool isArray(Type type) {
-    return type.dimensions.size > 0;
-}
-
 // TODO: map operations on types that are not glsl primitives to loops
 
 // Returns false if TYPE is an array and not convertable to a GLSL primitive type.
 bool isGLSLScalar(Type type) {
     const Prim* prim = getPrim(type.name.name);
     if (prim == NULL) {
-        return !isArray(type);
+        return type.dimensions.size == 0;
     }
     if (prim == &PRIM_NO_TYPE) {
         return true;
