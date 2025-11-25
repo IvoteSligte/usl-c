@@ -34,7 +34,7 @@ Type mkNoType();
 
 Type mkType(Span span, Ident name);
 
-Type mkArrayType(Span span, Ident name, Array dimensions);
+Type mkArrayType(Span span, Array dimensions, Ident name);
 
 TypedVar mkTypedVar(Span span, Ident name, Type type);
 

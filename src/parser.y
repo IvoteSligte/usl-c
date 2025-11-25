@@ -181,10 +181,10 @@ ident:
 	;
 
 array_type:
-	  type '[' INT ']' {
+	  '[' INT ']' type {
 			// TODO: allow arbitrary (constant) expressions as array dims
-			int32_t dim = $3; // checks type
-			$$ = mkArrayType(@$, $1.name, arr_add($1.dimensions, dim));
+			int32_t dim = $2; // checks type
+			$$ = mkArrayType(@$, arr_add($4.dimensions, dim), $4.name);
 		}
 	;
 

@@ -137,7 +137,6 @@ SLType checkConstruct(Array* errors, const Env* env, Construct* construct) {
         usedFields[i] = false;
     }
     arr_iter(Prop, construct->props, i, prop, {
-        SLType exprType = checkExpr(errors, env, prop->expr);
         size_t fieldIndex = findField(struc->fields, prop->name.name);
         if (fieldIndex == NOT_FOUND) {
             Error error = mkError(
@@ -145,7 +144,7 @@ SLType checkConstruct(Array* errors, const Env* env, Construct* construct) {
                 "Unknown field: struct '%s' has no field '%s'.",
                 struc->name.name, prop->name.name);
             arr_push(errors, error);
-            goto next;
+            continue;
         }
         if (usedFields[fieldIndex]) {
             Error error = mkError(
@@ -153,15 +152,18 @@ SLType checkConstruct(Array* errors, const Env* env, Construct* construct) {
                 "Duplicate property: '%s' already used.",
                 prop->name.name);
             arr_push(errors, error);
-            goto next;
+            continue;
         }
         usedFields[fieldIndex] = true;
 
+        SLType exprType = checkExpr(errors, env, prop->expr);
+        if (isErrType(exprType)) {
+            continue;
+        }
         SLType argType = viewSLType(env, arr_get(Field, struc->fields, fieldIndex)->type);
         if (!isErrType(argType)) {
             checkTypeEquals(errors, "Property", prop->expr->span, exprType, argType);
         }
-    next:
         freeSLType(exprType);
     });
     return (SLType) {
@@ -414,6 +416,9 @@ SLType checkExpr(Array* errors, const Env* env, Expr* expr) {
     default:
         // checks for reachability with -fsanitize=undefined
         __builtin_unreachable();
+    }
+    if (isErrType(type)) {
+        return SLTYPE_ERR;
     }
     // save the type of the expression
     expr->type.name = typeBaseString(type.def);

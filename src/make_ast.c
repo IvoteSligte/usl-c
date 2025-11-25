@@ -124,11 +124,11 @@ Type mkNoType() {
 }
 
 Type mkType(Span span, Ident name) {
-    return (Type) { .span = span, .name = name, .dimensions = arr_empty };
+    return (Type) { .span = span, .dimensions = arr_empty, .name = name };
 }
 
-Type mkArrayType(Span span, Ident name, Array dimensions) {
-    return (Type) { .span = span, .name = name, .dimensions = dimensions };
+Type mkArrayType(Span span, Array dimensions, Ident name) {
+    return (Type) { .span = span, .dimensions = dimensions, .name = name };
 }
 
 TypedVar mkTypedVar(Span span, Ident name, Type type) {
