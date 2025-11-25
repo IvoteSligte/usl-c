@@ -59,15 +59,14 @@ SLType checkFnCall(Array* errors, const Env* env, FnCall* fnCall) {
 
         arr_iter(Param, fnCall->params, i, param, {
             SLType exprType = checkExpr(errors, env, param->expr);
-
-            if (i >= fn->args.size) {
-                freeSLType(exprType);
-                continue;
+            if (isErrType(exprType) || (i >= fn->args.size)) {
+                goto cont;
             }
             SLType argType = viewSLType(env, arr_get(Arg, fn->args, i)->type);
             if (!isErrType(argType)) {
                 checkTypeEquals(errors, "Parameter", param->expr->span, exprType, argType);
             }
+        cont:
             freeSLType(exprType);
         });
         return getSLType(env, fn->returnType);

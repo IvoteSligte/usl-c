@@ -157,6 +157,12 @@ typedef struct {
 
 #define arr_free(type, array, callback)                     \
     {                                                       \
+        arr_iter(type, array, i, value, (callback)(*value)); \
+        free((array).data);                                 \
+    }
+
+#define arr_free_ptr(type, array, callback)                     \
+    {                                                       \
         arr_iter(type, array, i, value, (callback)(value)); \
         free((array).data);                                 \
     }

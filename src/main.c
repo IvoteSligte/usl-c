@@ -71,7 +71,6 @@ int main(int argc, const char* argv[]) {
         printf("Parse succeeded.\n");
     } else {
         printf("Parse failed.\n");
-        // TODO: free memory? not sure how that works if fileAST isn't fully built
         return 1;
     }
     // FIXME: parse "succeeding" on recoverable syntax error
@@ -88,7 +87,7 @@ int main(int argc, const char* argv[]) {
             err.span.end.column,
             err.msg);
     }
-    arr_free(Error, errors, freeError);
+    arr_free_ptr(Error, errors, freeError);
     if (errors.size > 0) {
         goto error;
     }

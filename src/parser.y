@@ -20,6 +20,7 @@
 
 %code requires {
     #include "make_ast.h"
+	#include "free_ast.h"
 	#include "array.h"
 	#include "alloc.h"
 	#include <string.h>
@@ -47,6 +48,7 @@
 	Type type;
 	File file;
 	Array array;
+	Array stmtArray;
 	VarDecl varDecl;
 	Assign assign;
 	Expr expr;
@@ -137,9 +139,10 @@
              struct_decls field_decls
              buffer_decls
              function_decls opt_function_args function_args
-             stmts
              opt_function_params function_params
 			 opt_construct_props construct_props
+
+%type<stmtArray> stmts
 
 %type<varDecl> var_decl
 %type<assign> assign
@@ -160,6 +163,28 @@
 %type<buffers> buffers
 %type<functions> functions
 
+%destructor { free($$); } IDENT
+%destructor { freeIdent($$); } <ident>
+%destructor { freeType($$); } <type>
+%destructor { freeVarDecl($$); } <varDecl>
+%destructor { freeAssign($$); } <assign>
+%destructor { freeExpr($$); } <expr>
+%destructor { freeStmt($$); } <stmt>
+%destructor { freeTypedVar($$); } <var>
+%destructor { freeImport($$); } <import>
+%destructor { freeConstant($$); } <constant>
+%destructor { freeStruct($$); } <struc>
+%destructor { freeBuffer($$); } <buffer>
+%destructor { freeParam($$); } <param>
+%destructor { freeProp($$); } <prop>
+%destructor { freeFunction($$); } <func>
+%destructor {
+	    arr_free(Stmt, $$, freeStmt);
+	} <stmtArray>
+%destructor {
+		fprintf(stderr, "Parse error on untyped array.\n");
+		abort(); /* cannot determine what to do for untyped arrays */
+	} <array>
 
 %%
 
@@ -291,9 +316,9 @@ function_args:
 	;
 
 stmts:
-	  %empty     { $$ = arr_empty; /* explicitly set to prevent memory corruption */ }
+	  %empty     { $$ = arr_empty; }
 	| stmts stmt { $$ = arr_add($1, $2); }
-	| error ';'  { yyerrok; /* FIXME: memory corruption on error followed by stmt */ }
+	| error ';'  { $$ = arr_empty; yyerrok; }
 	;
 
 stmt:
