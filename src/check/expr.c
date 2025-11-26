@@ -325,6 +325,7 @@ SLType checkRepeat(Array* errors, const Env* env, const Repeat* repeat) {
         return SLTYPE_ERR;
     }
     int32_t count = repeat->count;
+    // TODO: check that count != 0
     return (SLType) {
         .def = type.def,
         .dimensions = arr_add_front(type.dimensions, count),

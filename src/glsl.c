@@ -7,6 +7,8 @@ void freeAuxStruct(Struct* struc) {
 }
 
 char* fileToGLSL(File* file) {
-    glslPPFile(file);
-    return glslGenFile(*file);
+    GLFile glFile = glslTranslateFile(file);
+    char* output = glslGenFile(glFile);
+    glslFreeFile(glFile);
+    return output;
 }

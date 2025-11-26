@@ -42,12 +42,14 @@ add_executable(main
   src/main.c
   src/make_ast.c
   src/free_ast.c
-  src/ast_util.c
+  src/op.c
   src/error.c
   src/format.c
   src/glsl.c
-  src/glsl/preprocess.c
+  src/glsl/op.c
   src/glsl/gen.c
+  src/glsl/translate.c
+  src/glsl/free.c
   src/prim.c
   src/sltype.c
   src/check.c

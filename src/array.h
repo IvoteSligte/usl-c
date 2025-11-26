@@ -155,13 +155,21 @@ typedef struct {
         }                                                                   \
     }
 
-#define arr_free(type, array, callback)                     \
-    {                                                       \
+#define arr_map(type, array, indexName, elemName, mapBlock) ({                    \
+    Array _output = arr_empty;                                                    \
+    {                                                                             \
+        arr_iter(type, array, indexName, elemName, arr_push(&_output, mapBlock)); \
+    };                                                                            \
+    _output;                                                                      \
+})
+
+#define arr_free(type, array, callback)                      \
+    {                                                        \
         arr_iter(type, array, i, value, (callback)(*value)); \
-        free((array).data);                                 \
+        free((array).data);                                  \
     }
 
-#define arr_free_ptr(type, array, callback)                     \
+#define arr_free_ptr(type, array, callback)                 \
     {                                                       \
         arr_iter(type, array, i, value, (callback)(value)); \
         free((array).data);                                 \

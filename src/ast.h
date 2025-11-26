@@ -275,7 +275,6 @@ typedef struct Function {
 
 typedef struct {
     Span span;
-    // NOTE: cannot modify array since that messes up pointers pointing to elements
     Array array;
 } Imports;
 
