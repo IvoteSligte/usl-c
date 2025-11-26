@@ -5,6 +5,57 @@
 #include "prim.h"
 #include <assert.h>
 
+GLExpr mkGLInt(int32_t n) {
+    return (GLExpr) {
+        .intLit = n,
+        .kind = glexInt
+    };
+}
+
+GLExpr mkGLVar(char* name) {
+    return (GLExpr) {
+        .var = name,
+        .kind = glexVar
+    };
+}
+
+GLVarDecl mkGLVarDecl(char* name, GLExpr expr, char* typeName, int32_t typeDimension) {
+    return (GLVarDecl) {
+        .var = (GLTypedVar) {
+            .name = name,
+            .type = (GLType) { .name = typeName, .dimension = typeDimension },
+        },
+        .expr = expr,
+    };
+}
+
+GLStmt mkGLVarDeclStmt(char* name, GLExpr expr, char* typeName, int32_t typeDimension) {
+    return (GLStmt) {
+        .varDecl = mkGLVarDecl(name, expr, typeName, typeDimension),
+        .kind = glstVarDecl,
+    };
+}
+
+GLExpr mkGLIndexExpr(GLExpr expr, GLExpr index) {
+    return (GLExpr) {
+        .index = (GLIndexExpr) {
+            .expr = alloc(expr),
+            .index = alloc(index),
+        },
+        .kind = glexIndex
+    };
+}
+
+GLExpr mkGLBinaryExpr(GLBinaryOp op, GLExpr left, GLExpr right) {
+    return (GLExpr) {
+        .binary = (GLBinaryExpr) {
+            .left = alloc(left),
+            .right = alloc(right),
+        },
+        .kind = glexBinary
+    };
+}
+
 char* toGLIdent(const Ident* node) {
     return strdup(node->name);
 }
@@ -129,52 +180,23 @@ GLMemberExpr toGLMemberExpr(Array* stmts, const MemberExpr* node) {
 }
 
 GLIndexExpr toGLIndexExpr(Array* stmts, const IndexExpr* node) {
-    // FIXME: flatten if expr is also indexexpr
+    // array [N][M];
+    // array[n][m] -> array[N * n + m]
+    if (node->expr->kind == exIndex) {
+        IndexExpr* subExpr = &node->expr->index;
+        GLExpr array = toGLExpr(stmts, subExpr->expr);
+        int32_t N = *arr_first(int32_t, subExpr->expr->type.dimensions);
+        GLExpr n = toGLExpr(stmts, subExpr->index);
+        GLExpr m = toGLExpr(stmts, node->index);
 
+        return (GLIndexExpr) {
+            .expr = alloc(array),
+            .index = alloc(mkGLBinaryExpr(glopAdd, mkGLBinaryExpr(glopMul, mkGLInt(N), n), m))
+        };
+    }
     return (GLIndexExpr) {
         .expr = alloc(toGLExpr(stmts, node->expr)),
         .index = alloc(toGLExpr(stmts, node->index)),
-    };
-}
-
-GLExpr mkGLInt(int32_t n) {
-    return (GLExpr) {
-        .intLit = n,
-        .kind = glexInt
-    };
-}
-
-GLExpr mkGLVar(char* name) {
-    return (GLExpr) {
-        .var = name,
-        .kind = glexVar
-    };
-}
-
-GLVarDecl mkGLVarDecl(char* name, GLExpr expr, char* typeName, int32_t typeDimension) {
-    return (GLVarDecl) {
-        .var = (GLTypedVar) {
-            .name = name,
-            .type = (GLType) { .name = typeName, .dimension = typeDimension },
-        },
-        .expr = expr,
-    };
-}
-
-GLStmt mkGLVarDeclStmt(char* name, GLExpr expr, char* typeName, int32_t typeDimension) {
-    return (GLStmt) {
-        .varDecl = mkGLVarDecl(name, expr, typeName, typeDimension),
-        .kind = glstVarDecl,
-    };
-}
-
-GLExpr mkGLIndexExpr(GLExpr expr, GLExpr index) {
-    return (GLExpr) {
-        .index = (GLIndexExpr) {
-            .expr = alloc(expr),
-            .index = alloc(index),
-        },
-        .kind = glexIndex
     };
 }
 
@@ -387,7 +409,7 @@ GLType toGLReturnType(Array* structs, const char* functionName, const Type* node
     GLStruct returnStruc = (GLStruct) {
         .name = strdup(returnTypeName),
         .fields = arr_one(((GLField) {
-            .name = strdup(".o"),
+            .name = strdup("o"),
             .type = type,
         })),
     };
