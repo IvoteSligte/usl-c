@@ -38,7 +38,7 @@ void genTypedVar(FILE* out, size_t indent, const GLTypedVar var) {
 
 void genParam(FILE* out, size_t indent, const GLParam param) {
     assert(param.kind != glexNothing);
-    return genExpr(out, indent, param);
+    genExpr(out, indent, param);
 }
 
 void genFnCall(FILE* out, size_t indent, const GLFnCall fnCall) {
@@ -49,44 +49,62 @@ void genFnCall(FILE* out, size_t indent, const GLFnCall fnCall) {
 
 void genProp(FILE* out, size_t indent, const GLProp prop) {
     assert(prop.expr != glexNothing);
-    return genExpr(out, indent, *prop.expr);
+    genExpr(out, indent, *prop.expr);
+}
+
+// TODO: take precedence and associativity into account
+bool needsParen(const GLExpr expr) {
+    if (expr.kind == glexBinary) {
+        return true;
+    } else if (expr.kind == glexUnary) {
+        return true;
+    } else {
+        return false;
+    }
+}
+
+// Generates an expression, with parentheses added as-needed.
+void genExprParen(FILE* out, size_t indent, const GLExpr expr) {
+    if (needsParen(expr)) {
+        fputc('(', out);
+        genExpr(out, indent, expr);
+        fputc(')', out);
+    } else {
+        genExpr(out, indent, expr);
+    }
 }
 
 void genBinaryExpr(FILE* out, size_t indent, const GLBinaryExpr binaryExpr) {
-    // TODO: put parens around expressions as-needed instead of always
-    //     also in MemberExpr and IndexExpr
-    fputc('(', out);
     assert(binaryExpr.left->kind != glexNothing);
-    genExpr(out, indent, *binaryExpr.left);
-    fprintf(out, ") %s (", glBinaryOpString(binaryExpr.op));
     assert(binaryExpr.right->kind != glexNothing);
-    genExpr(out, indent, *binaryExpr.right);
-    fputc(')', out);
+
+    genExprParen(out, indent, *binaryExpr.left);
+    fprintf(out, " %s ", glBinaryOpString(binaryExpr.op));
+    genExprParen(out, indent, *binaryExpr.right);
 }
 
 void genMemberExpr(FILE* out, size_t indent, const GLMemberExpr member) {
-    fputc('(', out);
     assert(member.expr->kind != glexNothing);
-    genExpr(out, indent, *member.expr);
-    fprintf(out, ").%s", member.member);
+
+    genExprParen(out, indent, *member.expr);
+    fprintf(out, ".%s", member.member);
 }
 
 void genIndexExpr(FILE* out, size_t indent, const GLIndexExpr index) {
-    fputc('(', out);
     assert(index.expr->kind != glexNothing);
-    genExpr(out, indent, *index.expr);
-    fputs(")[", out);
     assert(index.index->kind != glexNothing);
+
+    genExprParen(out, indent, *index.expr);
+    fputc('[', out);
     genExpr(out, indent, *index.index);
     fputc(']', out);
 }
 
 void genUnaryExpr(FILE* out, size_t indent, const GLUnaryExpr unary) {
-    fputs(glUnaryOpString(unary.op), out);
-    fputc('(', out);
     assert(unary.expr->kind != glexNothing);
-    genExpr(out, indent, *unary.expr);
-    fputc(')', out);
+
+    fputs(glUnaryOpString(unary.op), out);
+    genExprParen(out, indent, *unary.expr);
 }
 
 void genExpr(FILE* out, size_t indent, const GLExpr expr) {
