@@ -66,18 +66,32 @@ static int32_t flattenDimensions(const Array dimensions) {
     return dim;
 }
 
-GLType toGLType(const Type* node) {
-    if (strcmp(node->name.name, PRIM_NO_TYPE.name) == 0) {
-        return (GLType) {
-            .name = strdup("void"),
-            .dimension = 0
-        };
+char* toGLTypeName(const char* name) {
+    if (strcmp(name, PRIM_NO_TYPE.name) == 0) {
+        return strdup("void");
     }
+    if (strcmp(name, PRIM_NORM.name) == 0
+        || strcmp(name, PRIM_FLOAT.name) == 0) {
+        return strdup("float");
+    }
+    if (strcmp(name, PRIM_BOOL.name) == 0) {
+        return strdup("bool");
+    }
+    if (strcmp(name, PRIM_UINT.name) == 0) {
+        return strdup("uint");
+    }
+    if (strcmp(name, PRIM_INT.name) == 0) {
+        return strdup("int");
+    }
+    return strdup(name);
+}
+
+GLType toGLType(const Type* node) {
+    int dimension = flattenDimensions(node->dimensions);
+    char* name = toGLTypeName(node->name.name);
+
     // TODO: take into account mapping to vec* and mat*
-    return (GLType) {
-        .name = toGLIdent(&node->name),
-        .dimension = flattenDimensions(node->dimensions),
-    };
+    return (GLType) { .name = name, .dimension = dimension };
 }
 
 GLTypedVar toGLTypedVar(const TypedVar* node) {
@@ -198,10 +212,6 @@ GLIndexExpr toGLIndexExpr(Array* stmts, const IndexExpr* node) {
         .expr = alloc(toGLExpr(stmts, node->expr)),
         .index = alloc(toGLExpr(stmts, node->index)),
     };
-}
-
-char* toGLTypeName(const char* name) {
-    return strdup(name); // TODO:
 }
 
 static const GLExpr GLEXPR_NOTHING = (GLExpr) { .kind = glexNothing };
