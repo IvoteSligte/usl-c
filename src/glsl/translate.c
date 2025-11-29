@@ -343,6 +343,9 @@ GLAssignOp toGLAssignOp(AssignOp op) {
 GLAssign toGLAssign(Array* stmts, const Assign* node) {
     return (GLAssign) {
         .op = toGLAssignOp(node->op),
+        // FIXME: if node->target is a doubly nested array, then this does not work
+        // NOTE: maybe generating loop-element-copy functions is better than creating a bunch of for-loops inline
+        //     ... although it might make the GLSL->machine code generation slower on some hardware
         .target = toGLExpr(stmts, &node->target),
         .expr = toGLExpr(stmts, &node->expr)
     };
@@ -359,6 +362,12 @@ GLIfStmt toGLIfStmt(Array* stmts, const IfStmt* node) {
     };
 }
 
+// FIXME: array (binary) operations in for-loop header requires rewriting the for-loop to a while-loop
+//     specifically, in .decl it requires moving the decl to before the loop
+//     in .cond it requires using a while(true) loop with an if-statement that breaks on condition fail
+//         in the loop body
+//     and in .step the loop needs to also become a while-loop
+// NOTE: functions can solve this
 GLForLoop toGLForLoop(Array* stmts, const ForLoop* node) {
     return (GLForLoop) {
         .decl = toGLVarDecl(stmts, &node->decl),
