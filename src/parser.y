@@ -46,9 +46,16 @@
 	float flt;
 	Ident ident;
 	Type type;
-	File file;
-	Array array;
 	Array stmtArray;
+	Array importArray;
+	Array constantArray;
+	Array structArray;
+	Array fieldArray;
+	Array bufferArray;
+	Array functionArray;
+	Array argArray;
+	Array paramArray;
+	Array propArray;
 	VarDecl varDecl;
 	Assign assign;
 	Expr expr;
@@ -134,13 +141,15 @@
 
 %type<ident> ident
 
-%type<array> import_decls
-             constant_decls
-             struct_decls field_decls
-             buffer_decls
-             function_decls opt_function_args function_args
-             opt_function_params function_params
-			 opt_construct_props construct_props
+%type<importArray> import_decls
+%type<constantArray> constant_decls
+%type<structArray> struct_decls
+%type<fieldArray> field_decls
+%type<bufferArray> buffer_decls
+%type<functionArray> function_decls
+%type<argArray> opt_function_args function_args
+%type<paramArray> opt_function_params function_params
+%type<propArray> opt_construct_props construct_props
 
 %type<stmtArray> stmts
 
@@ -178,13 +187,21 @@
 %destructor { freeParam($$); } <param>
 %destructor { freeProp($$); } <prop>
 %destructor { freeFunction($$); } <func>
-%destructor {
-	    arr_free(Stmt, $$, freeStmt);
-	} <stmtArray>
-%destructor {
-		fprintf(stderr, "Parse error on untyped array.\n");
-		abort(); /* cannot determine what to do for untyped arrays */
-	} <array>
+%destructor { arr_free(Stmt, $$, freeStmt); } <stmtArray>
+%destructor { arr_free(Import, $$, freeImport); } <importArray>
+%destructor { arr_free(Constant, $$, freeConstant); } <constantArray>
+%destructor { arr_free(Struct, $$, freeStruct); } <structArray>
+%destructor { arr_free(Field, $$, freeField); } <fieldArray>
+%destructor { arr_free(Buffer, $$, freeBuffer); } <bufferArray>
+%destructor { arr_free(Function, $$, freeFunction); } <functionArray>
+%destructor { arr_free(Arg, $$, freeArg); } <argArray>
+%destructor { arr_free(Param, $$, freeParam); } <paramArray>
+%destructor { arr_free(Prop, $$, freeProp); } <propArray>
+%destructor { arr_free(Import, $$.array, freeImport); } <imports>
+%destructor { arr_free(Constant, $$.array, freeConstant); } <constants>
+%destructor { arr_free(Struct, $$.array, freeStruct); } <structs>
+%destructor { arr_free(Buffer, $$.array, freeBuffer); } <buffers>
+%destructor { arr_free(Function, $$.array, freeFunction); } <functions>
 
 %%
 
@@ -318,7 +335,6 @@ function_args:
 stmts:
 	  %empty     { $$ = arr_empty; }
 	| stmts stmt { $$ = arr_add($1, $2); }
-	| error ';'  { $$ = arr_empty; yyerrok; }
 	;
 
 stmt:

@@ -71,10 +71,8 @@ int main(int argc, const char* argv[]) {
         printf("Parse succeeded.\n");
     } else {
         printf("Parse failed.\n");
-        return 1;
+        goto error;
     }
-    // FIXME: parse "succeeding" on recoverable syntax error
-    //     add Array[Error] as extra parameter to the parser/scanner
 
     Array errors = check(&fileAST);
     for (size_t i = 0; i < errors.size; i++) {
